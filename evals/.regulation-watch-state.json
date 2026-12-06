@@ -1,13 +1,13 @@
 {
   "version": 2,
-  "updated_at": "2026-11-29T15:20:24Z",
+  "updated_at": "2026-12-06T15:27:49Z",
   "entries": {
     "arbitration_law": {
       "first_seen": "2026-11-23T13:26:01Z",
-      "last_seen": "2026-11-29T15:20:24Z",
+      "last_seen": "2026-12-06T15:27:49Z",
       "urls": {
         "https://laws.moj.gov.sa/ar": {
-          "fingerprint": "d70ec29dbc3bfb8aac5929a9080f873b",
+          "fingerprint": "aab6baf88c6d034aba0d699bb7331382",
           "kind": "law_page",
           "confidence": "portal",
           "signal": {
@@ -15,9 +15,9 @@
             "final_url": "https://laws.moj.gov.sa/ar/",
             "etag": "\"27723cc707add1:0:dtagent10245220704125537xeGl\"",
             "last_modified": "Sun, 22 Nov 2026 11:01:16 GMT",
-            "content_length": "924"
+            "content_length": "925"
           },
-          "last_seen": "2026-11-29T15:20:24Z"
+          "last_seen": "2026-12-06T15:27:49Z"
         },
         "https://www.sadr.org": {
           "fingerprint": "024c21a7bfd005876732205eb15065c4",
@@ -30,17 +30,17 @@
             "last_modified": "",
             "content_length": ""
           },
-          "last_seen": "2026-11-29T15:20:24Z"
+          "last_seen": "2026-12-06T15:27:49Z"
         }
       },
       "consecutive_unreachable": 0
     },
     "bankruptcy_law": {
       "first_seen": "2026-11-23T13:26:01Z",
-      "last_seen": "2026-11-29T15:20:24Z",
+      "last_seen": "2026-12-06T15:27:49Z",
       "urls": {
         "https://laws.moj.gov.sa/ar": {
-          "fingerprint": "68af650a1f8acb2587584ff5f4434d3e",
+          "fingerprint": "27aa6ff7a905fb03cd6c319b9bf70e6a",
           "kind": "law_page",
           "confidence": "portal",
           "signal": {
@@ -48,19 +48,19 @@
             "final_url": "https://laws.moj.gov.sa/ar/",
             "etag": "\"27723cc707add1:0:dtagent10245220704125537xeGl\"",
             "last_modified": "Sun, 22 Nov 2026 11:01:16 GMT",
-            "content_length": "928"
+            "content_length": "926"
           },
-          "last_seen": "2026-11-29T15:20:24Z"
+          "last_seen": "2026-12-06T15:27:49Z"
         }
       },
       "consecutive_unreachable": 0
     },
     "civil_transactions_law": {
       "first_seen": "2026-11-23T13:26:01Z",
-      "last_seen": "2026-11-29T15:20:24Z",
+      "last_seen": "2026-12-06T15:27:49Z",
       "urls": {
         "https://laws.moj.gov.sa/ar": {
-          "fingerprint": "27aa6ff7a905fb03cd6c319b9bf70e6a",
+          "fingerprint": "2306d3bced30975fa9de393d76d4495e",
           "kind": "sector",
           "confidence": "portal",
           "signal": {
@@ -68,19 +68,19 @@
             "final_url": "https://laws.moj.gov.sa/ar/",
             "etag": "\"27723cc707add1:0:dtagent10245220704125537xeGl\"",
             "last_modified": "Sun, 22 Nov 2026 11:01:16 GMT",
-            "content_length": "926"
+            "content_length": "927"
           },
-          "last_seen": "2026-11-29T15:20:24Z"
+          "last_seen": "2026-12-06T15:27:49Z"
         }
       },
       "consecutive_unreachable": 0
     },
     "commercial_agency_law": {
       "first_seen": "2026-11-23T13:26:01Z",
-      "last_seen": "2026-11-29T15:20:24Z",
+      "last_seen": "2026-12-06T15:27:49Z",
       "urls": {
         "https://laws.moj.gov.sa/ar": {
-          "fingerprint": "2306d3bced30975fa9de393d76d4495e",
+          "fingerprint": "4e48e1f835f0c6628e302a2125765414",
           "kind": "law_page",
           "confidence": "portal",
           "signal": {
@@ -88,20 +88,40 @@
             "final_url": "https://laws.moj.gov.sa/ar/",
             "etag": "\"27723cc707add1:0:dtagent10245220704125537xeGl\"",
             "last_modified": "Sun, 22 Nov 2026 11:01:16 GMT",
-            "content_length": "927"
+            "content_length": "923"
           },
-          "last_seen": "2026-11-29T15:20:24Z"
+          "last_seen": "2026-12-06T15:27:49Z"
         }
       },
       "consecutive_unreachable": 0
     },
     "commercial_courts_law": {
       "first_seen": "2026-11-23T13:26:01Z",
-      "last_seen": "2026-11-29T15:20:24Z",
+      "last_seen": "2026-12-06T15:27:49Z",
+      "urls": {
+        "https://laws.moj.gov.sa/ar": {
+          "fingerprint": "4e48e1f835f0c6628e302a2125765414",
+          "kind": "sector",
+          "confidence": "portal",
+          "signal": {
+            "status": 200,
+            "final_url": "https://laws.moj.gov.sa/ar/",
+            "etag": "\"27723cc707add1:0:dtagent10245220704125537xeGl\"",
+            "last_modified": "Sun, 22 Nov 2026 11:01:16 GMT",
+            "content_length": "923"
+          },
+          "last_seen": "2026-12-06T15:27:49Z"
+        }
+      },
+      "consecutive_unreachable": 0
+    },
+    "companies_law": {
+      "first_seen": "2026-11-23T13:26:01Z",
+      "last_seen": "2026-12-06T15:27:49Z",
       "urls": {
         "https://laws.moj.gov.sa/ar": {
           "fingerprint": "aab6baf88c6d034aba0d699bb7331382",
-          "kind": "sector",
+          "kind": "law_page",
           "confidence": "portal",
           "signal": {
             "status": 200,
@@ -110,14 +130,14 @@
             "last_modified": "Sun, 22 Nov 2026 11:01:16 GMT",
             "content_length": "925"
           },
-          "last_seen": "2026-11-29T15:20:24Z"
+          "last_seen": "2026-12-06T15:27:49Z"
         }
       },
       "consecutive_unreachable": 0
     },
-    "companies_law": {
+    "competition_law": {
       "first_seen": "2026-11-23T13:26:01Z",
-      "last_seen": "2026-11-29T15:20:24Z",
+      "last_seen": "2026-12-06T15:27:49Z",
       "urls": {
         "https://laws.moj.gov.sa/ar": {
           "fingerprint": "27aa6ff7a905fb03cd6c319b9bf70e6a",
@@ -130,34 +150,14 @@
             "last_modified": "Sun, 22 Nov 2026 11:01:16 GMT",
             "content_length": "926"
           },
-          "last_seen": "2026-11-29T15:20:24Z"
-        }
-      },
-      "consecutive_unreachable": 0
-    },
-    "competition_law": {
-      "first_seen": "2026-11-23T13:26:01Z",
-      "last_seen": "2026-11-29T15:20:24Z",
-      "urls": {
-        "https://laws.moj.gov.sa/ar": {
-          "fingerprint": "aab6baf88c6d034aba0d699bb7331382",
-          "kind": "law_page",
-          "confidence": "portal",
-          "signal": {
-            "status": 200,
-            "final_url": "https://laws.moj.gov.sa/ar/",
-            "etag": "\"27723cc707add1:0:dtagent10245220704125537xeGl\"",
-            "last_modified": "Sun, 22 Nov 2026 11:01:16 GMT",
-            "content_length": "925"
-          },
-          "last_seen": "2026-11-29T15:20:24Z"
+          "last_seen": "2026-12-06T15:27:49Z"
         }
       },
       "consecutive_unreachable": 0
     },
     "e_commerce_law": {
       "first_seen": "2026-11-23T13:26:01Z",
-      "last_seen": "2026-11-29T15:20:24Z",
+      "last_seen": "2026-12-06T15:27:49Z",
       "urls": {
         "https://laws.moj.gov.sa/ar": {
           "fingerprint": "aab6baf88c6d034aba0d699bb7331382",
@@ -170,14 +170,34 @@
             "last_modified": "Sun, 22 Nov 2026 11:01:16 GMT",
             "content_length": "925"
           },
-          "last_seen": "2026-11-29T15:20:24Z"
+          "last_seen": "2026-12-06T15:27:49Z"
         }
       },
       "consecutive_unreachable": 0
     },
     "e_transactions_law": {
       "first_seen": "2026-11-23T13:26:01Z",
-      "last_seen": "2026-11-29T15:20:24Z",
+      "last_seen": "2026-12-06T15:27:49Z",
+      "urls": {
+        "https://laws.moj.gov.sa/ar": {
+          "fingerprint": "d70ec29dbc3bfb8aac5929a9080f873b",
+          "kind": "sector",
+          "confidence": "portal",
+          "signal": {
+            "status": 200,
+            "final_url": "https://laws.moj.gov.sa/ar/",
+            "etag": "\"27723cc707add1:0:dtagent10245220704125537xeGl\"",
+            "last_modified": "Sun, 22 Nov 2026 11:01:16 GMT",
+            "content_length": "924"
+          },
+          "last_seen": "2026-12-06T15:27:49Z"
+        }
+      },
+      "consecutive_unreachable": 0
+    },
+    "evidence_law": {
+      "first_seen": "2026-11-23T13:26:01Z",
+      "last_seen": "2026-12-06T15:27:49Z",
       "urls": {
         "https://laws.moj.gov.sa/ar": {
           "fingerprint": "2306d3bced30975fa9de393d76d4495e",
@@ -190,54 +210,34 @@
             "last_modified": "Sun, 22 Nov 2026 11:01:16 GMT",
             "content_length": "927"
           },
-          "last_seen": "2026-11-29T15:20:24Z"
-        }
-      },
-      "consecutive_unreachable": 0
-    },
-    "evidence_law": {
-      "first_seen": "2026-11-23T13:26:01Z",
-      "last_seen": "2026-11-29T15:20:24Z",
-      "urls": {
-        "https://laws.moj.gov.sa/ar": {
-          "fingerprint": "27aa6ff7a905fb03cd6c319b9bf70e6a",
-          "kind": "sector",
-          "confidence": "portal",
-          "signal": {
-            "status": 200,
-            "final_url": "https://laws.moj.gov.sa/ar/",
-            "etag": "\"27723cc707add1:0:dtagent10245220704125537xeGl\"",
-            "last_modified": "Sun, 22 Nov 2026 11:01:16 GMT",
-            "content_length": "926"
-          },
-          "last_seen": "2026-11-29T15:20:24Z"
+          "last_seen": "2026-12-06T15:27:49Z"
         }
       },
       "consecutive_unreachable": 0
     },
     "fifa_rstp": {
       "first_seen": "2026-11-23T13:26:01Z",
-      "last_seen": "2026-11-29T15:20:24Z",
+      "last_seen": "2026-12-06T15:27:49Z",
       "urls": {
         "https://inside.fifa.com/legal/documents": {
-          "fingerprint": "fd07e63db281c4ad54ec744de7ae40b3",
+          "fingerprint": "a160dff21b72d2c4ecfe13a737baa4d7",
           "kind": "law_page",
           "confidence": "portal",
           "signal": {
             "status": 200,
             "final_url": "https://inside.fifa.com/legal/documents",
-            "etag": "\"d15g16o79b2hf6\"",
+            "etag": "\"7oport2ib92hf6\"",
             "last_modified": "",
             "content_length": "22888"
           },
-          "last_seen": "2026-11-29T15:20:24Z"
+          "last_seen": "2026-12-06T15:27:49Z"
         }
       },
       "consecutive_unreachable": 0
     },
     "ip_copyright_law": {
       "first_seen": "2026-11-23T13:26:01Z",
-      "last_seen": "2026-11-29T15:20:24Z",
+      "last_seen": "2026-12-06T15:27:49Z",
       "urls": {
         "https://www.saip.gov.sa": {
           "fingerprint": "530fb7f51f92511a0ec92f299f6bd570",
@@ -250,74 +250,14 @@
             "last_modified": "",
             "content_length": ""
           },
-          "last_seen": "2026-11-29T15:20:24Z"
+          "last_seen": "2026-12-06T15:27:49Z"
         }
       },
       "consecutive_unreachable": 0
     },
     "labor_law": {
       "first_seen": "2026-11-23T13:26:01Z",
-      "last_seen": "2026-11-29T15:20:24Z",
-      "urls": {
-        "https://laws.moj.gov.sa/ar": {
-          "fingerprint": "27aa6ff7a905fb03cd6c319b9bf70e6a",
-          "kind": "law_page",
-          "confidence": "portal",
-          "signal": {
-            "status": 200,
-            "final_url": "https://laws.moj.gov.sa/ar/",
-            "etag": "\"27723cc707add1:0:dtagent10245220704125537xeGl\"",
-            "last_modified": "Sun, 22 Nov 2026 11:01:16 GMT",
-            "content_length": "926"
-          },
-          "last_seen": "2026-11-29T15:20:24Z"
-        }
-      },
-      "consecutive_unreachable": 0
-    },
-    "legal_profession_law": {
-      "first_seen": "2026-11-23T13:26:01Z",
-      "last_seen": "2026-11-29T15:20:24Z",
-      "urls": {
-        "https://sba.gov.sa": {
-          "fingerprint": "968f41a6dbd0b81584b92925352e4433",
-          "kind": "law_page",
-          "confidence": "portal",
-          "signal": {
-            "status": 200,
-            "final_url": "https://sba.gov.sa/",
-            "etag": "W/\"6b081845-ff7\"",
-            "last_modified": "Thu, 26 Nov 2026 11:30:13 GMT",
-            "content_length": ""
-          },
-          "last_seen": "2026-11-29T15:20:24Z"
-        }
-      },
-      "consecutive_unreachable": 0
-    },
-    "pdpl_exec_regs": {
-      "first_seen": "2026-11-23T13:26:01Z",
-      "last_seen": "2026-11-29T15:20:24Z",
-      "urls": {
-        "https://uqn.gov.sa/details?p=23595": {
-          "fingerprint": "6092ff19517cee7766ae024f198a9a34",
-          "kind": "gazette",
-          "confidence": "exact",
-          "signal": {
-            "status": 200,
-            "final_url": "https://www.uqn.gov.sa/details?p=23595",
-            "etag": "",
-            "last_modified": "",
-            "content_length": ""
-          },
-          "last_seen": "2026-11-29T15:20:24Z"
-        }
-      },
-      "consecutive_unreachable": 0
-    },
-    "pdpl_law": {
-      "first_seen": "2026-11-23T13:26:01Z",
-      "last_seen": "2026-11-29T15:20:24Z",
+      "last_seen": "2026-12-06T15:27:49Z",
       "urls": {
         "https://laws.moj.gov.sa/ar": {
           "fingerprint": "aab6baf88c6d034aba0d699bb7331382",
@@ -330,14 +270,74 @@
             "last_modified": "Sun, 22 Nov 2026 11:01:16 GMT",
             "content_length": "925"
           },
-          "last_seen": "2026-11-29T15:20:24Z"
+          "last_seen": "2026-12-06T15:27:49Z"
+        }
+      },
+      "consecutive_unreachable": 0
+    },
+    "legal_profession_law": {
+      "first_seen": "2026-11-23T13:26:01Z",
+      "last_seen": "2026-12-06T15:27:49Z",
+      "urls": {
+        "https://sba.gov.sa": {
+          "fingerprint": "98a69e8d63686ab3393a62a770388c56",
+          "kind": "law_page",
+          "confidence": "portal",
+          "signal": {
+            "status": 200,
+            "final_url": "https://sba.gov.sa/",
+            "etag": "W/\"6b115c09-14c3\"",
+            "last_modified": "Thu, 03 Dec 2026 12:09:45 GMT",
+            "content_length": ""
+          },
+          "last_seen": "2026-12-06T15:27:49Z"
+        }
+      },
+      "consecutive_unreachable": 0
+    },
+    "pdpl_exec_regs": {
+      "first_seen": "2026-11-23T13:26:01Z",
+      "last_seen": "2026-12-06T15:27:49Z",
+      "urls": {
+        "https://uqn.gov.sa/details?p=23595": {
+          "fingerprint": "6092ff19517cee7766ae024f198a9a34",
+          "kind": "gazette",
+          "confidence": "exact",
+          "signal": {
+            "status": 200,
+            "final_url": "https://www.uqn.gov.sa/details?p=23595",
+            "etag": "",
+            "last_modified": "",
+            "content_length": ""
+          },
+          "last_seen": "2026-12-06T15:27:49Z"
+        }
+      },
+      "consecutive_unreachable": 0
+    },
+    "pdpl_law": {
+      "first_seen": "2026-11-23T13:26:01Z",
+      "last_seen": "2026-12-06T15:27:49Z",
+      "urls": {
+        "https://laws.moj.gov.sa/ar": {
+          "fingerprint": "aab6baf88c6d034aba0d699bb7331382",
+          "kind": "law_page",
+          "confidence": "portal",
+          "signal": {
+            "status": 200,
+            "final_url": "https://laws.moj.gov.sa/ar/",
+            "etag": "\"27723cc707add1:0:dtagent10245220704125537xeGl\"",
+            "last_modified": "Sun, 22 Nov 2026 11:01:16 GMT",
+            "content_length": "925"
+          },
+          "last_seen": "2026-12-06T15:27:49Z"
         }
       },
       "consecutive_unreachable": 0
     },
     "reac_regulations": {
       "first_seen": "2026-11-23T13:26:01Z",
-      "last_seen": "2026-11-29T15:20:24Z",
+      "last_seen": "2026-12-06T15:27:49Z",
       "urls": {
         "https://reac.rega.gov.sa/": {
           "fingerprint": "3454c8930535540a2fd339925abecf88",
@@ -350,14 +350,14 @@
             "last_modified": "",
             "content_length": ""
           },
-          "last_seen": "2026-11-29T15:20:24Z"
+          "last_seen": "2026-12-06T15:27:49Z"
         }
       },
       "consecutive_unreachable": 0
     },
     "saff_transfer_regs": {
       "first_seen": "2026-11-23T13:26:01Z",
-      "last_seen": "2026-11-29T15:20:24Z",
+      "last_seen": "2026-12-06T15:27:49Z",
       "urls": {
         "https://www.saff.com.sa/files.php": {
           "fingerprint": "198cda858dfd11f8dadf3b749f00d99d",
@@ -370,14 +370,14 @@
             "last_modified": "",
             "content_length": ""
           },
-          "last_seen": "2026-11-29T15:20:24Z"
+          "last_seen": "2026-12-06T15:27:49Z"
         }
       },
       "consecutive_unreachable": 0
     },
     "whistleblower_law": {
       "first_seen": "2026-11-23T13:26:01Z",
-      "last_seen": "2026-11-29T15:20:24Z",
+      "last_seen": "2026-12-06T15:27:49Z",
       "urls": {
         "https://uqn.gov.sa/details?p=24614": {
           "fingerprint": "52de4ae5af46e0f7411aa69ee56424cf",
@@ -390,14 +390,14 @@
             "last_modified": "",
             "content_length": ""
           },
-          "last_seen": "2026-11-29T15:20:24Z"
+          "last_seen": "2026-12-06T15:27:49Z"
         }
       },
       "consecutive_unreachable": 0
     },
     "zatca_e_invoicing_regs": {
       "first_seen": "2026-11-23T13:26:01Z",
-      "last_seen": "2026-11-29T15:20:24Z",
+      "last_seen": "2026-12-06T15:27:49Z",
       "urls": {
         "https://zatca.gov.sa/ar/E-Invoicing/Introduction/LawsAndRegulations/Documents/20230519_E-Invoicing%20Resolution.pdf": {
           "fingerprint": "89676e3e4fd774fec9d567abdb390365",
@@ -410,20 +410,20 @@
             "last_modified": "Fri, 19 May 2023 11:36:51 GMT",
             "content_length": "735037"
           },
-          "last_seen": "2026-11-29T15:20:24Z"
+          "last_seen": "2026-12-06T15:27:49Z"
         },
         "https://zatca.gov.sa": {
-          "fingerprint": "e1dcf16940478bc5e254727097664f9d",
+          "fingerprint": "312dfbcd0a2e3de0489db6916307938e",
           "kind": "sector",
           "confidence": "portal",
           "signal": {
             "status": 200,
             "final_url": "https://zatca.gov.sa/ar/Pages/default.aspx",
             "etag": "",
-            "last_modified": "Sun, 29 Nov 2026 15:20:22 GMT",
+            "last_modified": "Sun, 06 Dec 2026 15:27:48 GMT",
             "content_length": ""
           },
-          "last_seen": "2026-11-29T15:20:24Z"
+          "last_seen": "2026-12-06T15:27:49Z"
         }
       },
       "consecutive_unreachable": 0
