@@ -107,16 +107,21 @@ def _run_evaluation() -> dict:
 
 
 def _verify_placeholder_gate_fires() -> bool:
-    """BEHAVIORAL proof: the all-placeholder bankruptcy scenario must
+    """BEHAVIORAL proof: an all-placeholder summary-only scenario must
     return insufficient_evidence=True.  'true' in the evidence file
     means the gate demonstrably fired during generation, not that we
-    assume the code exists."""
+    assume the code exists.
+
+    Wave S1 note: bankruptcy-law now has a full 231-article official verbatim
+    corpus, so this behavioral check exercises legal-profession-law (still a
+    placeholder-containing summary-only source pending BOE verification).
+    """
     from saudi_legal_mcp.tools.reasoning import build_legal_brief
 
     result = build_legal_brief(
-        scenario="كم مهلة اعتراض الدائنين وفق اللائحة التنفيذية لنظام الإفلاس",
-        domain="commercial-dispute",
-        source_id="bankruptcy-law",
+        scenario="ما هي شروط الاعتماد المهني السعودي للقانونيين SASL؟",
+        domain="legal-drafting",
+        source_id="legal-profession-law",
     )
     return result.get("insufficient_evidence") is True
 

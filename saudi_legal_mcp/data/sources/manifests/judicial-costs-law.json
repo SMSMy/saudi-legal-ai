@@ -1,0 +1,14 @@
+{
+  "id": "judicial-costs-law",
+  "path": "sources/judicial-costs-law.md",
+  "sha256": "42e7257007f3924f6842a2e1e101f0c2b9b542bf7995e8961f2118ddaa7e4ee9",
+  "generated_at": "2026-12-13T18:48:05.277192+00:00",
+  "metadata_status": "needs_review",
+  "verification_status": "unverified",
+  "verified_by": null,
+  "verified_at": null,
+  "verification_scope": [],
+  "review_due_at": null,
+  "review_notes": null,
+  "approval_commit": null
+}

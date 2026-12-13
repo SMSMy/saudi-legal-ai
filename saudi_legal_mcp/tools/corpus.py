@@ -22,12 +22,15 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Iterable, Optional
 
 from saudi_legal_mcp.tools import get_repo_path
 from saudi_legal_mcp.tools.arabic import normalize_arabic, synonym_variants, tokenize_query
+from saudi_legal_mcp.tools.article_numbers import parse_arabic_article_number
+from saudi_legal_mcp.tools.fts import clear_fts_cache, expand_query_term, get_fts_index
 from saudi_legal_mcp.tools.provenance import (
     DISCLAIMER,
     LINK_ARTICLE,
@@ -51,10 +54,84 @@ CORPUS_FILES: dict[str, tuple[str, ...]] = {
     "civil-transactions-law": ("civil-transactions-law",),
     "pdpl": ("pdpl", "pdpl-exec-regulations"),
     "commercial-courts": ("commercial-courts",),
+    "commercial-courts-exec-reg": ("commercial-courts-exec-reg",),
     "companies-law": ("companies-law",),
     "arbitration-law": ("arbitration-law",),
     "e-commerce-law": ("e-commerce-law",),
+    "evidence-law": ("evidence-law",),
+    "bankruptcy-law": ("bankruptcy-law",),
+    "whistleblower-protection": ("whistleblower-protection",),
+    "enforcement-law": ("enforcement-law",),
+    "enforcement-exec-reg": ("enforcement-exec-reg",),
+    "pleadings-law": ("pleadings-law",),
+    "pleadings-exec-reg": ("pleadings-exec-reg",),
+    "judicial-costs-law": ("judicial-costs-law",),
+    "judicial-costs-exec-reg": ("judicial-costs-exec-reg",),
 }
+
+_EXPLICIT_ART_NUM_RE = re.compile(
+    r"(?:^|(?<=[\s(«\"وبفك]))(?:"
+    r"(?:المادة|للمادة|مادة)\s*(?:رقم\s*)?\(?\s*([0-9٠-٩]{1,4}(?:\s*/\s*[0-9٠-٩]{1,4})?)\s*\)?"
+    r"|(?:اللائحة|لائحة|الفقرة|فقرة)\s*(?:رقم\s*)?\(?\s*([0-9٠-٩]{1,4}\s*/\s*[0-9٠-٩]{1,4})\s*\)?"
+    r")"
+)
+_EXPLICIT_ART_PREFIX_RE = re.compile(
+    r"(?:^|(?<=[\s(«\"وبفك]))(?:المادة|للمادة|مادة)\s+"
+)
+_CLAUSE_STOP_RE = re.compile(r"[،.,؛؟!\n]")
+
+
+def _explicit_article_numbers(query: str) -> set[str]:
+    """Extract article numbers explicitly named by the user in a query.
+
+    Supports numeric references (`المادة 35`, `للمادة 212`, `المادة رقم ١٠١`),
+    compound implementing-regulation references (`المادة 1/163`, `الفقرة ٥/١٧`),
+    and Arabic ordinal word forms of arbitrary magnitude (`المادة الأولى`,
+    `المادة الحادية عشرة`, `المادة الثانية عشرة بعد المائتين`, `المادة الأولى
+    بعد الثلاثمائة`), using longest-valid-prefix matching against the closed
+    Arabic number vocabulary in `parse_arabic_article_number` so trailing
+    conjunctions (`وتعديلاتها`, `والفقرة (ب)`, `والنظام التجاري`, `والمادة ...`)
+    never swallow or break the article number.
+    """
+    text = query or ""
+    found: set[str] = set()
+    for match in _EXPLICIT_ART_NUM_RE.finditer(text):
+        raw_val = match.group(1) or match.group(2) or ""
+        val = re.sub(
+            r"\s*/\s*",
+            "/",
+            raw_val.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")),
+        )
+        if val:
+            found.add(val)
+
+    for match in _EXPLICIT_ART_PREFIX_RE.finditer(text):
+        tail = text[match.end():match.end() + 100]
+        # Stop at clause/sentence punctuation so we don't bleed across clauses.
+        clause = _CLAUSE_STOP_RE.split(tail, maxsplit=1)[0]
+        raw_tokens = clause.split()[:7]
+        if not raw_tokens:
+            continue
+        # Strip outer parens/quotes on individual tokens for matching, but skip
+        # pure digit or compound-digit tokens (already handled above).
+        tokens = [t.strip("()«»\"'[]-:") for t in raw_tokens]
+        first_ascii = tokens[0].translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789"))
+        if not first_ascii or re.fullmatch(r"\d+(?:/\d+)?", first_ascii):
+            continue
+        for k in range(len(tokens), 0, -1):
+            candidate = " ".join(tokens[:k]).strip()
+            if not candidate:
+                continue
+            num = parse_arabic_article_number(candidate)
+            if num is not None:
+                found.add(str(num))
+                break
+    return found
+
+
+def clear_corpus_caches() -> None:
+    load_corpus_file.cache_clear()
+    clear_fts_cache()
 
 
 def corpus_dir() -> Path:
@@ -121,7 +198,11 @@ def get_article(source_id: str, article_number: str | int) -> Optional[dict]:
     renumbered.  Records carry `status`/`duplicate`; the last in-force record
     wins.  The earlier one remains available in the corpus file.
     """
-    wanted = str(article_number).strip()
+    wanted = re.sub(
+        r"\s*/\s*",
+        "/",
+        str(article_number).strip().translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")),
+    )
     found: Optional[dict] = None
     for article in iter_articles(source_id):
         if _article_number(article) != wanted:
@@ -133,21 +214,22 @@ def get_article(source_id: str, article_number: str | int) -> Optional[dict]:
 
 
 def _is_operative(article: dict) -> bool:
-    """Phase A gate: a base text predating a later amendment must never be
-    quoted as the in-force rule.
+    """Phase A + M0 gate: neither a canceled article nor a stale base text
+    predating a later amendment may ever be quoted as an in-force rule.
 
-    `text_status == "base_not_operative"` marks the pulled `text` as stale:
-    the operative rule lives in `amendment_history` until a verified
-    consolidated text exists (Phase B).  Missing field falls back to the
-    legacy `status` signal so older corpus files fail closed.
+    Defense in depth (D-025): `status == "canceled"` ALWAYS fails closed here
+    even if a legacy corpus file still carries `text_status == "operative"`
+    (e.g., commercial-courts arts 38–39 prior to M0).
     """
+    if article.get("status") == "canceled":
+        return False
     status = article.get("text_status")
-    if status == "base_not_operative":
+    if status in ("base_not_operative", "canceled", "historical_only"):
         return False
     if status == "operative":
         return True
     # Fail closed for legacy files without the tag.
-    return article.get("status") != "amended"
+    return article.get("status") not in ("amended", "canceled")
 
 
 def _score_article(article: dict, query_terms: list[str]) -> int:
@@ -163,9 +245,8 @@ def _score_article(article: dict, query_terms: list[str]) -> int:
     )
     score = 0
     for term in query_terms:
-        normalized = normalize_arabic(term.lower())
         matched = False
-        for variant in synonym_variants(normalized):
+        for variant in expand_query_term(term):
             if variant and variant in haystack:
                 matched = True
                 break
@@ -180,6 +261,20 @@ def _score_article(article: dict, query_terms: list[str]) -> int:
     return score
 
 
+def _fts_index_for(source_id: str):
+    corpora = load_source_corpora(source_id)
+    stems = CORPUS_FILES.get(source_id, ())
+    corpora_ids = tuple(id(c) for c in corpora)
+    return get_fts_index(
+        str(corpus_dir()),
+        source_id,
+        stems,
+        corpora_ids,
+        iter_articles,
+        _is_operative,
+    )
+
+
 def search_articles(
     query: str,
     source_id: str,
@@ -187,81 +282,36 @@ def search_articles(
     limit: int = 3,
     article_hints: Optional[Iterable[str]] = None,
 ) -> list[dict]:
-    """Return the best verbatim articles for a query.
+    """Return the best verbatim articles for a query via local SQLite FTS5/BM25.
 
-    Phase A ranking (plan 3.2): hints and keyword hits share ONE candidate
-    pool with a single unified score; `limit` applies AFTER sorting.
-    A hint earns a small +1 boost only when the hinted article's own text
-    already matches a distinctive query term — it never reserves a seat.
-
-    `article_hints` lets the caller resolve a topic through the hand-written
-    summary's explicit article references (e.g. "المادة 84") and then return
-    the official text for that article.  It never invents a number.
+    Uses an in-memory SQLite FTS5 index (zero external dependencies, 100%
+    offline) combining BM25 IDF weighting, Arabic normalization/synonyms,
+    direct article-number routing, and Phase A grounded hints.
+    Canceled and stale base articles never enter the operative index.
     """
     if not has_corpus(source_id):
         return []
 
-    query_terms = tokenize_query(query)
     hint_numbers: set[str] = set()
     if article_hints:
         for number in article_hints:
             hint_numbers.add(str(number).strip())
+
+    explicit_numbers = _explicit_article_numbers(query)
 
     # Definition intent: only then do Articles 1-2 keep full weight.
     _DEF_MARKERS = ("تعريف", "معنى", "مصطلح", "يقصد", "عرف", "مفهوم", "يقصدب")
     norm_query = normalize_arabic(query.lower())
     definition_intent = any(m in norm_query for m in _DEF_MARKERS)
 
-    def _article_sort_key(number_str: object) -> tuple[int, str]:
-        try:
-            return (int(str(number_str).strip()), "")
-        except (ValueError, TypeError):
-            return (10**9, str(number_str))
-
-    candidates: list[tuple[int, tuple[int, str], dict]] = []
-    if query_terms or hint_numbers:
-        for article in iter_articles(source_id):
-            if article.get("status") == "canceled":
-                continue
-            # P0 safety: stale base texts are never quotable as in-force.
-            if not _is_operative(article):
-                continue
-            text = article.get("text") or ""
-            if not text.strip():
-                continue
-            number = str(article.get("article", "")).strip()
-            base_score = _score_article(article, query_terms) if query_terms else 0
-            hint_boost = 0
-            if number and number in hint_numbers:
-                # Grounded hint: +2 only with independent textual support.
-                # The hint bridges paraphrase gaps (e.g. 84 "مكافأة عن مدة
-                # خدمته" vs query "مكافأة نهاية الخدمة"); +2 keeps it
-                # competitive without reserving a seat — an unhinted article
-                # with a clearly higher keyword score still wins, and a
-                # hint with zero textual support is skipped entirely.
-                if base_score > 0:
-                    hint_boost = 2
-                else:
-                    continue
-            total = base_score + hint_boost
-            # Down-weight generic Articles 1-2 for non-definition queries.
-            if number in ("1", "2") and not definition_intent and total > 0:
-                total = max(0, total - 2)
-            if total > 0:
-                candidates.append((total, _article_sort_key(number), article))
-
-    # Unified sort: score desc, then article number asc, then id asc.
-    candidates.sort(
-        key=lambda item: (-item[0], item[1], str(item[2].get("id") or ""))
+    index = _fts_index_for(source_id)
+    return index.query_operative(
+        query,
+        limit=limit,
+        hint_numbers=hint_numbers,
+        explicit_numbers=explicit_numbers,
+        definition_intent=definition_intent,
     )
-    max_score = candidates[0][0] if candidates else 1
-    results: list[dict] = []
-    for total, _, article in candidates:
-        enriched = dict(article)
-        enriched["relevance_score"] = round(total / max_score, 2)
-        results.append(enriched)
-
-    return results[:limit]
 
 
 def stale_matches(
@@ -272,39 +322,14 @@ def stale_matches(
 ) -> list[dict]:
     """Best base-scored stale rows (for the Phase A fallback gate).
 
-    Pure detection: raw keyword score, no hint boost, no limit games.
-    Returns at most `limit` rows ordered by (score desc, article asc).
+    Pure detection: raw keyword score via cached stale FTS5 index, no hint
+    boost, no limit games. Returns at most `limit` rows ordered by
+    (score desc, article asc).
     """
     if not has_corpus(source_id):
         return []
-    terms = tokenize_query(query)
-    if not terms:
-        return []
-    scored: list[tuple[int, tuple[int, str], dict]] = []
-    for article in iter_articles(source_id):
-        if article.get("status") == "canceled":
-            continue
-        if article.get("text_status") != "base_not_operative":
-            continue
-        text = article.get("text") or ""
-        if not text.strip():
-            continue
-        score = _score_article(article, terms)
-        if score <= 0:
-            continue
-        number = str(article.get("article", "")).strip()
-        try:
-            key = (int(number), "")
-        except (ValueError, TypeError):
-            key = (10**9, number)
-        scored.append((score, key, article))
-    scored.sort(key=lambda item: (-item[0], item[1], str(item[2].get("id") or "")))
-    out: list[dict] = []
-    for score, _, article in scored[:limit]:
-        row = dict(article)
-        row["relevance_score"] = score
-        out.append(row)
-    return out
+    index = _fts_index_for(source_id)
+    return index.query_stale(query, limit=limit)
 
 
 def _find_corpus(source_id: str, article: dict) -> Optional[dict]:
@@ -344,14 +369,28 @@ def article_record(article: dict) -> dict:
         else PROVENANCE_FETCHED_OFFICIAL
     )
     fetched_at = article.get("fetched_at") or corpus.get("fetched_at")
+    is_canceled = article.get("status") == "canceled"
+    operative = _is_operative(article)
+    effective_text_status = (
+        "canceled"
+        if is_canceled
+        else article.get("text_status", "operative")
+    )
+    quote_policy = (
+        "historical_only"
+        if is_canceled
+        else ("allow_verbatim" if operative else "stale_base_not_quotable")
+    )
     return {
         "id": article.get("id"),
+        "article_key": article.get("article_key") or article.get("id"),
         "article": article.get("article"),
         "article_label": article.get("article_label"),
         "text": article.get("text"),
         "text_origin": TEXT_ORIGIN_OFFICIAL,
-        "text_status": article.get("text_status", "operative"),
-        "is_operative": _is_operative(article),
+        "text_status": effective_text_status,
+        "is_operative": operative,
+        "quote_policy": quote_policy,
         "provenance_level": provenance_level,
         "status": article.get("status", "in_force"),
         "chapter": article.get("chapter"),
@@ -397,6 +436,18 @@ def corpus_answer_markdown(quotes: list[dict], source_title: str) -> str:
     return "\n\n".join(parts)
 
 
+def _derive_corpus_freshness(corpus: dict, has_quotes: bool) -> str:
+    """Derive freshness honestly (M0 / §8.5): never claim `synced` merely
+    because a local quote exists without a recorded content check."""
+    if not has_quotes:
+        return "unverified"
+    if corpus.get("drift_detected") is True:
+        return "drift_detected"
+    if corpus.get("last_content_check_at"):
+        return "current_by_content_check"
+    return "unmonitored"
+
+
 def corpus_envelope(
     source_id: str,
     quotes: list[dict],
@@ -417,7 +468,7 @@ def corpus_envelope(
             all_citations,
             fetched_at=fetched_at,
             sha256=first.get("source_sha256"),
-            freshness="synced" if quotes else "unverified",
+            freshness=_derive_corpus_freshness(first, bool(quotes)),
             citation_note=citation_note,
         ),
         "answer_markdown": corpus_answer_markdown(
@@ -444,6 +495,35 @@ def corpus_envelope(
     }
 
 
+def _article_status_counts(articles: list[dict]) -> dict:
+    """Separate article counts by legal status (M0 / D-025).
+
+    `article_count` is total stored records (including canceled) and is never
+    presented as the count of in-force articles.
+    """
+    in_force = sum(1 for a in articles if a.get("status", "in_force") == "in_force")
+    amended = sum(1 for a in articles if a.get("status") == "amended")
+    added = sum(1 for a in articles if a.get("status") == "added")
+    canceled = sum(1 for a in articles if a.get("status") == "canceled")
+    active = sum(1 for a in articles if a.get("status") != "canceled")
+    operative = sum(1 for a in articles if _is_operative(a))
+    return {
+        "article_count": len(articles),
+        "active_count": active,
+        "in_force_count": in_force,
+        "amended_count": amended,
+        "added_count": added,
+        "canceled_count": canceled,
+        "operative_count": operative,
+        "status_breakdown": {
+            "in_force": in_force,
+            "amended": amended,
+            "added": added,
+            "canceled": canceled,
+        },
+    }
+
+
 def corpus_file_stats(stem: str) -> dict:
     """Counts for one corpus file (no merging). Used to avoid the ambiguous
     pdpl=81 single number: pdpl-law is 43, pdpl-exec-regulations is 38."""
@@ -453,8 +533,7 @@ def corpus_file_stats(stem: str) -> dict:
     articles = corpus.get("articles", [])
     return {
         "stem": stem,
-        "article_count": len(articles),
-        "in_force_count": sum(1 for a in articles if a.get("status") != "canceled"),
+        **_article_status_counts(articles),
         "verbatim_count": sum(
             1 for a in articles if a.get("text_origin") == TEXT_ORIGIN_OFFICIAL
         ),
@@ -472,8 +551,7 @@ def corpus_stats(source_id: str) -> dict:
     articles = [a for c in corpora for a in c.get("articles", [])]
     return {
         "instrument_count": len(corpora),
-        "article_count": len(articles),
-        "in_force_count": sum(1 for a in articles if a.get("status") != "canceled"),
+        **_article_status_counts(articles),
         "verbatim_count": sum(
             1 for a in articles if a.get("text_origin") == TEXT_ORIGIN_OFFICIAL
         ),

@@ -38,8 +38,12 @@ from saudi_legal_mcp.tools.amendments import (  # noqa: E402
 
 DATA_DIR = REPO_ROOT / "saudi_legal_mcp" / "data"
 CORPUS_DIR = DATA_DIR / "corpus"
-STEMS = ("labor-law", "civil-transactions-law", "pdpl", "pdpl-exec-regulations",
-          "commercial-courts", "companies-law", "arbitration-law", "e-commerce-law")
+STEMS = (
+    "labor-law", "civil-transactions-law", "pdpl", "pdpl-exec-regulations",
+    "commercial-courts", "companies-law", "arbitration-law", "e-commerce-law",
+    "evidence-law", "bankruptcy-law", "whistleblower-protection",
+    "enforcement-law", "pleadings-law",
+)
 
 # Display-only typo corrections: (old, new).  Never touches text/sha256.
 TYPO_FIXES: dict[str, dict[str, tuple[str, str]]] = {
@@ -74,19 +78,35 @@ def _extract_instrument(segment: str, fallback: list[dict]) -> tuple[str, str]:
     ):
         num = m.group(1) or m.group(2)
         prefix = "م/" if m.group(1) else "ق/"
-        tail = segment[m.end():]
-        dm = re.search(r"تاريخ\s+(\d{1,2})\s*/\s*(\d{1,2})\s*/\s*(\d{3,4})\s*ه?", tail)
+        tail = segment[m.end():m.end() + 60]
+        dm = re.search(r"تاريخ\s+(\d{1,4})\s*/\s*(\d{1,2})\s*/\s*(\d{1,4})\s*ه?", tail)
         date = ""
         if dm:
             a, b, c = dm.group(1), dm.group(2), dm.group(3)
-            date = f"{c}/{b}/{a}" if len(c) == 4 else ""
+            if len(a) == 4:
+                date = f"{a}/{b}/{c}"
+            elif len(c) == 4:
+                date = f"{c}/{b}/{a}"
         pairs.append((f"{prefix}{num}", date))
     if pairs:
         inst, date = pairs[-1]
     else:
         inst, date = "", ""
     if not date and fallback:
-        date = (fallback[0].get("date") or "").rstrip("ه")
+        norm_inst = _norm_instrument(inst)
+        if norm_inst:
+            matched_fb = next(
+                (
+                    f for f in fallback
+                    if _norm_instrument(f.get("instrument") or "") == norm_inst
+                    and f.get("date")
+                ),
+                None,
+            )
+            if matched_fb:
+                date = (matched_fb.get("date") or "").rstrip("ه")
+        else:
+            date = (fallback[0].get("date") or "").rstrip("ه")
     extra = "; ".join(f"{i} {d}" for i, d in pairs[:-1]) if len(pairs) > 1 else ""
     note_instruments = f" [earlier mentioned: {extra}]" if extra else ""
     return _norm_instrument(inst), date, note_instruments
@@ -588,14 +608,14 @@ def build_article_ops(article: dict) -> list[dict]:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true", help="parse only; write nothing")
-    ap.add_argument("--stem", action="append", default=list(STEMS))
+    ap.add_argument("--stem", action="append", default=None)
     args = ap.parse_args()
 
     total = {"ops": 0, "validated": 0, "needs_review": 0, "failed": 0,
              "consolidated": 0, "c_withheld": 0, "c_failed": 0, "c_na": 0}
     failures: list[str] = []
 
-    for stem in args.stem:
+    for stem in (args.stem or list(STEMS)):
         path = CORPUS_DIR / f"{stem}.json"
         data = json.loads(path.read_text(encoding="utf-8"))
         for article in data.get("articles", []):
@@ -638,7 +658,11 @@ def main() -> int:
         data["amendments_schema_version"] = "1.0"
         data["amendments_built_at"] = datetime.now(timezone.utc).isoformat()
         if not args.check:
-            path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+            path.write_text(
+                json.dumps(data, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
+                newline="\n",
+            )
         print(f"[{stem}] amended/added rows processed")
 
     print(json.dumps({"totals": total, "failed_articles": failures}, ensure_ascii=False, indent=2))

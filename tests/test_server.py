@@ -82,21 +82,41 @@ def test_list_legal_domains_reports_provenance_distribution_not_verified_count()
     assert sum(distribution.values()) == result["regulation_count"]
     assert result["corpus_sources"] == [
         "arbitration-law",
+        "bankruptcy-law",
         "civil-transactions-law",
         "commercial-courts",
+        "commercial-courts-exec-reg",
         "companies-law",
         "e-commerce-law",
+        "enforcement-exec-reg",
+        "enforcement-law",
+        "evidence-law",
+        "judicial-costs-exec-reg",
+        "judicial-costs-law",
         "labor-law",
         "pdpl",
+        "pleadings-exec-reg",
+        "pleadings-law",
+        "whistleblower-protection",
     ]
     coverage = result["corpus_coverage"]
     assert coverage["labor-law"]["article_count"] == 245
     assert coverage["civil-transactions-law"]["article_count"] == 721
     assert coverage["pdpl"]["article_count"] == 43 + 38
     assert coverage["commercial-courts"]["article_count"] == 94
+    assert coverage["commercial-courts-exec-reg"]["article_count"] == 281
     assert coverage["companies-law"]["article_count"] == 281
     assert coverage["arbitration-law"]["article_count"] == 58
     assert coverage["e-commerce-law"]["article_count"] == 26
+    assert coverage["evidence-law"]["article_count"] == 129
+    assert coverage["bankruptcy-law"]["article_count"] == 231
+    assert coverage["whistleblower-protection"]["article_count"] == 37
+    assert coverage["enforcement-law"]["article_count"] == 65
+    assert coverage["enforcement-exec-reg"]["article_count"] == 54
+    assert coverage["pleadings-law"]["article_count"] == 242
+    assert coverage["pleadings-exec-reg"]["article_count"] == 639
+    assert coverage["judicial-costs-law"]["article_count"] == 23
+    assert coverage["judicial-costs-exec-reg"]["article_count"] == 17
     # pdpl must not be displayed as one ambiguous number: per-file split.
     files = result["corpus_files"]
     assert files["pdpl"]["article_count"] == 43
@@ -104,9 +124,19 @@ def test_list_legal_domains_reports_provenance_distribution_not_verified_count()
     assert files["labor-law"]["article_count"] == 245
     assert files["civil-transactions-law"]["article_count"] == 721
     assert files["commercial-courts"]["article_count"] == 94
+    assert files["commercial-courts-exec-reg"]["article_count"] == 281
     assert files["companies-law"]["article_count"] == 281
     assert files["arbitration-law"]["article_count"] == 58
     assert files["e-commerce-law"]["article_count"] == 26
+    assert files["evidence-law"]["article_count"] == 129
+    assert files["bankruptcy-law"]["article_count"] == 231
+    assert files["whistleblower-protection"]["article_count"] == 37
+    assert files["enforcement-law"]["article_count"] == 65
+    assert files["enforcement-exec-reg"]["article_count"] == 54
+    assert files["pleadings-law"]["article_count"] == 242
+    assert files["pleadings-exec-reg"]["article_count"] == 639
+    assert files["judicial-costs-law"]["article_count"] == 23
+    assert files["judicial-costs-exec-reg"]["article_count"] == 17
     # New corpora carry no per-article deep links (honest document-level
     # provenance): article_level count must stay exactly the labor-law three.
     assert result["article_level_articles"] == 3

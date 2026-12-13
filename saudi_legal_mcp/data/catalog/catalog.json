@@ -1,0 +1,1241 @@
+{
+  "schema_version": "1.0",
+  "generated_by": "slice-1-catalog-unification",
+  "policy": {
+    "no_raw_sources_count": true,
+    "no_skill_as_source_file": true,
+    "official_verbatim_requires_local_corpus": true,
+    "saudi_law_excludes_private_rulebooks_and_references": true,
+    "data_license_file": "DATA-LICENSE"
+  },
+  "entries": [
+    {
+      "document_id": "labor-law",
+      "runtime_source_id": "labor-law",
+      "watch_registry_id": "labor_law",
+      "corpus_stem": "labor-law",
+      "summary_file": "sources/labor-law.md",
+      "title_ar": "نظام العمل",
+      "title_en": "Saudi Labor Law",
+      "decree": "م/51 بتاريخ 1426/08/23هـ وتعديلاته",
+      "publisher": "هيئة الخبراء بمجلس الوزراء",
+      "jurisdiction": "SA",
+      "authority_type": "saudi_law",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "direct_article_url",
+      "monitoring_strength": "portal_only",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "boe",
+          "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/08381293-6388-48e2-8ad2-a9a700f2aa94/1"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "moj",
+            "url": "https://laws.moj.gov.sa/ar"
+          }
+        ]
+      },
+      "skill_links": [
+        "labor-law-analysis",
+        "contract-review",
+        "compliance-check",
+        "legal-drafting",
+        "statement-of-claim"
+      ]
+    },
+    {
+      "document_id": "civil-transactions-law",
+      "runtime_source_id": "civil-transactions-law",
+      "watch_registry_id": "civil_transactions_law",
+      "corpus_stem": "civil-transactions-law",
+      "summary_file": "sources/civil-transactions-law.md",
+      "title_ar": "نظام المعاملات المدنية",
+      "title_en": "Saudi Civil Transactions Law",
+      "decree": "م/191 بتاريخ 1444/11/29هـ",
+      "publisher": "جريدة أم القرى / هيئة الخبراء بمجلس الوزراء",
+      "jurisdiction": "SA",
+      "authority_type": "saudi_law",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "portal_only",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "uqn",
+          "url": "https://uqn.gov.sa/details?p=23125"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": "https://uqn.gov.sa/details?p=23125"
+        },
+        "cross_links": [
+          {
+            "source": "boe",
+            "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/655fdb42-8c96-422b-b8c4-b04f0095c94c/1"
+          }
+        ]
+      },
+      "skill_links": [
+        "contract-review",
+        "commercial-dispute",
+        "real-estate-contracts",
+        "legal-drafting",
+        "statement-of-claim"
+      ]
+    },
+    {
+      "document_id": "commercial-courts",
+      "runtime_source_id": "commercial-courts",
+      "watch_registry_id": "commercial_courts_law",
+      "corpus_stem": "commercial-courts",
+      "summary_file": "sources/commercial-courts.md",
+      "title_ar": "نظام المحاكم التجارية",
+      "title_en": "Commercial Courts Law",
+      "decree": "م/93 بتاريخ 1441/10/15هـ",
+      "publisher": "هيئة الخبراء بمجلس الوزراء",
+      "jurisdiction": "SA",
+      "authority_type": "saudi_law",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "portal_only",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "boe",
+          "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/38334008-3b70-4c6c-b3af-aba3016a8061/1"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "moj",
+            "url": "https://laws.moj.gov.sa/ar"
+          }
+        ]
+      },
+      "skill_links": [
+        "commercial-dispute",
+        "legal-drafting",
+        "statement-of-claim"
+      ]
+    },
+    {
+      "document_id": "companies-law",
+      "runtime_source_id": "companies-law",
+      "watch_registry_id": "companies_law",
+      "corpus_stem": "companies-law",
+      "summary_file": "sources/companies-law.md",
+      "title_ar": "نظام الشركات",
+      "title_en": "Saudi Companies Law",
+      "decree": "م/132 بتاريخ 1443/12/01هـ",
+      "publisher": "هيئة الخبراء بمجلس الوزراء",
+      "jurisdiction": "SA",
+      "authority_type": "saudi_law",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "portal_only",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "boe",
+          "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/a8376aea-1bc3-49d4-9027-aed900b555af/1"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "moj",
+            "url": "https://laws.moj.gov.sa/ar"
+          }
+        ]
+      },
+      "skill_links": [
+        "commercial-dispute",
+        "contract-review",
+        "compliance-check",
+        "legal-drafting",
+        "statement-of-claim"
+      ]
+    },
+    {
+      "document_id": "arbitration-law",
+      "runtime_source_id": "arbitration-law",
+      "watch_registry_id": "arbitration_law",
+      "corpus_stem": "arbitration-law",
+      "summary_file": "sources/arbitration-law.md",
+      "title_ar": "نظام التحكيم",
+      "title_en": "Saudi Arbitration Law",
+      "decree": "م/34 بتاريخ 1433/05/24هـ",
+      "publisher": "هيئة الخبراء بمجلس الوزراء",
+      "jurisdiction": "SA",
+      "authority_type": "saudi_law",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "portal_only",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "boe",
+          "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/5535039e-13da-43f6-8f53-a9a700f26485/1"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "moj",
+            "url": "https://laws.moj.gov.sa/ar"
+          }
+        ]
+      },
+      "skill_links": [
+        "arbitration",
+        "commercial-dispute",
+        "contract-review"
+      ]
+    },
+    {
+      "document_id": "e-commerce-law",
+      "runtime_source_id": "e-commerce-law",
+      "watch_registry_id": "e_commerce_law",
+      "corpus_stem": "e-commerce-law",
+      "summary_file": "sources/e-commerce-law.md",
+      "title_ar": "نظام التجارة الإلكترونية",
+      "title_en": "Saudi E-Commerce Law",
+      "decree": "م/126 بتاريخ 1440/11/07هـ",
+      "publisher": "هيئة الخبراء بمجلس الوزراء",
+      "jurisdiction": "SA",
+      "authority_type": "saudi_law",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "portal_only",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "boe",
+          "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/360de590-0286-4fa5-a243-aa9100c31979/1"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "moj",
+            "url": "https://laws.moj.gov.sa/ar"
+          }
+        ]
+      },
+      "skill_links": [
+        "commercial-dispute",
+        "contract-review",
+        "compliance-check"
+      ]
+    },
+    {
+      "document_id": "pdpl",
+      "runtime_source_id": "pdpl",
+      "watch_registry_id": "pdpl_law",
+      "corpus_stem": "pdpl",
+      "summary_file": "sources/pdpl.md",
+      "title_ar": "نظام حماية البيانات الشخصية",
+      "title_en": "Personal Data Protection Law (PDPL)",
+      "decree": "م/19 بتاريخ 1443/02/09هـ",
+      "publisher": "هيئة الخبراء بمجلس الوزراء",
+      "jurisdiction": "SA",
+      "authority_type": "saudi_law",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "portal_only",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "boe",
+          "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/b7cfae89-828e-4994-b167-adaa00e37188/1"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "moj",
+            "url": "https://laws.moj.gov.sa/ar"
+          }
+        ]
+      },
+      "skill_links": [
+        "compliance-check",
+        "contract-review",
+        "legal-drafting"
+      ]
+    },
+    {
+      "document_id": "pdpl-exec-regulations",
+      "runtime_source_id": "pdpl",
+      "watch_registry_id": "pdpl_exec_regs",
+      "corpus_stem": "pdpl-exec-regulations",
+      "summary_file": "sources/pdpl.md",
+      "title_ar": "اللائحة التنفيذية لنظام حماية البيانات الشخصية",
+      "title_en": "PDPL Implementing Regulation",
+      "decree": "قرار رئيس مجلس إدارة سدايا رقم (298/م/ق) بتاريخ 1445/02/22هـ",
+      "publisher": "جريدة أم القرى / سدايا",
+      "jurisdiction": "SA",
+      "authority_type": "implementing_regulation",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "metadata_exact",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "uqn",
+          "url": "https://uqn.gov.sa/details?p=23595"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": "https://uqn.gov.sa/details?p=23595"
+        },
+        "cross_links": []
+      },
+      "skill_links": [
+        "compliance-check",
+        "contract-review"
+      ]
+    },
+    {
+      "document_id": "evidence-law",
+      "runtime_source_id": "evidence-law",
+      "watch_registry_id": "evidence_law",
+      "corpus_stem": "evidence-law",
+      "summary_file": "sources/evidence-law.md",
+      "title_ar": "نظام الإثبات",
+      "title_en": "Saudi Evidence Law",
+      "decree": "م/43 بتاريخ 1443/05/26هـ",
+      "publisher": "هيئة الخبراء بمجلس الوزراء",
+      "jurisdiction": "SA",
+      "authority_type": "saudi_law",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "portal_only",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "boe",
+          "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/2716057c-c097-4bad-8e1e-ae1400c678d5/1"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "moj",
+            "url": "https://laws.moj.gov.sa/ar"
+          }
+        ]
+      },
+      "skill_links": [
+        "commercial-dispute",
+        "arbitration",
+        "legal-drafting",
+        "statement-of-claim"
+      ]
+    },
+    {
+      "document_id": "bankruptcy-law",
+      "runtime_source_id": "bankruptcy-law",
+      "watch_registry_id": "bankruptcy_law",
+      "corpus_stem": "bankruptcy-law",
+      "summary_file": "sources/bankruptcy-law.md",
+      "title_ar": "نظام الإفلاس",
+      "title_en": "Saudi Bankruptcy Law",
+      "decree": "م/50 بتاريخ 1439/05/28هـ",
+      "publisher": "هيئة الخبراء بمجلس الوزراء",
+      "jurisdiction": "SA",
+      "authority_type": "saudi_law",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "portal_only",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "boe",
+          "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/68204119-84f1-4789-8fad-a9ec014c3788/1"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "moj",
+            "url": "https://laws.moj.gov.sa/ar"
+          }
+        ]
+      },
+      "skill_links": [
+        "commercial-dispute",
+        "compliance-check"
+      ]
+    },
+    {
+      "document_id": "whistleblower-protection",
+      "runtime_source_id": "whistleblower-protection",
+      "watch_registry_id": "whistleblower_law",
+      "corpus_stem": "whistleblower-protection",
+      "summary_file": "sources/whistleblower-protection.md",
+      "title_ar": "نظام حماية المبلغين والشهود والخبراء والضحايا",
+      "title_en": "Whistleblower, Witness, Expert and Victim Protection Law",
+      "decree": "م/148 بتاريخ 1445/08/08هـ",
+      "publisher": "جريدة أم القرى / هيئة الخبراء بمجلس الوزراء",
+      "jurisdiction": "SA",
+      "authority_type": "saudi_law",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "metadata_exact",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "boe",
+          "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/6c421c5c-c137-442e-a854-b12200c46ffe/1"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": "https://uqn.gov.sa/details?p=24614"
+        },
+        "cross_links": []
+      },
+      "skill_links": [
+        "compliance-check",
+        "labor-law-analysis"
+      ]
+    },
+    {
+      "document_id": "enforcement-law",
+      "runtime_source_id": "enforcement-law",
+      "watch_registry_id": "enforcement_law",
+      "corpus_stem": "enforcement-law",
+      "summary_file": "sources/enforcement-law.md",
+      "title_ar": "نظام التنفيذ",
+      "title_en": "Saudi Enforcement Law",
+      "decree": "م/237 بتاريخ 1447/11/03هـ (يحل محل م/53 لعام 1433هـ)",
+      "publisher": "هيئة الخبراء بمجلس الوزراء",
+      "jurisdiction": "SA",
+      "authority_type": "saudi_law",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "portal_only",
+      "change_detection_profile": "boe_law_details",
+      "law_status": "in_force",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "boe",
+          "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/67dd54bc-c33a-48c8-8356-b44700a9ab55/1"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "moj",
+            "url": "https://laws.moj.gov.sa/ar"
+          }
+        ]
+      },
+      "skill_links": [
+        "commercial-dispute",
+        "arbitration",
+        "legal-drafting",
+        "statement-of-claim"
+      ]
+    },
+    {
+      "document_id": "pleadings-law",
+      "runtime_source_id": "pleadings-law",
+      "watch_registry_id": "pleadings_law",
+      "corpus_stem": "pleadings-law",
+      "summary_file": "sources/pleadings-law.md",
+      "title_ar": "نظام المرافعات الشرعية",
+      "title_en": "Saudi Law of Civil Procedure (Pleadings Law)",
+      "decree": "م/1 بتاريخ 1435/01/22هـ وتعديلاته",
+      "publisher": "هيئة الخبراء بمجلس الوزراء",
+      "jurisdiction": "SA",
+      "authority_type": "saudi_law",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "portal_only",
+      "change_detection_profile": "boe_law_details",
+      "law_status": "in_force",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "boe",
+          "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/f0eaae46-9f84-40ee-815e-a9a700f268b3/1"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "moj",
+            "url": "https://laws.moj.gov.sa/ar"
+          }
+        ]
+      },
+      "skill_links": [
+        "commercial-dispute",
+        "legal-drafting",
+        "statement-of-claim"
+      ]
+    },
+    {
+      "document_id": "competition-law",
+      "runtime_source_id": "competition-law",
+      "watch_registry_id": "competition_law",
+      "corpus_stem": null,
+      "summary_file": "sources/competition-law.md",
+      "title_ar": "نظام المنافسة",
+      "title_en": "Saudi Competition Law",
+      "decree": "م/75 لعام 1440هـ",
+      "publisher": "هيئة الخبراء بمجلس الوزراء / الهيئة العامة للمنافسة",
+      "jurisdiction": "SA",
+      "authority_type": "saudi_law",
+      "content_status": "summary_portal_only",
+      "quote_policy": "summary_only",
+      "link_type": "portal",
+      "monitoring_strength": "portal_only",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "boe",
+          "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/e3605c0d-ef87-4cff-b5da-aa3f0102bbb4/1"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "moj",
+            "url": "https://laws.moj.gov.sa/ar"
+          }
+        ]
+      },
+      "skill_links": [
+        "commercial-dispute",
+        "compliance-check"
+      ]
+    },
+    {
+      "document_id": "commercial-agency-law",
+      "runtime_source_id": null,
+      "watch_registry_id": "commercial_agency_law",
+      "corpus_stem": null,
+      "summary_file": null,
+      "title_ar": "نظام الوكالات التجارية",
+      "title_en": "Commercial Agency Law",
+      "decree": "م/11 لعام 1382هـ وتعديلاته",
+      "publisher": "هيئة الخبراء بمجلس الوزراء",
+      "jurisdiction": "SA",
+      "authority_type": "saudi_law",
+      "content_status": "no_local_text",
+      "quote_policy": "navigation_only",
+      "link_type": "law_document_url",
+      "monitoring_strength": "portal_only",
+      "known_gap": true,
+      "gap_note": "فجوة تغطية موثقة (D-022): يوجد مرجع BOE لكن لا يوجد ملف مصدر أو corpus محلي؛ لا يُشار إلى ملف مهارة كمصدر.",
+      "layers": {
+        "canonical_text": {
+          "source": "boe",
+          "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/b19a8aa6-7b50-43f0-ab8c-a9a700f1a446/1"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "moj",
+            "url": "https://laws.moj.gov.sa/ar"
+          }
+        ]
+      },
+      "skill_links": [
+        "contract-review",
+        "commercial-dispute"
+      ]
+    },
+    {
+      "document_id": "e-transactions-law",
+      "runtime_source_id": null,
+      "watch_registry_id": "e_transactions_law",
+      "corpus_stem": null,
+      "summary_file": null,
+      "title_ar": "نظام التعاملات الإلكترونية",
+      "title_en": "Electronic Transactions Law",
+      "decree": "م/18 لعام 1428هـ",
+      "publisher": "هيئة الخبراء بمجلس الوزراء",
+      "jurisdiction": "SA",
+      "authority_type": "saudi_law",
+      "content_status": "no_local_text",
+      "quote_policy": "navigation_only",
+      "link_type": "law_document_url",
+      "monitoring_strength": "portal_only",
+      "known_gap": true,
+      "gap_note": "فجوة تغطية موثقة (D-022): فُصل عن saudi-laws.md؛ يوجد مرجع BOE وينتظر السحب الرسمي.",
+      "layers": {
+        "canonical_text": {
+          "source": "boe",
+          "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/6f509360-2c39-4358-ae2a-a9a700f2ed16/1"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "moj",
+            "url": "https://laws.moj.gov.sa/ar"
+          }
+        ]
+      },
+      "skill_links": [
+        "contract-review",
+        "compliance-check"
+      ]
+    },
+    {
+      "document_id": "legal-profession-law",
+      "runtime_source_id": "legal-profession-law",
+      "watch_registry_id": "legal_profession_law",
+      "corpus_stem": null,
+      "summary_file": "sources/legal-profession-law.md",
+      "title_ar": "نظام المحاماة",
+      "title_en": "Saudi Legal Profession Law",
+      "decree": "يحتاج تحقق من النص الرسمي عبر boe.gov.sa",
+      "publisher": "الهيئة السعودية للمحامين / هيئة الخبراء",
+      "jurisdiction": "SA",
+      "authority_type": "saudi_law",
+      "content_status": "summary_portal_only",
+      "quote_policy": "summary_only",
+      "link_type": "portal",
+      "monitoring_strength": "portal_only",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "boe",
+          "url": null
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "sba",
+            "url": "https://sba.gov.sa"
+          }
+        ]
+      },
+      "skill_links": [
+        "legal-drafting"
+      ]
+    },
+    {
+      "document_id": "intellectual-property-law",
+      "runtime_source_id": "intellectual-property-law",
+      "watch_registry_id": "ip_copyright_law",
+      "corpus_stem": null,
+      "summary_file": "sources/intellectual-property-law.md",
+      "title_ar": "نظام حماية حقوق المؤلف (عنقود الملكية الفكرية — مؤقت قبل التفكيك)",
+      "title_en": "Intellectual Property Cluster (Pending Split into 5 Instruments — D-019/D-032)",
+      "decree": "م/41 لعام 1424هـ (حقوق المؤلف ضمن العنقود)",
+      "publisher": "الهيئة السعودية للملكية الفكرية (SAIP)",
+      "jurisdiction": "SA",
+      "authority_type": "saudi_law",
+      "content_status": "summary_portal_only",
+      "quote_policy": "summary_only",
+      "link_type": "portal",
+      "monitoring_strength": "portal_only",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "saip",
+          "url": null
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "saip",
+            "url": "https://www.saip.gov.sa"
+          }
+        ]
+      },
+      "skill_links": [
+        "intellectual-property-law",
+        "contract-review"
+      ]
+    },
+    {
+      "document_id": "zatca-e-invoicing",
+      "runtime_source_id": "zatca-e-invoicing",
+      "watch_registry_id": "zatca_e_invoicing_regs",
+      "corpus_stem": null,
+      "summary_file": "sources/zatca-e-invoicing.md",
+      "title_ar": "لائحة الفوترة الإلكترونية",
+      "title_en": "ZATCA E-Invoicing Regulation",
+      "decree": "قرار مجلس إدارة الهيئة رقم (1-20) بتاريخ 1442/04/19هـ",
+      "publisher": "هيئة الزكاة والضريبة والجمارك (ZATCA)",
+      "jurisdiction": "SA",
+      "authority_type": "regulatory_instrument",
+      "content_status": "summary_with_document",
+      "quote_policy": "summary_only",
+      "link_type": "official_document",
+      "monitoring_strength": "metadata_exact",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "zatca",
+          "url": "https://zatca.gov.sa/ar/E-Invoicing/Introduction/LawsAndRegulations/Documents/20230519_E-Invoicing%20Resolution.pdf"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "zatca",
+            "url": "https://zatca.gov.sa/ar/E-Invoicing/Introduction/LawsAndRegulations/Documents/E-invoicing-Regulations.pdf"
+          }
+        ]
+      },
+      "skill_links": [
+        "compliance-check"
+      ]
+    },
+    {
+      "document_id": "fifa-rstp",
+      "runtime_source_id": "fifa-rstp",
+      "watch_registry_id": "fifa_rstp",
+      "corpus_stem": null,
+      "summary_file": "sources/fifa-rstp.md",
+      "title_ar": "لوائح أوضاع اللاعبين والانتقالات الدولية — FIFA RSTP",
+      "title_en": "FIFA Regulations on the Status and Transfer of Players (RSTP)",
+      "decree": "لائحة رياضية دولية خاصة — ليست نظامًا سعوديًا",
+      "publisher": "FIFA",
+      "jurisdiction": "international_football",
+      "authority_type": "private_rulebook",
+      "content_status": "summary_portal_only",
+      "quote_policy": "summary_only",
+      "link_type": "portal",
+      "monitoring_strength": "portal_only",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "fifa",
+          "url": null
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "fifa",
+            "url": "https://inside.fifa.com/legal/documents"
+          }
+        ]
+      },
+      "skill_links": [
+        "sports-dispute"
+      ]
+    },
+    {
+      "document_id": "sports-law-saff",
+      "runtime_source_id": "sports-law-saff",
+      "watch_registry_id": "saff_transfer_regs",
+      "corpus_stem": null,
+      "summary_file": "sources/sports-law-saff.md",
+      "title_ar": "لوائح أوضاع اللاعبين والانتقالات — الاتحاد السعودي لكرة القدم (SAFF)",
+      "title_en": "SAFF Player Status and Transfer Rules",
+      "decree": "لوائح اتحاد رياضي خاصة (موسم 2025-2026) — ليست نظامًا سعوديًا",
+      "publisher": "الاتحاد السعودي لكرة القدم (SAFF)",
+      "jurisdiction": "saudi_football_federation",
+      "authority_type": "private_rulebook",
+      "content_status": "summary_with_document",
+      "quote_policy": "summary_only",
+      "link_type": "official_document",
+      "monitoring_strength": "metadata_exact",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "saff",
+          "url": "https://www.saff.com.sa/files.php"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": []
+      },
+      "skill_links": [
+        "sports-dispute"
+      ]
+    },
+    {
+      "document_id": "real-estate-arbitration-reac",
+      "runtime_source_id": "real-estate-arbitration-reac",
+      "watch_registry_id": "reac_regulations",
+      "corpus_stem": null,
+      "summary_file": "sources/real-estate-arbitration-reac.md",
+      "title_ar": "مرجع المركز السعودي للتحكيم العقاري (REAC)",
+      "title_en": "Real Estate Arbitration Center (REAC) Institutional Reference",
+      "decree": "مرجع مؤسسي وإجرائي — ليس نظامًا عقاريًا سعوديًا",
+      "publisher": "المركز السعودي للتحكيم العقاري (REAC)",
+      "jurisdiction": "SA",
+      "authority_type": "reference_resource",
+      "content_status": "summary_portal_only",
+      "quote_policy": "summary_only",
+      "link_type": "portal",
+      "monitoring_strength": "metadata_exact",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "reac",
+          "url": null
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "reac",
+            "url": "https://reac.rega.gov.sa/"
+          }
+        ]
+      },
+      "skill_links": [
+        "real-estate-contracts",
+        "arbitration"
+      ]
+    },
+    {
+      "document_id": "open-data-judicial-sources",
+      "runtime_source_id": "open-data-judicial-sources",
+      "watch_registry_id": null,
+      "corpus_stem": null,
+      "summary_file": "sources/open-data-judicial-sources.md",
+      "title_ar": "بوابة البيانات المفتوحة والمصادر الإحصائية العدلية",
+      "title_en": "Open Data Judicial Statistics & Metadata",
+      "decree": "مصدر بيانات مفتوحة وإحصاءات — ليست أحكامًا قضائية ولا نظامًا",
+      "publisher": "البيانات المفتوحة الوطنية / وزارة العدل",
+      "jurisdiction": "SA",
+      "authority_type": "dataset",
+      "content_status": "summary_portal_only",
+      "quote_policy": "navigation_only",
+      "link_type": "portal",
+      "monitoring_strength": "unmonitored",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "open_data",
+          "url": null
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "open_data",
+            "url": "https://open.data.gov.sa"
+          }
+        ]
+      },
+      "skill_links": []
+    },
+    {
+      "document_id": "regulation-index",
+      "runtime_source_id": "regulation-index",
+      "watch_registry_id": null,
+      "corpus_stem": null,
+      "summary_file": "sources/regulation-index.md",
+      "title_ar": "فهرس الاستشهاد الداخلي للأنظمة",
+      "title_en": "Internal Regulation Citation Index",
+      "decree": "فهرس تنقل واستشهاد داخلي — ليس نظامًا ولا دليلًا مستقلًا",
+      "publisher": "Saudi Legal AI (داخلي)",
+      "jurisdiction": "SA",
+      "authority_type": "internal_index",
+      "content_status": "metadata_only",
+      "quote_policy": "internal_only",
+      "link_type": "none",
+      "monitoring_strength": "unmonitored",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "internal",
+          "url": null
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": []
+      },
+      "skill_links": []
+    },
+    {
+      "document_id": "saudi-laws",
+      "runtime_source_id": "saudi-laws",
+      "watch_registry_id": null,
+      "corpus_stem": null,
+      "summary_file": "sources/saudi-laws.md",
+      "title_ar": "نظرة عامة وتنقل على الأنظمة السعودية",
+      "title_en": "Saudi Laws Overview & Navigation Reference",
+      "decree": "مرجع تنقل عام — ليس متن نظام",
+      "publisher": "Saudi Legal AI (داخلي)",
+      "jurisdiction": "SA",
+      "authority_type": "reference_resource",
+      "content_status": "summary_portal_only",
+      "quote_policy": "navigation_only",
+      "link_type": "portal",
+      "monitoring_strength": "unmonitored",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "internal",
+          "url": null
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "boe",
+            "url": "https://laws.boe.gov.sa"
+          }
+        ]
+      },
+      "skill_links": []
+    },
+    {
+      "document_id": "commercial-courts-exec-reg",
+      "runtime_source_id": "commercial-courts-exec-reg",
+      "watch_registry_id": "commercial_courts_exec_reg",
+      "corpus_stem": "commercial-courts-exec-reg",
+      "summary_file": "sources/commercial-courts-exec-reg.md",
+      "title_ar": "اللائحة التنفيذية لنظام المحاكم التجارية",
+      "title_en": "Implementing Regulations of the Commercial Courts Law",
+      "decree": "قرار وزير العدل رقم (8344) بتاريخ 1441/10/26هـ",
+      "publisher": "وزارة العدل",
+      "jurisdiction": "SA",
+      "authority_type": "implementing_regulation",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "article_content_watch",
+      "change_detection_profile": "moj_gateway_json",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "moj",
+          "url": "https://laws.moj.gov.sa/legislation/AOQoW16lDlm3PYZCshWpNw"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "moj_api",
+            "url": "https://laws-gateway.moj.gov.sa/apis/legislations/v1/statute/get-Statute-gateway-Detail?Serial=AOQoW16lDlm3PYZCshWpNw"
+          }
+        ]
+      },
+      "skill_links": [
+        "commercial-dispute",
+        "statement-of-claim",
+        "legal-drafting"
+      ]
+    },
+    {
+      "document_id": "pleadings-exec-reg",
+      "runtime_source_id": "pleadings-exec-reg",
+      "watch_registry_id": "pleadings_exec_reg",
+      "corpus_stem": "pleadings-exec-reg",
+      "summary_file": "sources/pleadings-exec-reg.md",
+      "title_ar": "اللوائح التنفيذية لنظام المرافعات الشرعية",
+      "title_en": "Implementing Regulations of the Law of Civil Procedure",
+      "decree": "قرار وزير العدل رقم (39933) بتاريخ 1435/05/19هـ وتعديلاتها (حتى قرار 512 بتاريخ 1445/01/05هـ)",
+      "publisher": "وزارة العدل",
+      "jurisdiction": "SA",
+      "authority_type": "implementing_regulation",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "article_content_watch",
+      "change_detection_profile": "moj_gateway_json",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "moj",
+          "url": "https://laws.moj.gov.sa/legislation/3PpcH7Pox63dH0Jw82s-UA"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "moj_api",
+            "url": "https://laws-gateway.moj.gov.sa/apis/legislations/v1/statute/get-Statute-gateway-Detail?Serial=3PpcH7Pox63dH0Jw82s-UA"
+          }
+        ]
+      },
+      "skill_links": [
+        "commercial-dispute",
+        "statement-of-claim",
+        "legal-drafting"
+      ]
+    },
+    {
+      "document_id": "enforcement-exec-reg",
+      "runtime_source_id": "enforcement-exec-reg",
+      "watch_registry_id": "enforcement_exec_reg",
+      "corpus_stem": "enforcement-exec-reg",
+      "summary_file": "sources/enforcement-exec-reg.md",
+      "title_ar": "اللائحة التنفيذية لنظام التنفيذ ١٤٤٨هـ",
+      "title_en": "Implementing Regulations of the Enforcement Law (1448H)",
+      "decree": "قرار وزير العدل رقم (617) بتاريخ 1448/05/07هـ (نافذ 2026-10-29)",
+      "publisher": "وزارة العدل",
+      "jurisdiction": "SA",
+      "authority_type": "implementing_regulation",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "article_content_watch",
+      "change_detection_profile": "moj_gateway_json",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "moj",
+          "url": "https://laws.moj.gov.sa/legislation/x_FJkA-Ltfan7NZMbMf60Q"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "moj_api",
+            "url": "https://laws-gateway.moj.gov.sa/apis/legislations/v1/statute/get-Statute-gateway-Detail?Serial=x_FJkA-Ltfan7NZMbMf60Q"
+          }
+        ]
+      },
+      "skill_links": [
+        "commercial-dispute",
+        "arbitration",
+        "statement-of-claim",
+        "legal-drafting"
+      ]
+    },
+    {
+      "document_id": "judicial-costs-law",
+      "runtime_source_id": "judicial-costs-law",
+      "watch_registry_id": "judicial_costs_law",
+      "corpus_stem": "judicial-costs-law",
+      "summary_file": "sources/judicial-costs-law.md",
+      "title_ar": "نظام التكاليف القضائية",
+      "title_en": "Saudi Judicial Costs Law",
+      "decree": "م/16 بتاريخ 1443/01/30هـ",
+      "publisher": "هيئة الخبراء بمجلس الوزراء",
+      "jurisdiction": "SA",
+      "authority_type": "saudi_law",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "article_content_watch",
+      "change_detection_profile": "boe_law_details",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "boe",
+          "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/3e368087-7b31-46e7-8005-ada100b8f703/1"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "moj",
+            "url": "https://laws.moj.gov.sa/legislation/9j060LnrW4ciKWpB8MI6aQ"
+          }
+        ]
+      },
+      "skill_links": [
+        "commercial-dispute",
+        "statement-of-claim",
+        "labor-law-analysis"
+      ]
+    },
+    {
+      "document_id": "judicial-costs-exec-reg",
+      "runtime_source_id": "judicial-costs-exec-reg",
+      "watch_registry_id": "judicial_costs_exec_reg",
+      "corpus_stem": "judicial-costs-exec-reg",
+      "summary_file": "sources/judicial-costs-exec-reg.md",
+      "title_ar": "اللائحة التنفيذية لنظام التكاليف القضائية",
+      "title_en": "Implementing Regulations of the Judicial Costs Law",
+      "decree": "قرار مجلس الوزراء رقم (519) بتاريخ 1443/09/11هـ",
+      "publisher": "هيئة الخبراء بمجلس الوزراء",
+      "jurisdiction": "SA",
+      "authority_type": "implementing_regulation",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "article_content_watch",
+      "change_detection_profile": "boe_law_details",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "boe",
+          "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/d7e8efd3-4021-4413-8255-ae7c00f190de/1"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "moj",
+            "url": "https://laws.moj.gov.sa/legislation/aAfeitJIgUcjbCD_KwTSSw"
+          }
+        ]
+      },
+      "skill_links": [
+        "commercial-dispute",
+        "statement-of-claim",
+        "labor-law-analysis"
+      ]
+    }
+  ],
+  "skill_gaps": [
+    {
+      "gap_id": "labor-exec-regulations",
+      "title_ar": "اللائحة التنفيذية لنظام العمل وملحقاتها",
+      "skills": [
+        "labor-law-analysis",
+        "compliance-check",
+        "statement-of-claim"
+      ],
+      "wave": "G3",
+      "status": "pending_ingest",
+      "note": "تفاصيل نهاية الخدمة والتوطين والضوابط التنفيذية غير مغطاة بنص حرفي بعد."
+    },
+    {
+      "gap_id": "gosi-law",
+      "title_ar": "نظام التأمينات الاجتماعية ولائحته",
+      "skills": [
+        "labor-law-analysis",
+        "compliance-check",
+        "statement-of-claim"
+      ],
+      "wave": "G4",
+      "status": "pending_ingest",
+      "note": "الأجر الخاضع للاشتراك وإصابات العمل غير مغطاة بنص حرفي بعد."
+    },
+    {
+      "gap_id": "vat-law",
+      "title_ar": "نظام ضريبة القيمة المضافة ولائحته التنفيذية",
+      "skills": [
+        "compliance-check"
+      ],
+      "wave": "G5",
+      "status": "pending_ingest",
+      "note": "فحوص VAT في مهارة الامتثال لا تستند إلى نص حرفي بعد."
+    },
+    {
+      "gap_id": "real-estate-registration-law",
+      "title_ar": "نظام التسجيل العيني للعقار (م/91)",
+      "skills": [
+        "real-estate-contracts"
+      ],
+      "wave": "G6",
+      "status": "verified_boe_pending_ingest",
+      "note": "متحقق في BOE (GUID c9756bfb-ff81-4226-a820-ae8200dc074c)؛ ينتظر السحب."
+    },
+    {
+      "gap_id": "unit-ownership-law",
+      "title_ar": "نظام ملكية الوحدات العقارية وفرزها وإدارتها (م/85)",
+      "skills": [
+        "real-estate-contracts"
+      ],
+      "wave": "G6",
+      "status": "verified_boe_pending_ingest",
+      "note": "متحقق في BOE (GUID d19fbfe8-6517-4e8b-b06a-b09000cefe1b)؛ ينتظر السحب."
+    },
+    {
+      "gap_id": "real-estate-brokerage-law",
+      "title_ar": "نظام الوساطة العقارية (م/130)",
+      "skills": [
+        "real-estate-contracts"
+      ],
+      "wave": "G6",
+      "status": "verified_boe_pending_ingest",
+      "note": "متحقق في BOE (GUID f1bfd1f1-0c50-468e-b9a5-aeee008e493a، 24 مادة)؛ ينتظر السحب."
+    },
+    {
+      "gap_id": "designs-law",
+      "title_ar": "نظام التصاميم (أم القرى 4002502)",
+      "skills": [
+        "intellectual-property-law"
+      ],
+      "wave": "G7",
+      "status": "uqn_registered_pending_ingest",
+      "note": "مسجّل بموجب D-032 (نُشر في أم القرى 27-11-2026)؛ غير موجود في BOE بعد وينتظر السحب الكامل."
+    },
+    {
+      "gap_id": "sports-law",
+      "title_ar": "نظام الرياضة السعودي",
+      "skills": [
+        "sports-dispute"
+      ],
+      "wave": "G7",
+      "status": "pending_boe_verification",
+      "note": "قواعد FIFA وSAFF ليست نظامًا سعوديًا؛ ينتظر تحقق نظام الرياضة."
+    }
+  ]
+}

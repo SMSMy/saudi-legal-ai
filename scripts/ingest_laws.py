@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import html as html_lib
 import json
 import re
 import sys
@@ -37,6 +38,10 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
 from saudi_legal_mcp.tools.article_numbers import parse_arabic_article_number  # noqa: E402
+from saudi_legal_mcp.tools.change_detection import (  # noqa: E402
+    extract_superseding_clause,
+    normalize_law_status,
+)
 
 try:
     from bs4 import BeautifulSoup, Tag  # noqa: E402
@@ -54,6 +59,8 @@ ALLOWED_HOSTS = {
     "boe.gov.sa",
     "uqn.gov.sa",
     "www.uqn.gov.sa",
+    "laws-gateway.moj.gov.sa",
+    "laws.moj.gov.sa",
 }
 
 SOURCES = {
@@ -111,6 +118,51 @@ SOURCES = {
         "min_articles": 30,
         "max_articles": 60,
     },
+    "evidence-law": {
+        "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/2716057c-c097-4bad-8e1e-ae1400c678d5/1",
+        "kind": "boe",
+        "title_ar": "نظام الإثبات",
+        "instrument": "المرسوم الملكي م/43 بتاريخ 26/5/1443هـ",
+        "publisher": "هيئة الخبراء بمجلس الوزراء",
+        "min_articles": 120,
+        "max_articles": 140,
+    },
+    "bankruptcy-law": {
+        "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/68204119-84f1-4789-8fad-a9ec014c3788/1",
+        "kind": "boe",
+        "title_ar": "نظام الإفلاس",
+        "instrument": "المرسوم الملكي م/50 بتاريخ 28/5/1439هـ وتعديلاته",
+        "publisher": "هيئة الخبراء بمجلس الوزراء",
+        "min_articles": 220,
+        "max_articles": 245,
+    },
+    "whistleblower-protection": {
+        "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/6c421c5c-c137-442e-a854-b12200c46ffe/1",
+        "kind": "boe",
+        "title_ar": "نظام حماية المبلغين والشهود والخبراء والضحايا",
+        "instrument": "المرسوم الملكي م/148 بتاريخ 8/8/1445هـ",
+        "publisher": "هيئة الخبراء بمجلس الوزراء",
+        "min_articles": 30,
+        "max_articles": 45,
+    },
+    "enforcement-law": {
+        "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/67dd54bc-c33a-48c8-8356-b44700a9ab55/1",
+        "kind": "boe",
+        "title_ar": "نظام التنفيذ",
+        "instrument": "المرسوم الملكي م/237 بتاريخ 3/11/1447هـ (يحل محل م/53 لعام 1433هـ)",
+        "publisher": "هيئة الخبراء بمجلس الوزراء",
+        "min_articles": 55,
+        "max_articles": 80,
+    },
+    "pleadings-law": {
+        "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/f0eaae46-9f84-40ee-815e-a9a700f268b3/1",
+        "kind": "boe",
+        "title_ar": "نظام المرافعات الشرعية",
+        "instrument": "المرسوم الملكي م/1 بتاريخ 22/1/1435هـ وتعديلاته",
+        "publisher": "هيئة الخبراء بمجلس الوزراء",
+        "min_articles": 225,
+        "max_articles": 260,
+    },
     "civil-transactions-law": {
         "url": "https://uqn.gov.sa/details?p=23125",
         "kind": "uqn",
@@ -129,6 +181,66 @@ SOURCES = {
         "min_articles": 30,
         "max_articles": 60,
     },
+    "judicial-costs-law": {
+        "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/3e368087-7b31-46e7-8005-ada100b8f703/1",
+        "kind": "boe",
+        "title_ar": "نظام التكاليف القضائية",
+        "instrument": "المرسوم الملكي م/16 بتاريخ 30/1/1443هـ",
+        "publisher": "هيئة الخبراء بمجلس الوزراء",
+        "min_articles": 18,
+        "max_articles": 30,
+    },
+    "judicial-costs-exec-reg": {
+        "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/d7e8efd3-4021-4413-8255-ae7c00f190de/1",
+        "kind": "boe",
+        "title_ar": "اللائحة التنفيذية لنظام التكاليف القضائية",
+        "instrument": "قرار مجلس الوزراء رقم (519) بتاريخ 11/9/1443هـ",
+        "publisher": "هيئة الخبراء بمجلس الوزراء",
+        "min_articles": 12,
+        "max_articles": 25,
+    },
+    "commercial-courts-exec-reg": {
+        "url": "https://laws-gateway.moj.gov.sa/apis/legislations/v1/statute/get-Statute-gateway-Detail?Serial=AOQoW16lDlm3PYZCshWpNw",
+        "document_url": "https://laws.moj.gov.sa/legislation/AOQoW16lDlm3PYZCshWpNw",
+        "kind": "moj",
+        "title_ar": "اللائحة التنفيذية لنظام المحاكم التجارية",
+        "instrument": "قرار وزير العدل رقم (8344) بتاريخ 26/10/1441هـ",
+        "publisher": "وزارة العدل",
+        "min_articles": 260,
+        "max_articles": 300,
+    },
+    "pleadings-exec-reg": {
+        "url": "https://laws-gateway.moj.gov.sa/apis/legislations/v1/statute/get-Statute-gateway-Detail?Serial=3PpcH7Pox63dH0Jw82s-UA",
+        "document_url": "https://laws.moj.gov.sa/legislation/3PpcH7Pox63dH0Jw82s-UA",
+        "kind": "moj",
+        "title_ar": "اللوائح التنفيذية لنظام المرافعات الشرعية",
+        "instrument": "قرار وزير العدل رقم (39933) بتاريخ 19/5/1435هـ وتعديلاتها (حتى قرار 512 بتاريخ 5/1/1445هـ)",
+        "publisher": "وزارة العدل",
+        "min_articles": 600,
+        "max_articles": 680,
+    },
+    "enforcement-exec-reg": {
+        "url": "https://laws-gateway.moj.gov.sa/apis/legislations/v1/statute/get-Statute-gateway-Detail?Serial=x_FJkA-Ltfan7NZMbMf60Q",
+        "document_url": "https://laws.moj.gov.sa/legislation/x_FJkA-Ltfan7NZMbMf60Q",
+        "kind": "moj",
+        "title_ar": "اللائحة التنفيذية لنظام التنفيذ ١٤٤٨هـ",
+        "instrument": "قرار وزير العدل رقم (617) بتاريخ 7/5/1448هـ",
+        "publisher": "وزارة العدل",
+        "min_articles": 45,
+        "max_articles": 70,
+    },
+    "designs-law": {
+        "url": "https://www.uqn.gov.sa/decisions-and-regulations/4002502",
+        "kind": "uqn",
+        "title_ar": "نظام التصاميم",
+        "instrument": "جريدة أم القرى — معرف 4002502 (نشر 1448/06/17هـ الموافق 2026-11-27م)",
+        "publisher": "جريدة أم القرى",
+        "published_at": "2026-11-27",
+        "published_hijri": "1448-06-17",
+        "effective_note": "يُعمل بالنظام بعد مضي 180 يومًا من تاريخ نشره في الجريدة الرسمية (المادة 48).",
+        "min_articles": 45,
+        "max_articles": 52,
+    },
 }
 
 _WS_RE = re.compile(r"\s+")
@@ -146,37 +258,124 @@ def sha256_text(value: str) -> str:
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
-def corpus_content_sha256(articles: list[dict]) -> str:
-    """Stable digest of article content/status/links (ignores fetch timestamps)."""
-    payload = [
-        {
-            "article": a.get("article"),
-            "text_sha256": a.get("sha256"),
-            "status": a.get("status"),
-            "article_url": a.get("article_url"),
-        }
-        for a in articles
-    ]
+def corpus_content_sha256(
+    articles: list[dict],
+    *,
+    law_status: Optional[str] = None,
+    issuance_tools: Optional[list[dict]] = None,
+    statute_version_id: Optional[str] = None,
+    change_decree: Optional[dict] = None,
+) -> str:
+    """Stable digest of law-level status + issuance tools + version metadata +
+    article content, status, text_status, amendment_history hash, and links
+    (ignores fetch timestamps).
+
+    Including `law_status`, `issuance_tools`, `statute_version_id`,
+    `change_decree`, and `amendment_history_sha256` guarantees that a law-level
+    cancellation, a new MOJ revision, a newly attached decree, or a new
+    amendment/repeal popup ALWAYS changes the digest and creates a tracked
+    version instead of being silently treated as unchanged.
+    """
+    payload: dict = {
+        "law_status": law_status,
+        "issuance_tools": issuance_tools or [],
+        "articles": [
+            {
+                "article_key": a.get("article_key"),
+                "article": a.get("article"),
+                "text_sha256": a.get("sha256"),
+                "status": a.get("status"),
+                "text_status": a.get("text_status"),
+                "amendment_history_sha256": (
+                    sha256_text(a["amendment_history"])
+                    if a.get("amendment_history")
+                    else None
+                ),
+                "article_url": a.get("article_url"),
+            }
+            for a in articles
+        ],
+    }
+    if statute_version_id is not None:
+        payload["statute_version_id"] = statute_version_id
+    if change_decree is not None:
+        payload["change_decree"] = change_decree
     return sha256_text(
         json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     )
+
+
+def extract_boe_law_metadata(soup: BeautifulSoup, base_url: str) -> dict:
+    """Extract law-level metadata from BOE's `.system_info` block:
+    title, issue date, publication date, law status (ساري/ملغي/...), and
+    issuance tools (Royal Decree / Cabinet Resolution + Viewer URLs)."""
+    meta: dict = {
+        "title_ar": None,
+        "issued_at_raw": None,
+        "published_at_raw": None,
+        "law_status_ar": None,
+        "law_status": "unknown",
+        "issuance_tools": [],
+    }
+    info = soup.select_one(".system_info")
+    if info is None:
+        return meta
+
+    for block in info.find_all("div", recursive=False):
+        label_el = block.find("label")
+        if label_el is None:
+            continue
+        label = clean_text(label_el.get_text(" ", strip=True))
+        if label == "الاسم":
+            span = block.find("span")
+            if span:
+                meta["title_ar"] = clean_text(span.get_text(" ", strip=True)) or None
+        elif label == "تاريخ الإصدار":
+            span = block.find("span")
+            if span:
+                meta["issued_at_raw"] = clean_text(span.get_text(" ", strip=True)) or None
+        elif label == "تاريخ النشر":
+            span = block.find("span")
+            if span:
+                meta["published_at_raw"] = clean_text(span.get_text(" ", strip=True)) or None
+        elif label == "الحالة":
+            span = block.find("span")
+            if span:
+                raw = clean_text(span.get_text(" ", strip=True)) or None
+                meta["law_status_ar"] = raw
+                meta["law_status"] = normalize_law_status(raw)
+        elif "أدوات إصدار" in label:
+            tools: list[dict] = []
+            for li in block.find_all("li"):
+                a = li.find("a", href=True)
+                text = clean_text(li.get_text(" ", strip=True))
+                if not text:
+                    continue
+                tools.append({
+                    "label": text,
+                    "viewer_url": urljoin(base_url, a["href"]) if a else None,
+                })
+            meta["issuance_tools"] = tools
+    return meta
 
 
 def fetch(url: str, timeout: int = 90) -> bytes:
     host = urlparse(url).netloc.lower()
     if host not in ALLOWED_HOSTS:
         raise SystemExit(f"Refusing to fetch non-allowlisted host: {host}")
-    request = Request(
-        url,
-        headers={
-            "User-Agent": (
-                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                "AppleWebKit/537.36 (KHTML, like Gecko) "
-                "Chrome/124.0 Safari/537.36"
-            ),
-            "Accept-Language": "ar,en;q=0.8",
-        },
-    )
+    headers = {
+        "User-Agent": (
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) "
+            "Chrome/124.0 Safari/537.36"
+        ),
+        "Accept-Language": "ar,en;q=0.8",
+    }
+    if host == "laws-gateway.moj.gov.sa":
+        headers["Accept"] = "application/json, text/plain, */*"
+        headers["Origin"] = "https://laws.moj.gov.sa"
+        headers["Referer"] = "https://laws.moj.gov.sa/"
+    request = Request(url, headers=headers)
     with urlopen(request, timeout=timeout) as response:  # noqa: S310 - allowlist checked
         final_host = urlparse(response.geturl()).netloc.lower()
         if final_host not in ALLOWED_HOSTS:
@@ -333,6 +532,7 @@ def _instrument_history(history: Optional[str]) -> list[dict]:
 
 def parse_boe(html_bytes: bytes, source: dict, source_key: str) -> dict:
     soup = BeautifulSoup(html_bytes, "html.parser", from_encoding="utf-8")
+    law_meta = extract_boe_law_metadata(soup, source["url"])
     items = soup.select("div.article_item")
     if not items:
         raise ValueError("No div.article_item found — parser did not recognize the page.")
@@ -343,7 +543,7 @@ def parse_boe(html_bytes: bytes, source: dict, source_key: str) -> dict:
     duplicate_numbers = 0
     seen_numbers: dict[str, int] = {}
 
-    for item in items:
+    for box_idx, item in enumerate(items, start=1):
         title = _first_article_heading(item)
         if title is None:
             skipped_headings += 1
@@ -390,10 +590,28 @@ def parse_boe(html_bytes: bytes, source: dict, source_key: str) -> dict:
             raise ValueError(f"HTML tag survived in article {number}: {text[:120]!r}")
 
         raw_text = text
+        # Multi-signal cancellation detection: primary signal is BOE's
+        # `canceled-article` CSS class; secondary fallback catches standalone
+        # inline repeal notices ("ألغيت هذه المادة" / "حذفت هذه المادة") when
+        # no active body text remains.
+        norm_short = re.sub(r"[\u064B-\u0652\u0670]", "", clean_text(text))
+        inline_canceled = (
+            not canceled
+            and len(norm_short) <= 180
+            and any(
+                m in norm_short
+                for m in ("ألغيت هذه المادة", "الغيت هذه المادة", "حذفت هذه المادة")
+            )
+        )
+        if inline_canceled:
+            canceled = True
+
         status = "canceled" if canceled else ("amended" if changed else "in_force")
         addition_marker = clean_text(f"{text[:200]} {history or ''}")
         addition_marker = re.sub(r"[\u064B-\u0652\u0670]", "", addition_marker)
-        if "أضيفت هذه المادة" in addition_marker or "إضافة مادة" in addition_marker:
+        if not canceled and (
+            "أضيفت هذه المادة" in addition_marker or "إضافة مادة" in addition_marker
+        ):
             status = "added"
 
         amendment_note: Optional[str] = None
@@ -411,20 +629,35 @@ def parse_boe(html_bytes: bytes, source: dict, source_key: str) -> dict:
         instruments = _instrument_history(
             " ".join(part for part in (effective_history, raw_text) if part)
         )
-        # Phase A (plan 2.1): pulled text predating a later amendment is
-        # tagged base_not_operative and must never be quoted as in-force.
-        text_status = (
-            "base_not_operative"
-            if (status == "amended" and effective_history)
-            else "operative"
+        # Phase A + M0 (D-025): canceled articles are never operative; pulled
+        # text predating a later amendment is tagged base_not_operative.
+        if status == "canceled":
+            text_status = "canceled"
+            quote_policy = "historical_only"
+        elif status == "amended" and effective_history:
+            text_status = "base_not_operative"
+            quote_policy = "stale_base_not_quotable"
+        else:
+            text_status = "operative"
+            quote_policy = "allow_verbatim"
+
+        # D-027: canonical stable article_key independent of displayed number.
+        boe_article_id = item.get("data-articleid") or item.get("data-id")
+        text_sha = sha256_text(text)
+        article_key = (
+            f"{source_key}:boe-{str(boe_article_id).strip()}"
+            if boe_article_id
+            else f"{source_key}:box-{box_idx}:{text_sha[:8]}"
         )
         article = {
             "id": f"{source_key}/art-{number}",
+            "article_key": article_key,
             "article": str(number),
             "article_label": title.rstrip(" :"),
             "text": text,
             "text_origin": "official_verbatim",
             "text_status": text_status,
+            "quote_policy": quote_policy,
             "status": status,
             "chapter": _chapter_for(item),
             "instrument": source["instrument"],
@@ -435,7 +668,7 @@ def parse_boe(html_bytes: bytes, source: dict, source_key: str) -> dict:
             "document_url": source["url"],
             "fetched_at": None,  # filled at corpus level
             "fetched_by": "local",
-            "sha256": sha256_text(text),
+            "sha256": text_sha,
         }
 
         key = str(number)
@@ -478,6 +711,7 @@ def parse_boe(html_bytes: bytes, source: dict, source_key: str) -> dict:
     for article in entries:
         article["fetched_at"] = fetched_at
 
+    supersedes_clause = extract_superseding_clause(entries)
     return {
         "schema_version": "1.0",
         "law": source_key,
@@ -485,10 +719,17 @@ def parse_boe(html_bytes: bytes, source: dict, source_key: str) -> dict:
         "instrument": source["instrument"],
         "publisher": source["publisher"],
         "document_url": source["url"],
+        "change_detection_profile": "boe_law_details",
+        "law_metadata": law_meta,
+        "supersedes_law_clause": supersedes_clause,
         "fetched_at": fetched_at,
         "fetched_by": "local",
         "source_sha256": hashlib.sha256(html_bytes).hexdigest(),
-        "content_sha256": corpus_content_sha256(entries),
+        "content_sha256": corpus_content_sha256(
+            entries,
+            law_status=law_meta.get("law_status"),
+            issuance_tools=law_meta.get("issuance_tools"),
+        ),
         "provenance_level": "fetched_official",
         "article_entries": len(items),
         "article_count": len(entries),
@@ -496,7 +737,7 @@ def parse_boe(html_bytes: bytes, source: dict, source_key: str) -> dict:
         "duplicate_numbers_merged": duplicate_numbers,
         "articles": entries,
         "safety": {
-            "parser": "boe_article_item_v1",
+            "parser": "boe_article_item_v2",
             "empty_in_force_articles": empty_in_force,
             "html_tags_in_text": False,
             "article_count_ok": True,
@@ -522,8 +763,11 @@ def parse_uqn(html_bytes: bytes, source: dict, source_key: str) -> dict:
         if current is None:
             return
         text = clean_text("\n".join(current.pop("_body")))
+        text_sha = sha256_text(text)
         current["text"] = text
-        current["sha256"] = sha256_text(text)
+        current["sha256"] = text_sha
+        current["article_key"] = f"{source_key}:uqn-{len(entries) + 1}:{text_sha[:8]}"
+        current["quote_policy"] = "allow_verbatim"
         if not text:
             nonlocal empty_in_force
             empty_in_force += 1
@@ -585,13 +829,16 @@ def parse_uqn(html_bytes: bytes, source: dict, source_key: str) -> dict:
         if _TAG_RE.search(article["text"]):
             raise ValueError(f"HTML tag survived in article {article['article']}")
 
-    return {
+    supersedes_clause = extract_superseding_clause(entries)
+    result = {
         "schema_version": "1.0",
         "law": source_key,
         "title_ar": source["title_ar"],
         "instrument": source["instrument"],
         "publisher": source["publisher"],
         "document_url": source["url"],
+        "change_detection_profile": "uqn_gazette_html",
+        "supersedes_law_clause": supersedes_clause,
         "fetched_at": fetched_at,
         "fetched_by": "local",
         "source_sha256": hashlib.sha256(html_bytes).hexdigest(),
@@ -604,6 +851,263 @@ def parse_uqn(html_bytes: bytes, source: dict, source_key: str) -> dict:
             "empty_in_force_articles": empty_in_force,
             "html_tags_in_text": False,
             "contiguous_numbers": True,
+        },
+    }
+    for meta_key in ("published_at", "published_hijri", "effective_note"):
+        if source.get(meta_key):
+            result[meta_key] = source[meta_key]
+    return result
+
+
+def _parse_moj_article_number(sequence: str) -> str:
+    """Parse a MOJ node sequence into a canonical article number string.
+
+    Handles:
+      - Compound regulation numbers (`١/١`, `٥/١٧`, `١/٢٤٢`) -> `1/1`, `5/17`, `1/242`
+      - Standard Arabic ordinal headings (`المادة الأولى:`, `الحادية والثمانون بعد المائتين:`)
+      - Plain or Arabic-Indic digits (`المادة 15`, `١٥`)
+    """
+    cleaned = clean_text(sequence).strip(" :،-.")
+    ascii_val = cleaned.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789"))
+    m_compound = re.fullmatch(r"(?:المادة\s*)?(\d{1,4})\s*/\s*(\d{1,4})", ascii_val)
+    if m_compound:
+        return f"{m_compound.group(1)}/{m_compound.group(2)}"
+    m_digits = re.fullmatch(r"(?:المادة\s*)?(\d{1,4})", ascii_val)
+    if m_digits:
+        return m_digits.group(1)
+    # Handle known MOJ publisher typo ("المادية الحادية والستون")
+    fixed_typo = re.sub(r"^المادية\b", "المادة", cleaned)
+    parsed = parse_arabic_article_number(fixed_typo)
+    if parsed is not None:
+        return str(parsed)
+    raise ValueError(f"Unparseable MOJ article sequence: {sequence!r}")
+
+
+def _moj_html_to_text(raw_html: Optional[str]) -> str:
+    if not raw_html:
+        return ""
+    soup = BeautifulSoup(raw_html, "html.parser")
+    if soup.find(["script", "style", "iframe", "object", "embed"]):
+        raise ValueError("Active HTML content found inside MOJ article text; refusing to ingest.")
+    # Decode nested HTML entities (&nbsp;, &quot;, etc.) and normalize whitespace.
+    text = html_lib.unescape(soup.get_text("\n", strip=True))
+    return clean_text(text)
+
+
+def parse_moj(json_bytes: bytes, source: dict, source_key: str) -> dict:
+    """Parse a Ministry of Justice Legislative Gateway (`laws-gateway.moj.gov.sa`)
+    detail JSON payload into the canonical corpus schema.
+
+    MOJ's change/amendment/cancellation semantics differ from BOE:
+      - Law-level: `statuteVersionId`, `legalStatueName`/`legalStatus`,
+        `changeDecree`, and `statuteFlowHistoryDataList`.
+      - Article-level: explicit `isCancelled` + `legalStatusName`
+        (`اصلية`/`معدلة`/`مضافة`/`ملغاة`) + `isChangePublished` + `decree`.
+      - When `legalStatusName == "معدلة"` and `isChangePublished == True`,
+        MOJ publishes consolidated operative text directly in `node.text`
+        (unlike BOE where `changed-article` holds stale base text).
+        Unpublished edits (`isChangePublished == False`) fail closed as
+        `base_not_operative`, and `isCancelled == True` / `ملغاة` fail closed
+        as `canceled` / `historical_only`.
+    """
+    payload = json.loads(json_bytes.decode("utf-8"))
+    model = payload.get("model") if isinstance(payload, dict) else None
+    if not isinstance(model, dict):
+        raise ValueError("MOJ payload missing 'model' object.")
+    structure = model.get("statuteStructure")
+    if not isinstance(structure, list) or not structure:
+        raise ValueError("MOJ payload has empty 'statuteStructure'.")
+
+    raw_law_status_ar = clean_text(model.get("legalStatueName") or "") or None
+    law_status = normalize_law_status(raw_law_status_ar)
+    if law_status == "unknown" and str(model.get("legalStatus") or "").lower() == "active":
+        law_status = "in_force"
+
+    raw_change_decree = model.get("changeDecree")
+    change_decree: Optional[dict] = None
+    if isinstance(raw_change_decree, dict) and (
+        raw_change_decree.get("decree") or raw_change_decree.get("decreeDate")
+    ):
+        change_decree = {
+            "decree": clean_text(raw_change_decree.get("decree") or "") or None,
+            "decree_date": (raw_change_decree.get("decreeDate") or "").split("T")[0] or None,
+        }
+
+    issuance_tool = clean_text(model.get("issuanceDepartmentTool") or "")
+    issuance_tools = [{"label": issuance_tool, "viewer_url": None}] if issuance_tool else []
+    law_meta = {
+        "title_ar": clean_text(model.get("name") or "") or source["title_ar"],
+        "statute_id": model.get("statuteId"),
+        "statute_version_id": model.get("statuteVersionId"),
+        "serial": model.get("serial"),
+        "issued_at_raw": (model.get("issuanceDate") or "").split("T")[0] or None,
+        "published_at_raw": (model.get("publishDate") or "").split("T")[0] or None,
+        "valid_from_raw": (
+            (model.get("validFromDate") or model.get("gregorianValidFromDate") or "").split("T")[0]
+            or None
+        ),
+        "law_status_ar": raw_law_status_ar,
+        "law_status": law_status,
+        "issuance_tools": issuance_tools,
+        "change_decree": change_decree,
+        "flow_history_count": len(model.get("statuteFlowHistoryDataList") or []),
+    }
+
+    document_url = source.get("document_url") or (
+        f"https://laws.moj.gov.sa/legislation/{model.get('serial')}"
+        if model.get("serial")
+        else source["url"]
+    )
+    fetched_at = datetime.now(timezone.utc).isoformat()
+    entries: list[dict] = []
+    empty_in_force = 0
+    seen_numbers: dict[str, int] = {}
+
+    def walk(node: dict, current_chapter: Optional[str]) -> None:
+        nonlocal empty_in_force
+        nt = node.get("type")
+        chapter = current_chapter
+        if nt in (2, 3):
+            heading = _moj_html_to_text(node.get("name")) or _moj_html_to_text(node.get("sequence"))
+            if heading:
+                chapter = heading
+        if nt == 1:
+            seq = clean_text(node.get("sequence") or "")
+            number = _parse_moj_article_number(seq)
+            name_part = _moj_html_to_text(node.get("name"))
+            if seq.startswith("المادة"):
+                base_label = seq.rstrip(":").strip()
+            elif "/" in number:
+                base_label = f"المادة {number}"
+            else:
+                base_label = f"المادة {seq.rstrip(':').strip()}"
+            label = f"{base_label}: {name_part}" if name_part else base_label
+
+            text = _moj_html_to_text(node.get("text"))
+            if _TAG_RE.search(text):
+                raise ValueError(f"HTML tag survived in MOJ article {number}: {text[:120]!r}")
+
+            raw_status_ar = clean_text(node.get("legalStatusName") or "")
+            is_cancelled = bool(node.get("isCancelled")) or any(
+                k in raw_status_ar for k in ("ملغ", "محذوف")
+            )
+            is_change_published = bool(node.get("isChangePublished"))
+            if not is_cancelled and not text:
+                empty_in_force += 1
+
+            if is_cancelled:
+                status = "canceled"
+                text_status = "canceled"
+                quote_policy = "historical_only"
+            elif "معدل" in raw_status_ar:
+                status = "amended"
+                if is_change_published:
+                    text_status = "operative"
+                    quote_policy = "allow_verbatim"
+                else:
+                    text_status = "base_not_operative"
+                    quote_policy = "stale_base_not_quotable"
+            elif "مضاف" in raw_status_ar:
+                status = "added"
+                text_status = "operative"
+                quote_policy = "allow_verbatim"
+            else:
+                status = "in_force"
+                text_status = "operative"
+                quote_policy = "allow_verbatim"
+
+            decree = clean_text(node.get("decree") or "") or None
+            decree_date = (node.get("decreeDate") or "").split("T")[0] or None
+            amendment_history: Optional[str] = None
+            amendment_instruments: list[dict] = []
+            if decree and status in ("amended", "added", "canceled"):
+                date_suffix = f" بتاريخ {decree_date}" if decree_date else ""
+                amendment_history = f"{label}: حالة المادة ({raw_status_ar or status}) بموجب {decree}{date_suffix}."
+                amendment_instruments.append({
+                    "instrument": decree,
+                    "date": decree_date.replace("-", "/") if decree_date else "",
+                })
+
+            text_sha = sha256_text(text)
+            node_id = str(node.get("id") or "").strip()
+            article_key = (
+                f"{source_key}:moj-{node_id}"
+                if node_id
+                else f"{source_key}:idx-{len(entries) + 1}:{text_sha[:8]}"
+            )
+            seen_numbers[number] = seen_numbers.get(number, 0) + 1
+            art_id = (
+                f"{source_key}/art-{number}"
+                if seen_numbers[number] == 1
+                else f"{source_key}/art-{number}-v{seen_numbers[number]}"
+            )
+            entries.append({
+                "id": art_id,
+                "article_key": article_key,
+                "article": number,
+                "article_label": label,
+                "text": text,
+                "text_origin": "official_verbatim",
+                "text_status": text_status,
+                "quote_policy": quote_policy,
+                "status": status,
+                "moj_legal_status_ar": raw_status_ar or None,
+                "is_change_published": is_change_published,
+                "chapter": chapter,
+                "instrument": source["instrument"],
+                "amendment_history": amendment_history,
+                "amendment_note": None,
+                "amendment_instruments": amendment_instruments,
+                "article_url": None,
+                "document_url": document_url,
+                "fetched_at": fetched_at,
+                "fetched_by": "local",
+                "sha256": text_sha,
+            })
+        for child in node.get("items") or []:
+            walk(child, chapter)
+
+    for root in structure:
+        walk(root, None)
+
+    if len(entries) < source["min_articles"] or len(entries) > source["max_articles"]:
+        raise ValueError(
+            f"MOJ article count {len(entries)} outside expected range "
+            f"[{source['min_articles']}, {source['max_articles']}] for {source_key}."
+        )
+    if empty_in_force:
+        raise ValueError(f"{empty_in_force} in-force MOJ articles have empty text.")
+
+    supersedes_clause = extract_superseding_clause(entries)
+    return {
+        "schema_version": "1.0",
+        "law": source_key,
+        "title_ar": source["title_ar"],
+        "instrument": source["instrument"],
+        "publisher": source["publisher"],
+        "document_url": document_url,
+        "api_url": source["url"],
+        "change_detection_profile": "moj_gateway_json",
+        "law_metadata": law_meta,
+        "supersedes_law_clause": supersedes_clause,
+        "fetched_at": fetched_at,
+        "fetched_by": "local",
+        "source_sha256": hashlib.sha256(json_bytes).hexdigest(),
+        "content_sha256": corpus_content_sha256(
+            entries,
+            law_status=law_meta["law_status"],
+            issuance_tools=law_meta["issuance_tools"],
+            statute_version_id=law_meta["statute_version_id"],
+            change_decree=law_meta["change_decree"],
+        ),
+        "provenance_level": "fetched_official",
+        "article_count": len(entries),
+        "articles": entries,
+        "safety": {
+            "parser": "moj_gateway_json_v1",
+            "empty_in_force_articles": empty_in_force,
+            "html_tags_in_text": False,
+            "article_count_ok": True,
         },
     }
 
@@ -655,6 +1159,7 @@ def write_corpus(source_key: str, corpus: dict, out_dir: Path) -> Path:
     out_path.write_text(
         json.dumps(corpus, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
+        newline="\n",
     )
     return out_path
 
@@ -693,6 +1198,8 @@ def main() -> int:
 
         if source["kind"] == "boe":
             corpus = parse_boe(html_bytes, source, source_key)
+        elif source["kind"] == "moj":
+            corpus = parse_moj(html_bytes, source, source_key)
         else:
             corpus = parse_uqn(html_bytes, source, source_key)
 

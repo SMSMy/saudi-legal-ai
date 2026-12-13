@@ -191,6 +191,16 @@
     "monitor": {"enabled": true, "signals": ["moj_laws_portal", "uqn_gazette", "istitlaa"]}
   },
   "bankruptcy_law": {
+    "corpus": {
+      "files": [
+        "bankruptcy-law.json"
+      ],
+      "article_count": 231,
+      "fetched_at": "2026-12-13T17:39:45.570580+00:00",
+      "source_sha256": {
+        "bankruptcy-law": "7a0e214df3267124cc637c9cf24c76d81322ea4b23aae7ef7d4882215d110a96"
+      }
+    },
     "name": "نظام الإفلاس",
     "decree": "م/50",
     "date": "1439/05/28هـ",
@@ -231,6 +241,16 @@
     "monitor": {"enabled": true, "signals": ["moj_laws_portal", "uqn_gazette", "istitlaa", "sector_mc"]}
   },
   "evidence_law": {
+    "corpus": {
+      "files": [
+        "evidence-law.json"
+      ],
+      "article_count": 129,
+      "fetched_at": "2026-12-13T17:39:43.025017+00:00",
+      "source_sha256": {
+        "evidence-law": "477daa19af28b3761c393bd408d6e55e24f0a513c69dc09b5902b255d4a551a3"
+      }
+    },
     "name": "نظام الإثبات",
     "decree": "م/43",
     "date": "1443/05/26هـ",
@@ -272,6 +292,16 @@
     "monitor": {"enabled": true, "signals": ["sector_saip", "uqn_gazette", "istitlaa", "boe_law_page"]}
   },
   "whistleblower_law": {
+    "corpus": {
+      "files": [
+        "whistleblower-protection.json"
+      ],
+      "article_count": 37,
+      "fetched_at": "2026-12-13T17:39:46.277982+00:00",
+      "source_sha256": {
+        "whistleblower-protection": "a06bc593390cc8abf41bcc9472d8a8830ddd6e5381267ceb13f70877313fc727"
+      }
+    },
     "name": "نظام حماية المبلغين والشهود والخبراء والضحايا",
     "decree": "م/148",
     "date": "1445/08/08هـ",
@@ -285,6 +315,58 @@
     "review_priority": "high",
     "monitor": {"enabled": true, "signals": ["uqn_gazette", "istitlaa", "sector_pp"]},
     "known_amendment_note": "اللائحة التنفيذية صدرت 2026م حسب regulation-index — أي تحديث لائحي يستلزم مراجعة saudi_legal_mcp/data/sources/whistleblower-protection.md"
+  },
+  "enforcement_law": {
+    "corpus": {
+      "files": [
+        "enforcement-law.json"
+      ],
+      "article_count": 65,
+      "fetched_at": "2026-12-13T18:03:44.093192+00:00",
+      "source_sha256": {
+        "enforcement-law": "a4d5ba4b1a824b9ac603d3d95e0ef0c1e456825735948c9eadde907747fc4a70"
+      }
+    },
+    "name": "نظام التنفيذ",
+    "decree": "م/237",
+    "date": "1447/11/03هـ",
+    "url": "https://laws.moj.gov.sa/ar",
+    "boe_reference_url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/67dd54bc-c33a-48c8-8356-b44700a9ab55/1",
+    "citation": "Saudi Enforcement Law (Royal Decree M/237 1447H — supersedes M/53 1433H)",
+    "source_file": "saudi_legal_mcp/data/sources/enforcement-law.md",
+    "url_confidence": "portal",
+    "change_detection_profile": "boe_law_details",
+    "url_rotation_note": "Wave G1: نظام التنفيذ الجديد (م/237 بتاريخ 1447/11/3هـ، يحل محل م/53 لعام 1433هـ) — رابط BOE محفوظ في boe_reference_url (محجوب عن CI) والهدف المراقب بوابة العدل (portal).",
+    "official_portals": ["https://laws.boe.gov.sa", "https://uqn.gov.sa", "https://laws.moj.gov.sa/ar", "https://www.najiz.sa"],
+    "sector_feed": "https://laws.moj.gov.sa/ar",
+    "review_priority": "high",
+    "monitor": {"enabled": true, "signals": ["moj_laws_portal", "uqn_gazette", "istitlaa"]}
+  },
+  "pleadings_law": {
+    "corpus": {
+      "files": [
+        "pleadings-law.json"
+      ],
+      "article_count": 242,
+      "fetched_at": "2026-12-13T18:03:46.955591+00:00",
+      "source_sha256": {
+        "pleadings-law": "81962a19cd483222abd6f1a1414125211cdac855abcd878fae83bec7e455f92e"
+      }
+    },
+    "name": "نظام المرافعات الشرعية",
+    "decree": "م/1",
+    "date": "1435/01/22هـ",
+    "url": "https://laws.moj.gov.sa/ar",
+    "boe_reference_url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/f0eaae46-9f84-40ee-815e-a9a700f268b3/1",
+    "citation": "Saudi Law of Civil Procedure / Pleadings Law (Royal Decree M/1 1435H)",
+    "source_file": "saudi_legal_mcp/data/sources/pleadings-law.md",
+    "url_confidence": "portal",
+    "change_detection_profile": "boe_law_details",
+    "url_rotation_note": "Wave G2: نظام المرافعات الشرعية (242 مادة منها 58 ملغاة و31 معدّلة) — رابط BOE محفوظ في boe_reference_url (محجوب عن CI) والهدف المراقب بوابة العدل (portal).",
+    "official_portals": ["https://laws.boe.gov.sa", "https://uqn.gov.sa", "https://laws.moj.gov.sa/ar", "https://www.najiz.sa"],
+    "sector_feed": "https://laws.moj.gov.sa/ar",
+    "review_priority": "high",
+    "monitor": {"enabled": true, "signals": ["moj_laws_portal", "uqn_gazette", "istitlaa"]}
   },
   "legal_profession_law": {
     "name": "نظام المحاماة — الهيئة السعودية للمحامين",
@@ -306,7 +388,8 @@
     "url": "https://laws.moj.gov.sa/ar",
     "boe_reference_url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/b19a8aa6-7b50-43f0-ab8c-a9a700f1a446/1",
     "citation": "Commercial Agency Law (Royal Decree M/11 1382H and amendments)",
-    "source_file": "saudi_legal_mcp/data/skills/contract-review.md",
+    "source_file": "",
+    "source_file_note": "فجوة تغطية موثقة (D-022): المهارة ليست مصدر حكم؛ أُزيلت الإشارة إلى contract-review.md.",
     "url_confidence": "portal",
     "url_rotation_note": "#14: رابط BOE محفوظ في boe_reference_url (محجوب عن CI)؛ الهدف المراقَب بوابة العدل (portal).",
     "official_title_note": "الاسم الرسمي على laws.boe.gov.sa هو «نظام الوكالات التجارية» (بصيغة الجمع) — صيغة الاستشهاد أعلاه تبقى مطابقة لـ regulation-index.md",
@@ -321,7 +404,8 @@
     "date": "1428هـ",
     "boe_reference_url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/6f509360-2c39-4358-ae2a-a9a700f2ed16/1",
     "citation": "Electronic Transactions Law (Royal Decree M/18 1428H)",
-    "source_file": "saudi_legal_mcp/data/sources/saudi-laws.md",
+    "source_file": "",
+    "source_file_note": "فجوة تغطية موثقة (D-022): فُصل عن النظرة العامة saudi-laws.md لحين سحب النص الرسمي.",
     "url_rotation_note": "#14: حُذف url (رابط BOE محجوب عن CI — محفوظ في boe_reference_url)؛ التغطية عبر sector_feed بوابة العدل القائمة أصلًا.",
     "official_portals": ["https://www.boe.gov.sa", "https://laws.boe.gov.sa", "https://laws.moj.gov.sa/ar"],
     "sector_feed": "https://laws.moj.gov.sa/ar",
@@ -368,5 +452,75 @@
     "sector_feed": "https://inside.fifa.com/legal/documents",
     "review_priority": "medium",
     "monitor": {"enabled": true, "signals": ["sector_fifa"]}
+  },
+  "commercial_courts_exec_reg": {
+    "name": "اللائحة التنفيذية لنظام المحاكم التجارية",
+    "decree": "قرار وزير العدل رقم 8344",
+    "date": "1441/10/26هـ",
+    "url": "https://laws.moj.gov.sa/legislation/AOQoW16lDlm3PYZCshWpNw",
+    "moj_api_url": "https://laws-gateway.moj.gov.sa/apis/legislations/v1/statute/get-Statute-gateway-Detail?Serial=AOQoW16lDlm3PYZCshWpNw",
+    "citation": "Commercial Courts Implementing Regulations (MOJ Decision 8344, 1441H)",
+    "source_file": "saudi_legal_mcp/data/sources/commercial-courts-exec-reg.md",
+    "url_confidence": "exact",
+    "official_portals": ["https://laws.moj.gov.sa/legislation/AOQoW16lDlm3PYZCshWpNw", "https://laws.moj.gov.sa/ar"],
+    "sector_feed": "https://laws.moj.gov.sa/ar",
+    "review_priority": "high",
+    "monitor": {"enabled": true, "signals": ["moj_gateway_json", "uqn_gazette", "istitlaa"]}
+  },
+  "pleadings_exec_reg": {
+    "name": "اللوائح التنفيذية لنظام المرافعات الشرعية",
+    "decree": "قرار وزير العدل رقم 39933 (وتعديلاتها حتى قرار 512)",
+    "date": "1435/05/19هـ",
+    "url": "https://laws.moj.gov.sa/legislation/3PpcH7Pox63dH0Jw82s-UA",
+    "moj_api_url": "https://laws-gateway.moj.gov.sa/apis/legislations/v1/statute/get-Statute-gateway-Detail?Serial=3PpcH7Pox63dH0Jw82s-UA",
+    "citation": "Law of Civil Procedure Implementing Regulations (MOJ Decision 39933 1435H / amended by 512 1445H)",
+    "source_file": "saudi_legal_mcp/data/sources/pleadings-exec-reg.md",
+    "url_confidence": "exact",
+    "official_portals": ["https://laws.moj.gov.sa/legislation/3PpcH7Pox63dH0Jw82s-UA", "https://laws.moj.gov.sa/ar"],
+    "sector_feed": "https://laws.moj.gov.sa/ar",
+    "review_priority": "high",
+    "monitor": {"enabled": true, "signals": ["moj_gateway_json", "uqn_gazette", "istitlaa"]}
+  },
+  "enforcement_exec_reg": {
+    "name": "اللائحة التنفيذية لنظام التنفيذ ١٤٤٨هـ",
+    "decree": "قرار وزير العدل رقم 617",
+    "date": "1448/05/07هـ",
+    "url": "https://laws.moj.gov.sa/legislation/x_FJkA-Ltfan7NZMbMf60Q",
+    "moj_api_url": "https://laws-gateway.moj.gov.sa/apis/legislations/v1/statute/get-Statute-gateway-Detail?Serial=x_FJkA-Ltfan7NZMbMf60Q",
+    "citation": "Enforcement Law Implementing Regulations 1448H (MOJ Decision 617, effective 2026-10-29)",
+    "source_file": "saudi_legal_mcp/data/sources/enforcement-exec-reg.md",
+    "url_confidence": "exact",
+    "official_portals": ["https://laws.moj.gov.sa/legislation/x_FJkA-Ltfan7NZMbMf60Q", "https://laws.moj.gov.sa/ar"],
+    "sector_feed": "https://laws.moj.gov.sa/ar",
+    "review_priority": "high",
+    "monitor": {"enabled": true, "signals": ["moj_gateway_json", "uqn_gazette", "istitlaa"]}
+  },
+  "judicial_costs_law": {
+    "name": "نظام التكاليف القضائية",
+    "decree": "م/16",
+    "date": "1443/01/30هـ",
+    "boe_reference_url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/3e368087-7b31-46e7-8005-ada100b8f703/1",
+    "url": "https://laws.moj.gov.sa/legislation/9j060LnrW4ciKWpB8MI6aQ",
+    "citation": "Judicial Costs Law (Royal Decree M/16 1443H)",
+    "source_file": "saudi_legal_mcp/data/sources/judicial-costs-law.md",
+    "url_confidence": "exact",
+    "official_portals": ["https://laws.boe.gov.sa", "https://laws.moj.gov.sa/legislation/9j060LnrW4ciKWpB8MI6aQ"],
+    "sector_feed": "https://laws.moj.gov.sa/ar",
+    "review_priority": "high",
+    "monitor": {"enabled": true, "signals": ["boe_law_details", "moj_gateway_json", "uqn_gazette"]}
+  },
+  "judicial_costs_exec_reg": {
+    "name": "اللائحة التنفيذية لنظام التكاليف القضائية",
+    "decree": "قرار مجلس الوزراء رقم 519",
+    "date": "1443/09/11هـ",
+    "boe_reference_url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/d7e8efd3-4021-4413-8255-ae7c00f190de/1",
+    "url": "https://laws.moj.gov.sa/legislation/aAfeitJIgUcjbCD_KwTSSw",
+    "citation": "Judicial Costs Implementing Regulations (Council of Ministers Decision 519, 1443H)",
+    "source_file": "saudi_legal_mcp/data/sources/judicial-costs-exec-reg.md",
+    "url_confidence": "exact",
+    "official_portals": ["https://laws.boe.gov.sa", "https://laws.moj.gov.sa/legislation/aAfeitJIgUcjbCD_KwTSSw"],
+    "sector_feed": "https://laws.moj.gov.sa/ar",
+    "review_priority": "high",
+    "monitor": {"enabled": true, "signals": ["boe_law_details", "moj_gateway_json", "uqn_gazette"]}
   }
 }

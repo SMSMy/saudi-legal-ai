@@ -264,7 +264,7 @@ def test_real_registry_offline_run_reports_five_flags_without_actionable():
     repo = Path(__file__).parent.parent
     registry = rw.load_registry(repo / "evals" / "source-registry.json")
     results = rw.run_checks(registry, {"entries": {}}, offline=True)
-    assert len(results) == 20
+    assert len(results) == 27
     s = rw.summarize(results)
     assert s["actionable"] == []
     assert len(s["flagged"]) == 5
@@ -289,6 +289,10 @@ VERIFIED_BOE_REFERENCES = {
     "competition_law": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/e3605c0d-ef87-4cff-b5da-aa3f0102bbb4/1",
     "e_transactions_law": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/6f509360-2c39-4358-ae2a-a9a700f2ed16/1",
     "commercial_agency_law": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/b19a8aa6-7b50-43f0-ab8c-a9a700f1a446/1",
+    "enforcement_law": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/67dd54bc-c33a-48c8-8356-b44700a9ab55/1",
+    "pleadings_law": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/f0eaae46-9f84-40ee-815e-a9a700f268b3/1",
+    "judicial_costs_law": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/3e368087-7b31-46e7-8005-ada100b8f703/1",
+    "judicial_costs_exec_reg": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/d7e8efd3-4021-4413-8255-ae7c00f190de/1",
 }
 
 VERIFIED_GAZETTE_URLS = {
@@ -308,6 +312,7 @@ HONEST_PORTAL_PRIMARIES = {
     "companies_law", "labor_law", "arbitration_law", "pdpl_law",
     "bankruptcy_law", "e_commerce_law", "competition_law",
     "commercial_agency_law", "ip_copyright_law", "legal_profession_law",
+    "enforcement_law", "pleadings_law",
 }
 
 # Rulebooks tracked on a documents index rather than one named document.

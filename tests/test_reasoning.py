@@ -208,11 +208,15 @@ class TestEvidenceGates:
 
     def test_bankruptcy_all_placeholder_returns_insufficient(self):
         """Gate A: when ALL retrieved sections are [يحتاج تحقق] templates,
-        the brief must be withheld — the skill alone is not legal data."""
+        the brief must be withheld — the skill alone is not legal data.
+
+        Wave S1 note: bankruptcy-law now has a verbatim 231-article corpus,
+        so Gate A is exercised here against legal-profession-law (still
+        summary-only with real [يحتاج تحقق] sections)."""
         result = build_legal_brief(
-            scenario="كم مهلة اعتراض الدائنين وفق اللائحة التنفيذية لنظام الإفلاس",
-            domain="commercial-dispute",
-            source_id="bankruptcy-law",
+            scenario="ما هي شروط الاعتماد المهني السعودي للقانونيين SASL؟",
+            domain="legal-drafting",
+            source_id="legal-profession-law",
         )
         assert result.get("insufficient_evidence") is True
         assert result.get("brief") is None
@@ -240,27 +244,38 @@ class TestEvidenceGates:
 
     def test_weak_confidence_provisions_filtered_from_brief(self):
         """Gate B: provisions below MATCH_CONFIDENCE_THRESHOLD are excluded
-        from evidence.  build_legal_brief must not count them."""
-        from saudi_legal_mcp.tools.reasoning import find_legal_provision
+        unconditionally when the confidence gate is active on summary retrieval.
+
+        Uses non-placeholder summary-only competition-law whose raw sections
+        span both >= 0.7 and < 0.7 so the gate assertion always executes."""
+        from saudi_legal_mcp.tools.reasoning import (
+            find_legal_provision,
+            search_legal_provision,
+        )
         from saudi_legal_mcp.tools.search import MATCH_CONFIDENCE_THRESHOLD
 
-        result = find_legal_provision(
-            query="المهل الزمنية اعتراض الدائنين",
-            source_id="bankruptcy-law",
+        query = "التركز الاقتصادي والممارسات المخلة بالمنافسة"
+        raw_res = find_legal_provision(query=query, source_id="competition-law")
+        raw = raw_res.get("matched_sections", [])
+        assert raw_res.get("placeholder_dominated") is False
+        strong_raw = [s for s in raw if s["match_confidence"] >= MATCH_CONFIDENCE_THRESHOLD]
+        weak_raw = [s for s in raw if s["match_confidence"] < MATCH_CONFIDENCE_THRESHOLD]
+        assert strong_raw and weak_raw, (
+            f"test premise requires both >=0.7 and <0.7 sections, got {[s['match_confidence'] for s in raw]}"
         )
-        raw = result.get("matched_sections", [])
-        assert raw, "expected raw sections for the gate test"
-        weak = [s for s in raw if s["match_confidence"] < MATCH_CONFIDENCE_THRESHOLD]
-        assert weak, "test premise requires at least one weak section"
 
-        brief = build_legal_brief(
-            scenario="المهل الزمنية اعتراض الدائنين",
-            domain="commercial-dispute",
-            source_id="bankruptcy-law",
+        gated = search_legal_provision(
+            query=query,
+            source_id="competition-law",
+            apply_confidence_gate=True,
         )
-        if not brief.get("insufficient_evidence"):
-            # brief evidence must exclude weak sections
-            assert brief.get("evidence_count", 0) < 1 + len(raw)
+        assert gated["insufficient_evidence"] is False
+        assert gated["excluded_low_confidence_count"] == len(weak_raw)
+        assert len(gated["matched_sections"]) == len(strong_raw)
+        assert all(
+            s["match_confidence"] >= MATCH_CONFIDENCE_THRESHOLD
+            for s in gated["matched_sections"]
+        )
 
     def test_provision_response_has_placeholder_dominated_field(self):
         result = find_legal_provision(

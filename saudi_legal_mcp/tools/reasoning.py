@@ -30,11 +30,19 @@ from saudi_legal_mcp.tools.arabic import (
     tokenize_query,
 )
 from saudi_legal_mcp.tools.article_numbers import parse_arabic_article_number
+from saudi_legal_mcp.tools.catalog import (
+    allows_verbatim_quotes,
+    browser_optional_guidance,
+)
+from saudi_legal_mcp.tools.change_detection import is_repealed_by_latest_amendment
 from saudi_legal_mcp.tools.corpus import (
+    _explicit_article_numbers,
+    _is_operative,
     _score_article,
     article_record,
     corpus_envelope,
     has_corpus,
+    iter_articles,
     search_articles,
     stale_matches,
 )
@@ -73,7 +81,9 @@ _BRIEF_MAX_CHARS = 4000
 # scores 0.45 (civil golden query) and must NOT arbitrate.
 _ANCHOR_MIN_CONFIDENCE = 0.5
 
-_ARABIC_NUMBER_HINT_RE = re.compile(r"المادة\s*(?:رقم\s*)?([0-9\u0660-\u0669]{1,3})")
+_ARABIC_NUMBER_HINT_RE = re.compile(
+    r"المادة\s*(?:رقم\s*)?\(?\s*([0-9\u0660-\u0669]{1,4}(?:\s*/\s*[0-9\u0660-\u0669]{1,4})?)\s*\)?"
+)
 _ARABIC_WORD_HINT_RE = re.compile(r"المادة\s+([^\n|،.:]{2,40})")
 
 
@@ -272,7 +282,11 @@ def _extract_article_hints(query: str, source_id: str) -> list[str]:
     for section in summary.get("matched_sections", []):
         haystack = f"{section.get('heading', '')}\n{section.get('body', '')}"
         for match in _ARABIC_NUMBER_HINT_RE.finditer(haystack):
-            value = match.group(1).translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789"))
+            value = re.sub(
+                r"\s*/\s*",
+                "/",
+                match.group(1).translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")),
+            )
             if value not in hints:
                 hints.append(value)
         for match in _ARABIC_WORD_HINT_RE.finditer(haystack):
@@ -316,7 +330,11 @@ def _article_numbers_in_text(text: str) -> set[str]:
     """
     found: set[str] = set()
     for match in _ARABIC_NUMBER_HINT_RE.finditer(text or ""):
-        value = match.group(1).translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789"))
+        value = re.sub(
+            r"\s*/\s*",
+            "/",
+            match.group(1).translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")),
+        )
         if value:
             found.add(value)
     for match in _ARABIC_WORD_HINT_RE.finditer(text or ""):
@@ -361,7 +379,96 @@ def search_legal_provision(
             "disclaimer": DISCLAIMER,
         }
 
-    if prefer_corpus and has_corpus(source_id):
+    if prefer_corpus and has_corpus(source_id) and allows_verbatim_quotes(source_id):
+        # Resolve explicitly named article numbers BEFORE FTS search so a direct
+        # request for a canceled article (e.g. commercial-courts "المادة 38") or
+        # a stale amended article (e.g. labor "المادة 53" / "المادة الثالثة والخمسون",
+        # bankruptcy "المادة 46" / "المادة السادسة والأربعون") never leaks an
+        # unrelated operative or compound-numbered article (153/146/24).
+        explicit_numbers = _explicit_article_numbers(query)
+        explicit_operative: list[dict] = []
+        explicit_stale: list[dict] = []
+        explicit_canceled: list[dict] = []
+        if explicit_numbers:
+            for art in iter_articles(source_id):
+                art_num = str(art.get("article", "")).strip()
+                if art_num not in explicit_numbers:
+                    continue
+                if art.get("status") == "canceled" or is_repealed_by_latest_amendment(art):
+                    explicit_canceled.append(art)
+                elif _is_operative(art):
+                    explicit_operative.append(art)
+                elif art.get("text_status") == "base_not_operative":
+                    explicit_stale.append(art)
+
+            if explicit_canceled and not explicit_operative and not explicit_stale:
+                canceled_notices = _build_canceled_notices(explicit_canceled)
+                env = corpus_envelope(source_id, [])
+                notice_lines = "\n".join(f"- {n['warning']}" for n in canceled_notices)
+                doc = env.get("source_document")
+                doc_line = (
+                    f"\n\n**المصدر الرسمي:** [{doc['label']}]({doc['url']})"
+                    if doc and doc.get("url")
+                    else ""
+                )
+                return {
+                    "source_id": source_id,
+                    "query": query,
+                    "matched_sections": [],
+                    "total_matched": 0,
+                    "insufficient_evidence": True,
+                    "placeholder_warning": None,
+                    "placeholder_dominated": False,
+                    "citation_note": None,
+                    "excluded_low_confidence_count": 0,
+                    "retrieval_scope": "canceled_article_notice",
+                    "canceled_notices": canceled_notices,
+                    "amendment_notices": [],
+                    **env,
+                    "answer_markdown": (
+                        f"## تنبيه مادة ملغاة — {source_id}\n\n"
+                        f"{notice_lines}{doc_line}\n\n"
+                        f"**إخلاء المسؤولية:** {DISCLAIMER}"
+                    ),
+                    "agent_retrieval_mode": browser_optional_guidance(
+                        source_id,
+                        has_verbatim_quotes=False,
+                        insufficient_evidence=True,
+                        stale_fallback=False,
+                    ),
+                }
+
+            if explicit_stale and not explicit_operative:
+                summary_result = _summary_search(
+                    query, source_id,
+                    max_sections=max_sections,
+                    max_chars_per_section=max_chars_per_section,
+                )
+                summary_result["retrieval_scope"] = "summary_after_stale_fallback"
+                summary_result["amendment_notices"] = [
+                    _amendment_notice(a) for a in explicit_stale
+                ]
+                canceled_notices = _build_canceled_notices(explicit_canceled) if explicit_canceled else []
+                if canceled_notices:
+                    summary_result["canceled_notices"] = canceled_notices
+                summary_result["quotes"] = []
+                finished = _finish_summary_result(summary_result)
+                if canceled_notices and finished.get("answer_markdown"):
+                    extra_warn = "\n".join(
+                        f"- ⚠️ {n['warning']} ({n.get('article_id')})"
+                        for n in canceled_notices
+                    )
+                    finished["answer_markdown"] = (
+                        f"{extra_warn}\n\n{finished['answer_markdown']}"
+                    )
+                finished["agent_retrieval_mode"] = browser_optional_guidance(
+                    source_id,
+                    has_verbatim_quotes=False,
+                    insufficient_evidence=bool(finished.get("insufficient_evidence")),
+                    stale_fallback=True,
+                )
+                return finished
+
         hints = _extract_article_hints(query, source_id)
         articles = search_articles(
             query,
@@ -369,20 +476,16 @@ def search_legal_provision(
             limit=max_sections,
             article_hints=hints,
         )
-        # P0 safety (Phase A): stale base texts are never quoted as in-force.
-        # search_articles already excludes them; this second filter keeps the
-        # tool closed even for untagged legacy corpus files.
+        # P0 safety (Phase A + M0): neither canceled articles nor stale base
+        # texts are ever quoted as in-force — enforced even if a legacy file
+        # carries text_status="operative" on a canceled row.
         operative_articles: list[dict] = []
         for a in articles:
-            tag = a.get("text_status")
-            status = a.get("status", "in_force")
-            if tag == "base_not_operative":
+            if a.get("status") == "canceled":
                 continue
-            if tag == "operative":
-                operative_articles.append(a)
-            elif tag is None and status in ("in_force", "added"):
-                operative_articles.append(a)
-            # Anything else (e.g. amended without a tag) fails closed.
+            if not _is_operative(a):
+                continue
+            operative_articles.append(a)
         articles = operative_articles
         dropped_unanchored: list[str] = []
         summary_supplement = False
@@ -412,7 +515,14 @@ def search_legal_provision(
                     _amendment_notice(a) for a in stale
                 ]
                 summary_result["quotes"] = []
-                return _finish_summary_result(summary_result)
+                finished = _finish_summary_result(summary_result)
+                finished["agent_retrieval_mode"] = browser_optional_guidance(
+                    source_id,
+                    has_verbatim_quotes=False,
+                    insufficient_evidence=bool(finished.get("insufficient_evidence")),
+                    stale_fallback=True,
+                )
+                return finished
         # Phase C relevance gate: summary-corroborated verbatim (plan §3).
         # Runs AFTER the stale gate on purpose: the stale comparison above
         # keeps Phase A semantics (raw max over the full quotable set), and
@@ -432,6 +542,10 @@ def search_legal_provision(
             anchor_numbers = _article_numbers_in_text(
                 f"{top_section.get('heading', '')}\n{top_section.get('body', '')}"
             )
+            # Never drop an operative article number the user explicitly asked for
+            # (e.g. "المادة 84") when the summary's first matching section names
+            # different articles on the generic token "المادة".
+            anchor_numbers |= _explicit_article_numbers(query)
             if anchor_numbers:
                 kept = [
                     a for a in articles
@@ -493,6 +607,44 @@ def search_legal_provision(
                 "summary_supplement": summary_supplement,
             }
             result.update(corpus_envelope(source_id, quotes))
+            if explicit_canceled:
+                canceled_notices = _build_canceled_notices(explicit_canceled)
+                result["canceled_notices"] = canceled_notices
+                quoted_stems_by_num = {
+                    str(q.get("article") or ""): str(q.get("id") or "").split("/", 1)[0]
+                    for q in quotes
+                }
+                warn_lines = []
+                for n in canceled_notices:
+                    art_id = str(n.get("article_id") or "")
+                    art_num = str(n.get("article") or "")
+                    stem = art_id.split("/", 1)[0]
+                    if quoted_stems_by_num.get(art_num) == stem and stem:
+                        warn_lines.append(
+                            f"- ⚠️ تنبيه (تعدّد نسخ لنفس الرقم): أُلغيت نسخة سابقة برقم "
+                            f"{art_num} ({art_id})، والاقتباس المعروض أدناه هو النسخة النافذة البديلة."
+                        )
+                    else:
+                        warn_lines.append(f"- ⚠️ {n['warning']} ({art_id})")
+                extra_warn = "\n".join(warn_lines)
+                if result.get("answer_markdown"):
+                    result["answer_markdown"] = (
+                        f"{extra_warn}\n\n{result['answer_markdown']}"
+                    )
+            if explicit_stale:
+                amendment_notices = [_amendment_notice(a) for a in explicit_stale]
+                result["amendment_notices"] = amendment_notices
+                extra_warn = "\n".join(f"- ⚠️ {n['warning']} ({n.get('article_id') or n.get('article')})" for n in amendment_notices)
+                if result.get("answer_markdown"):
+                    result["answer_markdown"] = (
+                        f"{extra_warn}\n\n{result['answer_markdown']}"
+                    )
+            result["agent_retrieval_mode"] = browser_optional_guidance(
+                source_id,
+                has_verbatim_quotes=True,
+                insufficient_evidence=False,
+                stale_fallback=bool(explicit_stale),
+            )
             return result
 
     # ── Summary fallback ────────────────────────────────────────────────────
@@ -502,9 +654,65 @@ def search_legal_provision(
         max_sections=max_sections,
         max_chars_per_section=max_chars_per_section,
     )
-    return _finish_summary_result(
+    finished = _finish_summary_result(
         result, apply_confidence_gate=apply_confidence_gate
     )
+    finished["agent_retrieval_mode"] = browser_optional_guidance(
+        source_id,
+        has_verbatim_quotes=False,
+        insufficient_evidence=bool(finished.get("insufficient_evidence")),
+        stale_fallback=False,
+    )
+    return finished
+
+def _build_canceled_notices(articles: list[dict]) -> list[dict]:
+    """Build structured D-025 cancellation notices for both CSS-canceled and
+    popup-repealed articles, including `article_id` for multi-file sources
+    (e.g. `pdpl/art-32` canceled while `pdpl-exec-regulations/art-32` is operative)."""
+    notices: list[dict] = []
+    for a in articles:
+        num = str(a.get("article", ""))
+        art_id = a.get("id")
+        if a.get("status") == "canceled":
+            notices.append({
+                "article": num,
+                "article_id": art_id,
+                "article_label": a.get("article_label"),
+                "status": "canceled",
+                "text_status": "canceled",
+                "quote_policy": "historical_only",
+                "cancellation_signal": "css_or_inline_status",
+                "warning": (
+                    f"المادة {num} ملغاة في النص الرسمي المسحوب "
+                    "ولا تُقتبس كحكم نافذ (D-025)."
+                ),
+            })
+        else:
+            meta_notice = _amendment_notice(a)
+            inst = meta_notice.get("instrument") or ""
+            eff = meta_notice.get("effective_on_hijri") or ""
+            inst_clause = f" بموجب ({inst})" if inst else ""
+            eff_clause = f" بتاريخ {eff}هـ" if eff else ""
+            notices.append({
+                "article": num,
+                "article_id": art_id,
+                "article_label": a.get("article_label"),
+                "status": "canceled",
+                "raw_status": a.get("status"),
+                "text_status": a.get("text_status"),
+                "quote_policy": "historical_only",
+                "cancellation_signal": "popup_repeal",
+                "instrument": inst,
+                "effective_on_hijri": eff,
+                "effective_on_iso": meta_notice.get("effective_on_iso") or "",
+                "latest_history_excerpt": meta_notice.get("latest_history_excerpt"),
+                "warning": (
+                    f"المادة {num} أُلغيت/حُذفت{inst_clause}{eff_clause} "
+                    "وفق سجل تعديلات هيئة الخبراء ولا تُقتبس كحكم نافذ (D-025)."
+                ),
+            })
+    return notices
+
 
 def _amendment_notice(article: dict) -> dict:
     """Phase A notice for a stale row (no consolidation — Phase B).
@@ -541,22 +749,35 @@ def _amendment_notice(article: dict) -> dict:
             effective_hijri = latest_op.get("effective_on_hijri") or ""
             effective_iso = latest_op.get("effective_on_iso") or ""
 
+    repealed_by_popup = is_repealed_by_latest_amendment(article)
+    if repealed_by_popup:
+        inst_clause = f" بموجب ({instrument})" if instrument else ""
+        eff_clause = f" بتاريخ {effective_hijri}هـ" if effective_hijri else ""
+        warning = (
+            f"المادة {number} أُلغيت/حُذفت{inst_clause}{eff_clause} وفق سجل "
+            "تعديلات هيئة الخبراء — النص القديم لا يُقتبس كحكم نافذ (D-025)."
+        )
+    else:
+        warning = (
+            f"المادة {number} معدّلة وسجل تعديلها أحدث من النص المسحوب — "
+            "النص القديم لا يُقتبس كنافذ. القاعدة الحالية في الملخص البشري، "
+            "والنص النافذ الموحّد بانتظار مراجعة مرخّص (مؤقت — المرحلة أ)."
+        )
+
     return {
         "article": number,
+        "article_id": article.get("id"),
         "article_label": article.get("article_label"),
         "status": article.get("status"),
         "text_status": article.get("text_status"),
+        "is_repealed": repealed_by_popup,
         "instruments": article.get("amendment_instruments", []),
         "operation": operation,
         "instrument": instrument,
         "effective_on_hijri": effective_hijri,
         "effective_on_iso": effective_iso,
         "latest_history_excerpt": latest,
-        "warning": (
-            f"المادة {number} معدّلة وسجل تعديلها أحدث من النص المسحوب — "
-            "النص القديم لا يُقتبس كنافذ. القاعدة الحالية في الملخص البشري، "
-            "والنص النافذ الموحّد بانتظار مراجعة مرخّص (مؤقت — المرحلة أ)."
-        ),
+        "warning": warning,
     }
 
 
@@ -581,6 +802,7 @@ def _finish_summary_result(
             result["matched_sections"] = []
             result["total_matched"] = 0
             result["insufficient_evidence"] = True
+            result.setdefault("quotes", [])
             result["placeholder_warning"] = (
                 "أفضل الأقسام المطابقة كانت دون عتبة الثقة (0.7) — لا دليل كافٍ."
             )
@@ -714,7 +936,8 @@ def build_legal_brief(
             raw_quotes = list(prov_result.get("quotes", []))
             quotes = [
                 q for q in raw_quotes
-                if q.get("text_status", "operative") == "operative"
+                if q.get("status") != "canceled"
+                and q.get("text_status", "operative") == "operative"
                 and q.get("is_operative", True) is not False
             ]
             prov_placeholder_warning = prov_result.get("placeholder_warning")

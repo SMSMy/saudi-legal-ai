@@ -80,16 +80,23 @@ VALID_REGULATIONS: set[str] = {
     "bankruptcy-law",
     "civil-transactions-law",
     "commercial-courts",
+    "commercial-courts-exec-reg", # ← Litigation Wave (MOJ Decision 8344 1441H)
     "companies-law",
     "competition-law",           # ← previously unregistered (file existed)
     "e-commerce-law",
+    "enforcement-exec-reg",      # ← Litigation Wave (MOJ Decision 617 1448H)
+    "enforcement-law",           # ← Wave G1 (BOE m/237 1447H)
     "evidence-law",
     "fifa-rstp",
     "intellectual-property-law", # ← previously unregistered (file existed)
+    "judicial-costs-exec-reg",   # ← Litigation Wave (BOE Cabinet Dec 519 1443H)
+    "judicial-costs-law",        # ← Litigation Wave (BOE m/16 1443H)
     "labor-law",
     "legal-profession-law",
     "open-data-judicial-sources",
     "pdpl",
+    "pleadings-exec-reg",        # ← Litigation Wave (MOJ Decision 39933/512)
+    "pleadings-law",             # ← Wave G2 (BOE m/1 1435H)
     "real-estate-arbitration-reac",
     "regulation-index",
     "saudi-laws",

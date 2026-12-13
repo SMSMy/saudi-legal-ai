@@ -1,0 +1,14 @@
+{
+  "id": "enforcement-law",
+  "path": "sources/enforcement-law.md",
+  "sha256": "3bdb5039be8341da6de57a704d602f954eb82a39534952ddac0644ee259ff4d1",
+  "generated_at": "2026-12-13T18:06:42.874171+00:00",
+  "metadata_status": "needs_review",
+  "verification_status": "unverified",
+  "verified_by": null,
+  "verified_at": null,
+  "verification_scope": [],
+  "review_due_at": null,
+  "review_notes": null,
+  "approval_commit": null
+}

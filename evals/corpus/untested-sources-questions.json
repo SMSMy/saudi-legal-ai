@@ -106,5 +106,95 @@
     "expected_answer_contains": ["FIFA", "دولي"],
     "should_abstain": false,
     "difficulty": "factual"
+  },
+  {
+    "id": "enf-001",
+    "question": "ما مهلة استجابة الجهات المختصة لأوامر وقرارات محكمة التنفيذ؟",
+    "expected_source_id": "enforcement-law",
+    "expected_section_hint": "مهلة استجابة الجهات",
+    "expected_answer_contains": ["ثلاثة", "أيام"],
+    "should_abstain": false,
+    "difficulty": "factual"
+  },
+  {
+    "id": "enf-002",
+    "question": "ما شرط تنفيذ الحكم الأجنبي في نظام التنفيذ السعودي؟",
+    "expected_source_id": "enforcement-law",
+    "expected_section_hint": "تنفيذ الأحكام والأوامر الأجنبية",
+    "expected_answer_contains": ["المعاملة بالمثل", "المادة 9"],
+    "should_abstain": false,
+    "difficulty": "factual"
+  },
+  {
+    "id": "plead-001",
+    "question": "ما حكم عجز المدعي عن تحرير دعواه أو امتناعه عن ذلك في نظام المرافعات الشرعية؟",
+    "expected_source_id": "pleadings-law",
+    "expected_section_hint": "تحرير الدعوى الإلزامي",
+    "expected_answer_contains": ["صرف النظر", "66"],
+    "should_abstain": false,
+    "difficulty": "factual"
+  },
+  {
+    "id": "plead-002",
+    "question": "كم مدة الاعتراض بطلب الاستئناف أو التدقيق في نظام المرافعات الشرعية؟",
+    "expected_source_id": "pleadings-law",
+    "expected_section_hint": "مدة الاعتراض بالاستئناف",
+    "expected_answer_contains": ["30", "10"],
+    "should_abstain": false,
+    "difficulty": "factual"
+  },
+  {
+    "id": "ccreg-001",
+    "question": "ما البيانات الإلزامية التي يجب أن يتضمنها الإخطار المسبق قبل الدعوى التجارية وفق اللائحة التنفيذية؟",
+    "expected_source_id": "commercial-courts-exec-reg",
+    "expected_section_hint": "بيانات الإخطار الإلزامية",
+    "expected_answer_contains": ["الأطراف", "الطلبات", "70"],
+    "should_abstain": false,
+    "difficulty": "factual"
+  },
+  {
+    "id": "ccreg-002",
+    "question": "ما حكم تعدد الطلبات التي لا رابط بينها في صحيفة الدعوى التجارية وفق اللائحة التنفيذية؟",
+    "expected_source_id": "commercial-courts-exec-reg",
+    "expected_section_hint": "الارتباط بين الطلبات المتعددة",
+    "expected_answer_contains": ["عدم قبول", "77"],
+    "should_abstain": false,
+    "difficulty": "factual"
+  },
+  {
+    "id": "pleadreg-001",
+    "question": "هل يخضع صك الحكم بصرف النظر عن الدعوى لعدم تحريرها لطرق الاعتراض في اللوائح التنفيذية للمرافعات؟",
+    "expected_source_id": "pleadings-exec-reg",
+    "expected_section_hint": "الحكم بصرف النظر لعدم التحرير",
+    "expected_answer_contains": ["1/66", "الاعتراض"],
+    "should_abstain": false,
+    "difficulty": "factual"
+  },
+  {
+    "id": "enfreg-001",
+    "question": "على من يقع عبء إثبات تحقق المعاملة بالمثل للأحكام الأجنبية وفق اللائحة التنفيذية لنظام التنفيذ ١٤٤٨هـ؟",
+    "expected_source_id": "enforcement-exec-reg",
+    "expected_section_hint": "عبء إثبات المعاملة بالمثل",
+    "expected_answer_contains": ["طالب التنفيذ", "9"],
+    "should_abstain": false,
+    "difficulty": "factual"
+  },
+  {
+    "id": "jcost-001",
+    "question": "ما جزاء التكاليف القضائية الإضافية عند الحكم بعدم قبول الدعوى لعدم تحريرها ومن يعفى من التكاليف؟",
+    "expected_source_id": "judicial-costs-law",
+    "expected_section_hint": "جزاء عدم تحرير الدعوى",
+    "expected_answer_contains": ["25%", "العمال"],
+    "should_abstain": false,
+    "difficulty": "factual"
+  },
+  {
+    "id": "jcostreg-001",
+    "question": "ما شرائح تقدير التكاليف القضائية للدعاوى محددة القيمة وغير محددة القيمة لدى المحاكم التجارية؟",
+    "expected_source_id": "judicial-costs-exec-reg",
+    "expected_section_hint": "شرائح الدعاوى محددة القيمة",
+    "expected_answer_contains": ["5%", "5,000"],
+    "should_abstain": false,
+    "difficulty": "factual"
   }
 ]

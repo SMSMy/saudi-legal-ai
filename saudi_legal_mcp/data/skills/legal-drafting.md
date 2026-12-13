@@ -55,7 +55,8 @@ This skill instructs the AI to:
 | اتفاقية سرية (NDA) | Non-Disclosure Agreement | الربط بمتطلبات PDPL |
 | اتفاقية مساهمين | Shareholder Agreement | نظام الشركات م/132 |
 | إشعار إنهاء عقد | Termination Notice | المدة والمرجع النظامي |
-| إشعار مطالبة / إنذار | Demand / Legal Notice | مهلة الاستجابة والتحقق القانوني |
+| إشعار مطالبة / إنذار | Demand / Legal Notice | مهلة الاستجابة والتحقق القانوني (15 يومًا في التجارية — `commercial-courts-exec-reg`) |
+| صحيفة دعوى ومذكرة شارحة (ناجز) | Statement of Claim (`S-003`) | استخدم المهارة المتخصصة `skills/statement-of-claim.md` (بوابة فحص سداسية + Anti-Slop) |
 | وكالة خاصة / عامة | Power of Attorney | توثيق كاتب العدل إلزامي |
 | بروتوكول اتفاق (MOU) | Memorandum of Understanding | القوة الإلزامية وحدودها |
 
@@ -359,10 +360,14 @@ What automated drafting cannot guarantee:
 | نظام المعاملات المدنية | م/191 لعام 1443هـ | الإطار العام للعقود والالتزامات | `sources/civil-transactions-law.md` |
 | نظام الشركات | م/132 لعام 1443هـ | وثائق الشركات والمساهمين | `sources/companies-law.md` |
 | نظام العمل | م/51 لعام 1426هـ | عقود العمل — أحكام آمرة | `sources/labor-law.md` |
-| نظام التحكيم | م/34 لعام 1433هـ | بنود التحكيم | — |
+| نظام المحاكم التجارية ولائحته التنفيذية | م/93 (1441هـ) + قرار 8344 | الإخطار المسبق وبيانات صحيفة الدعوى التجارية | `sources/commercial-courts.md` + `sources/commercial-courts-exec-reg.md` |
+| نظام المرافعات الشرعية ولوائحه التنفيذية | م/1 (1435هـ) + قرار 39933/512 | تحرير الدعوى والاختصاص والاعتراض | `sources/pleadings-law.md` + `sources/pleadings-exec-reg.md` |
+| نظام التنفيذ ولائحته التنفيذية | م/237 (1447هـ) + قرار 617 (1448هـ) | قابلية الطلب للتنفيذ والسندات التنفيذية | `sources/enforcement-law.md` + `sources/enforcement-exec-reg.md` |
+| نظام التكاليف القضائية ولائحته التنفيذية | م/16 (1443هـ) + قرار 519 | تقدير التكاليف وجزاء عدم التحرير وإعفاء العمال | `sources/judicial-costs-law.md` + `sources/judicial-costs-exec-reg.md` |
+| نظام التحكيم | م/34 لعام 1433هـ | بنود التحكيم | `sources/arbitration-law.md` |
 | نظام حماية البيانات الشخصية | م/19 لعام 1443هـ | بنود السرية ومعالجة البيانات | `sources/pdpl.md` |
-| نظام حماية الملكية الفكرية | م/41 لعام 1424هـ | بنود الملكية الفكرية | — |
-| نظام الوكالة التجارية | م/11 لعام 1382هـ | عقود الوكالة | — |
+| نظام حماية الملكية الفكرية | م/41 لعام 1424هـ | بنود الملكية الفكرية | `sources/intellectual-property-law.md` |
+| نظام الوكالة التجارية | م/11 لعام 1382هـ | عقود الوكالة — **فجوة موثقة (`known_gap`) في السجل** | — |
 
 **صيغ الاستشهاد:** راجع `sources/regulation-index.md` للصيغ الرسمية المعتمدة.
 
@@ -413,6 +418,10 @@ What automated drafting cannot guarantee:
 * [contract-review.md](../skills/contract-review.md)
   — relationship: depends_on
   — quality criteria for drafted documents are grounded in contract-review red flags and mandatory clause checklists
+
+* [statement-of-claim.md](../skills/statement-of-claim.md)
+  — relationship: specialized_by
+  — S-003 dedicated task skill for Najiz commercial & labor Statements of Claim (6-point intake gate, IRAC MCP routing, Anti-Slop)
 
 ---
 

@@ -364,18 +364,20 @@ What AI cannot assess in this context:
 
 ## 11. Relevant Regulations / الأنظمة ذات الصلة
 
-| النظام | المرجع | الصلة | المصدر في المشروع |
-|---|---|---|---|
 | النظام | المرجع | الصلة | المصدر في المشروع | المصدر الرسمي |
 | --- | --- | --- | --- | --- |
-| نظام المحاكم التجارية | م/93 لعام 1441هـ | الإطار الإجرائي الأساسي | `sources/commercial-courts.md` | [boe.gov.sa](https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/38334008-3b70-4c6c-b3af-aba3016a8061/1) |
-| نظام المعاملات المدنية | م/191 لعام 1444هـ | العقود والالتزامات — أساس المطالبات | `sources/civil-transactions-law.md` | [boe.gov.sa](https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/655fdb42-8c96-422b-b8c4-b04f0095c94c/1) |
-| نظام الشركات | م/132 لعام 1443هـ | نزاعات المساهمين والشركاء | `sources/companies-law.md` | [boe.gov.sa](https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/a8c6e3d2-1234-4567-89ab-cdef01234567/1) |
-| نظام التحكيم | م/34 لعام 1433هـ (معدَّل بم/21 لعام 1447هـ) | شروط التحكيم والإجراءات | — | [boe.gov.sa](https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/5535039e-13da-43f6-8f53-a9a700f26485/1) |
-| نظام الإفلاس | م/50 لعام 1439هـ | إعادة الهيكلة والتصفية | `sources/bankruptcy-law.md` | [boe.gov.sa](https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/68204119-84f1-4789-8fad-a9ec014c3788/1) |
-| نظام الأوراق التجارية | م/37 لعام 1383هـ | الشيكات والكمبيالات والسندات | — | [boe.gov.sa](https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/4763eb94-047b-46f1-9697-a9a700f1b7ed/1) |
-| نظام الوكالة التجارية | م/11 لعام 1382هـ | نزاعات الوكلاء التجاريين | — | <!-- TO VERIFY: تحقق من رابط boe.gov.sa --> |
-| نظام المنافسة | م/75 لعام 1440هـ | الممارسات المخلّة بالمنافسة وإساءة الوضع المهيمن والتركز الاقتصادي | `sources/competition-law.md` | [gac.gov.sa](https://gac.gov.sa) <!-- TO VERIFY: رابط النص على boe.gov.sa --> |
+| نظام المحاكم التجارية | م/93 لعام 1441هـ | الإطار الإجرائي الأساسي | `sources/commercial-courts.md` (`corpus`) | [boe.gov.sa](https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/38334008-3b70-4c6c-b3af-aba3016a8061/1) |
+| اللائحة التنفيذية لنظام المحاكم التجارية | قرار وزير العدل 8344 (1441هـ) | الإخطار 15 يومًا (م69–72)، بيانات الصحيفة والارتباط (م76–77)، الدعاوى اليسيرة (م240) | `sources/commercial-courts-exec-reg.md` (`corpus`) | [laws.moj.gov.sa](https://laws.moj.gov.sa/legislation/AOQoW16lDlm3PYZCshWpNw) |
+| نظام المرافعات الشرعية ولوائحه التنفيذية | م/1 (1435هـ) + قرار 39933/512 | تحرير الدعوى (م66)، الاختصاص المكاني (م36)، طرق الاعتراض | `sources/pleadings-law.md` + `sources/pleadings-exec-reg.md` (`corpus`) | [boe.gov.sa](https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/f0eaae46-9f84-40ee-815e-a9a700f268b3/1) |
+| نظام التنفيذ ولائحته التنفيذية ١٤٤٨هـ | م/237 (1447هـ) + قرار 617 (1448هـ) | السند التنفيذي (م7)، تنفيذ الأحكام الأجنبية (م9)، إجراءات التنفيذ | `sources/enforcement-law.md` + `sources/enforcement-exec-reg.md` (`corpus`) | [boe.gov.sa](https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/67dd54bc-c33a-48c8-8356-b44700a9ab55/1) |
+| نظام التكاليف القضائية ولائحته التنفيذية | م/16 (1443هـ) + قرار 519 | تقدير التكاليف، جزاء عدم تحرير الدعوى 25% (م4) | `sources/judicial-costs-law.md` + `sources/judicial-costs-exec-reg.md` (`corpus`) | [boe.gov.sa](https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/3e368087-7b31-46e7-8005-ada100b8f703/1) |
+| نظام الإثبات | م/43 لعام 1443هـ | عبء الإثبات وحد الإثبات الكتابي (م66) | `sources/evidence-law.md` (`corpus`) | [boe.gov.sa](https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/2716057c-c097-4bad-8e1e-ae1400c678d5/1) |
+| نظام المعاملات المدنية | م/191 لعام 1444هـ | العقود والالتزامات — أساس المطالبات | `sources/civil-transactions-law.md` (`corpus`) | [uqn.gov.sa](https://uqn.gov.sa/details?p=23125) |
+| نظام الشركات | م/132 لعام 1443هـ | نزاعات المساهمين والشركاء | `sources/companies-law.md` (`corpus`) | [boe.gov.sa](https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/a8376aea-1bc3-49d4-9027-aed900b555af/1) |
+| نظام التحكيم | م/34 لعام 1433هـ | شروط التحكيم والإجراءات | `sources/arbitration-law.md` (`corpus`) | [boe.gov.sa](https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/5535039e-13da-43f6-8f53-a9a700f26485/1) |
+| نظام الإفلاس | م/50 لعام 1439هـ | إعادة الهيكلة والتصفية | `sources/bankruptcy-law.md` (`corpus`) | [boe.gov.sa](https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/68204119-84f1-4789-8fad-a9ec014c3788/1) |
+| نظام الوكالة التجارية | م/11 لعام 1382هـ | نزاعات الوكلاء التجاريين — **فجوة موثقة (`known_gap` في Catalog — لا نص محلي)** | — | [boe.gov.sa](https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/b19a8aa6-7b50-43f0-ab8c-a9a700f1a446/1) |
+| نظام المنافسة | م/75 لعام 1440هـ | الممارسات المخلّة بالمنافسة (ملخص بوابة فقط — لا متن حرفي) | `sources/competition-law.md` | [boe.gov.sa](https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/e3605c0d-ef87-4cff-b5da-aa3f0102bbb4/1) |
 **صيغ الاستشهاد:** راجع `sources/regulation-index.md` للصيغ الرسمية المعتمدة.
 
 **المصادر الرسمية:** هيئة الخبراء بمجلس الوزراء (boe.gov.sa) — الجريدة الرسمية (أم القرى) (uqn.gov.sa) — منصة ناجز القضائية (najiz.sa) — الهيئة السعودية للتحكيم التجاري (scca.org.sa)
@@ -432,6 +434,10 @@ What AI cannot assess in this context:
 * [legal-drafting.md](../skills/legal-drafting.md)
   — relationship: precedes
   — formal demand notices must be drafted before court filing
+
+* [statement-of-claim.md](../skills/statement-of-claim.md)
+  — relationship: feeds_into
+  — once commercial dispute jurisdiction, notice (15 days), and limitation are verified, claim drafting proceeds via S-003
 
 * [sports-dispute.md](../skills/sports-dispute.md)
   — relationship: cross_checks

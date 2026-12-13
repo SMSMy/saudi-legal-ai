@@ -30,6 +30,11 @@ from saudi_legal_mcp.tools.provenance import (
     PROVENANCE_UNLINKED,
     document_reference,
 )
+from saudi_legal_mcp.tools.catalog import (
+    all_domains_coverage,
+    catalog_summary_counts,
+    load_catalog,
+)
 from saudi_legal_mcp.tools.corpus import (
     CORPUS_FILES,
     available_corpus_sources,
@@ -112,7 +117,8 @@ def get_legal_skill(
     Args:
         domain:          One of: arbitration, commercial-dispute, compliance-check,
                          contract-review, intellectual-property-law, labor-law-analysis,
-                         legal-drafting, real-estate-contracts, sports-dispute
+                         legal-drafting, real-estate-contracts, sports-dispute,
+                         statement-of-claim
         section:         Optional section heading to extract (e.g. "المخاطر الشائعة").
                          Returns only that section, not the full file.
         include_content: If True, returns full skill text (capped at 6000 chars).
@@ -145,10 +151,14 @@ def get_regulation_source(
 
     Args:
         regulation:      One of: arbitration-law, bankruptcy-law,
-                         civil-transactions-law, commercial-courts, companies-law,
-                         competition-law, e-commerce-law, evidence-law, fifa-rstp,
-                         intellectual-property-law, labor-law, legal-profession-law,
-                         open-data-judicial-sources, pdpl, real-estate-arbitration-reac,
+                         civil-transactions-law, commercial-courts,
+                         commercial-courts-exec-reg, companies-law,
+                         competition-law, e-commerce-law, enforcement-exec-reg,
+                         enforcement-law, evidence-law, fifa-rstp,
+                         intellectual-property-law, judicial-costs-exec-reg,
+                         judicial-costs-law, labor-law, legal-profession-law,
+                         open-data-judicial-sources, pdpl, pleadings-exec-reg,
+                         pleadings-law, real-estate-arbitration-reac,
                          regulation-index, saudi-laws, sports-law-saff,
                          whistleblower-protection, zatca-e-invoicing
         section:         Optional section heading to extract (e.g. "المادة 74").
@@ -291,11 +301,12 @@ def list_legal_domains() -> dict:
         if source_id in corpus_sources:
             stats = corpus_stats(source_id)
             article_levels = int(stats.get("article_url_count") or 0)
-            fetched_levels = max(
-                int(stats.get("in_force_count") or stats.get("article_count") or 0)
-                - article_levels,
-                0,
+            active_total = (
+                stats["active_count"]
+                if "active_count" in stats and stats["active_count"] is not None
+                else (stats.get("article_count") or 0)
             )
+            fetched_levels = max(int(active_total) - article_levels, 0)
             source_levels = {
                 PROVENANCE_ARTICLE_LEVEL: article_levels,
                 PROVENANCE_FETCHED_OFFICIAL: fetched_levels,
@@ -327,11 +338,19 @@ def list_legal_domains() -> dict:
             "document_link_type": (document or {}).get("link_type"),
         }
 
+    catalog = load_catalog()
     return {
         "skills": sorted(VALID_DOMAINS),
         "regulations": sorted(VALID_REGULATIONS),
         "skill_count": len(VALID_DOMAINS),
         "regulation_count": len(VALID_REGULATIONS),
+        "catalog_schema_version": catalog.get("schema_version"),
+        "catalog_counts": catalog_summary_counts(),
+        "domain_coverage": all_domains_coverage(VALID_DOMAINS),
+        "catalog_note": (
+            "الأعداد المعتمدة في catalog_counts تفصل الصكوك السعودية الحرفية عن الملخصات "
+            "وعن القواعد الرياضية والمراجع والفهارس الداخلية — لا يُعرض مجموع خام كعدد أنظمة."
+        ),
         "provenance_distribution": levels,
         "provenance_by_source": per_source,
         "corpus_sources": sorted(corpus_sources),

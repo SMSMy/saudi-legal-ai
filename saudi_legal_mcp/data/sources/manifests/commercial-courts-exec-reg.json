@@ -1,0 +1,14 @@
+{
+  "id": "commercial-courts-exec-reg",
+  "path": "sources/commercial-courts-exec-reg.md",
+  "sha256": "7a34d813f146334c90a8ef1b33898e477055bd0103ed60e129f660b5e8af21a8",
+  "generated_at": "2026-12-13T18:48:05.266297+00:00",
+  "metadata_status": "needs_review",
+  "verification_status": "unverified",
+  "verified_by": null,
+  "verified_at": null,
+  "verification_scope": [],
+  "review_due_at": null,
+  "review_notes": null,
+  "approval_commit": null
+}

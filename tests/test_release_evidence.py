@@ -14,9 +14,13 @@ REPO_ROOT = Path(__file__).parent.parent
 
 def test_sources_count_actual():
     import scripts.generate_release_evidence as gre
+    from saudi_legal_mcp.tools.sources import VALID_REGULATIONS
+
     counts = gre._count_sources_by_status()
-    assert sum(counts.values()) == 20
+    assert sum(counts.values()) == len(VALID_REGULATIONS)
+    assert sum(counts.values()) == 27
     assert counts["field_tested"] == 20
+    assert counts["unverified"] == 7  # G1/G2 + Litigation Wave (newly ingested, not auto-promoted)
     assert counts["verified"] == 0
 
 

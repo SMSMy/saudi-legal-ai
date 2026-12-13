@@ -1,0 +1,14 @@
+{
+  "id": "judicial-costs-exec-reg",
+  "path": "sources/judicial-costs-exec-reg.md",
+  "sha256": "86082e41dbeb595cc7c91bdc861724ce8583556d23a4fa292ab019183ffce612",
+  "generated_at": "2026-12-13T18:48:05.275807+00:00",
+  "metadata_status": "needs_review",
+  "verification_status": "unverified",
+  "verified_by": null,
+  "verified_at": null,
+  "verification_scope": [],
+  "review_due_at": null,
+  "review_notes": null,
+  "approval_commit": null
+}

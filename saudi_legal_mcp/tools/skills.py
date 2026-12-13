@@ -68,6 +68,7 @@ VALID_DOMAINS: set[str] = {
     "legal-drafting",
     "real-estate-contracts",
     "sports-dispute",            # ← previously unregistered (file existed)
+    "statement-of-claim",        # ← S-003: Najiz / litigation claim drafting (task skill)
 }
 
 

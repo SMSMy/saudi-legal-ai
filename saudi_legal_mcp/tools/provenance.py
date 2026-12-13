@@ -168,7 +168,19 @@ def classify_url(url: str) -> dict:
                 "الوثيقة كاملة، لا مادة محددة"
             ),
         }
-    if host == "uqn.gov.sa" and path.rstrip("/") == "/details" and query.get("p"):
+    if host == "laws.moj.gov.sa" and re.match(r"^/legislation/[a-z0-9_-]+/?$", path):
+        return {
+            "link_type": LINK_DOCUMENT,
+            "is_deep_link": False,
+            "label": (
+                f"وثيقة النظام/اللائحة الكاملة على {publisher} ({host}) — الرابط "
+                "يفتح الوثيقة كاملة، لا مادة محددة"
+            ),
+        }
+    if host == "uqn.gov.sa" and (
+        (path.rstrip("/") == "/details" and query.get("p"))
+        or re.match(r"^/decisions-and-regulations/\d+/?$", path)
+    ):
         return {
             "link_type": LINK_DOCUMENT,
             "is_deep_link": False,

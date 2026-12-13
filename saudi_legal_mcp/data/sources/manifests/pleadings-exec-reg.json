@@ -1,0 +1,14 @@
+{
+  "id": "pleadings-exec-reg",
+  "path": "sources/pleadings-exec-reg.md",
+  "sha256": "d4e8e343b4f258d7daf2e3c777397f590d1de3eafedc4363d5d4f1efc1422cc2",
+  "generated_at": "2026-12-13T18:53:58.782512+00:00",
+  "metadata_status": "needs_review",
+  "verification_status": "unverified",
+  "verified_by": null,
+  "verified_at": null,
+  "verification_scope": [],
+  "review_due_at": null,
+  "review_notes": null,
+  "approval_commit": null
+}
