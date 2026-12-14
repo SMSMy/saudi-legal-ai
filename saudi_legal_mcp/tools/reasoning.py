@@ -82,7 +82,7 @@ _BRIEF_MAX_CHARS = 4000
 _ANCHOR_MIN_CONFIDENCE = 0.5
 
 _ARABIC_NUMBER_HINT_RE = re.compile(
-    r"المادة\s*(?:رقم\s*)?\(?\s*([0-9\u0660-\u0669]{1,4}(?:\s*/\s*[0-9\u0660-\u0669]{1,4})?)\s*\)?"
+    r"المادة\s*(?:رقم\s*)?\(?\s*([0-9\u0660-\u0669]{1,4}(?:\s*/\s*[0-9\u0660-\u0669]{1,4})?(?:\s+مكرر(?:\s*\(?\s*[0-9\u0660-\u0669]{1,2}(?![0-9\u0660-\u0669])\s*\)?)?)?)\s*\)?"
 )
 _ARABIC_WORD_HINT_RE = re.compile(r"المادة\s+([^\n|،.:]{2,40})")
 
@@ -283,10 +283,18 @@ def _extract_article_hints(query: str, source_id: str) -> list[str]:
         haystack = f"{section.get('heading', '')}\n{section.get('body', '')}"
         for match in _ARABIC_NUMBER_HINT_RE.finditer(haystack):
             value = re.sub(
-                r"\s*/\s*",
-                "/",
-                match.group(1).translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")),
-            )
+                r"\s+",
+                " ",
+                re.sub(
+                    r"مكرر\s*\(\s*(\d+)\s*\)",
+                    r"مكرر \1",
+                    re.sub(
+                        r"\s*/\s*",
+                        "/",
+                        match.group(1).translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")),
+                    ),
+                ),
+            ).strip()
             if value not in hints:
                 hints.append(value)
         for match in _ARABIC_WORD_HINT_RE.finditer(haystack):
@@ -331,10 +339,18 @@ def _article_numbers_in_text(text: str) -> set[str]:
     found: set[str] = set()
     for match in _ARABIC_NUMBER_HINT_RE.finditer(text or ""):
         value = re.sub(
-            r"\s*/\s*",
-            "/",
-            match.group(1).translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")),
-        )
+            r"\s+",
+            " ",
+            re.sub(
+                r"مكرر\s*\(\s*(\d+)\s*\)",
+                r"مكرر \1",
+                re.sub(
+                    r"\s*/\s*",
+                    "/",
+                    match.group(1).translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")),
+                ),
+            ),
+        ).strip()
         if value:
             found.add(value)
     for match in _ARABIC_WORD_HINT_RE.finditer(text or ""):

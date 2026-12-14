@@ -1,0 +1,14 @@
+{
+  "id": "labor-inspection-reg",
+  "path": "sources/labor-inspection-reg.md",
+  "sha256": "081b81e92e2ebac580e268f1455ad3f307c77ca4593f3869f6a38b108b300e92",
+  "generated_at": "2026-12-13T19:27:32.061386+00:00",
+  "metadata_status": "needs_review",
+  "verification_status": "unverified",
+  "verified_by": null,
+  "verified_at": null,
+  "verification_scope": [],
+  "review_due_at": null,
+  "review_notes": null,
+  "approval_commit": null
+}

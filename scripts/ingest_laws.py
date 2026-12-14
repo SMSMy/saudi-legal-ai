@@ -61,6 +61,8 @@ ALLOWED_HOSTS = {
     "www.uqn.gov.sa",
     "laws-gateway.moj.gov.sa",
     "laws.moj.gov.sa",
+    "hrsd.gov.sa",
+    "www.hrsd.gov.sa",
 }
 
 SOURCES = {
@@ -228,6 +230,62 @@ SOURCES = {
         "publisher": "وزارة العدل",
         "min_articles": 45,
         "max_articles": 70,
+    },
+    "labor-exec-reg": {
+        "url": "https://www.hrsd.gov.sa/sites/default/files/2025-04/%D8%A7%D9%84%D9%84%D8%A7%D8%A6%D8%AD%D8%A9%20%D8%A7%D9%84%D8%AA%D9%86%D9%81%D9%8A%D8%B0%D9%8A%D8%A9%20%D9%84%D9%86%D8%B8%D8%A7%D9%85%20%D8%A7%D9%84%D8%B9%D9%85%D9%84%20%D9%88%D9%85%D9%84%D8%AD%D9%82%D8%A7%D8%AA%D9%87%D8%A7.pdf",
+        "kind": "hrsd_pdf",
+        "title_ar": "اللائحة التنفيذية لنظام العمل وملحقاتها",
+        "instrument": "قرار وزير الموارد البشرية والتنمية الاجتماعية رقم (115921) بتاريخ 19/8/1446هـ (نسخة أبريل 2025)",
+        "publisher": "وزارة الموارد البشرية والتنمية الاجتماعية",
+        "min_articles": 40,
+        "max_articles": 55,
+    },
+    "labor-inspection-reg": {
+        "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/c0469b2e-535b-43ca-a5a8-a9a700f2c095/1",
+        "kind": "boe",
+        "title_ar": "اللائحة التنفيذية لضبط أعمال تفتيش العمل وتنظيمها",
+        "instrument": "قرار مجلس الوزراء رقم (264) بتاريخ 14/8/1428هـ",
+        "publisher": "هيئة الخبراء بمجلس الوزراء",
+        "min_articles": 18,
+        "max_articles": 30,
+    },
+    "gosi-law": {
+        "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/eaee8a20-3a54-4aaf-b0d9-b1ad00998962/1",
+        "kind": "boe",
+        "title_ar": "نظام التأمينات الاجتماعية",
+        "instrument": "المرسوم الملكي م/273 بتاريخ 26/12/1445هـ (نافذ من 2024-07-03 للمشتركين الجدد)",
+        "publisher": "هيئة الخبراء بمجلس الوزراء",
+        "min_articles": 55,
+        "max_articles": 75,
+    },
+    "gosi-exec-reg": {
+        "url": "https://www.uqn.gov.sa/details?p=25240",
+        "kind": "uqn",
+        "title_ar": "اللائحة التنفيذية لنظام التأمينات الاجتماعية",
+        "instrument": "قرار وزير المالية رئيس مجلس إدارة التأمينات رقم (230/تأمينات) بتاريخ 26/12/1445هـ",
+        "publisher": "جريدة أم القرى",
+        "published_at": "2024-07-05",
+        "published_hijri": "1445-12-29",
+        "min_articles": 100,
+        "max_articles": 115,
+    },
+    "gosi-law-1421": {
+        "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/8ff3cd90-e466-4bf9-a071-a9a700f2a70d/1",
+        "kind": "boe",
+        "title_ar": "نظام التأمينات الاجتماعية 1421هـ",
+        "instrument": "المرسوم الملكي م/33 بتاريخ 3/9/1421هـ وتعديلاته (ساري للمشتركين القائمين قبل 2024-07-03)",
+        "publisher": "هيئة الخبراء بمجلس الوزراء",
+        "min_articles": 65,
+        "max_articles": 80,
+    },
+    "saned-law": {
+        "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/c331efa7-58ec-48c9-b70e-a9a700f2ba82/1",
+        "kind": "boe",
+        "title_ar": "نظام التأمين ضد التعطل عن العمل",
+        "instrument": "المرسوم الملكي م/18 بتاريخ 12/3/1435هـ وتعديلاته",
+        "publisher": "هيئة الخبراء بمجلس الوزراء",
+        "min_articles": 24,
+        "max_articles": 35,
     },
     "designs-law": {
         "url": "https://www.uqn.gov.sa/decisions-and-regulations/4002502",
@@ -530,6 +588,25 @@ def _instrument_history(history: Optional[str]) -> list[dict]:
     return found
 
 
+def _parse_boe_heading_number(title: str) -> Optional[str]:
+    """Parse a BOE article heading into a canonical article string, supporting
+    standard Arabic ordinals AND `مكرر` suffixes (e.g. `المادة الثامنة والخمسون
+    مكرر :` -> `'58 مكرر'`)."""
+    head = clean_text(title.split(":")[0]).strip(" :،-.")
+    for candidate in (head, clean_text(title).strip(" :،-.")):
+        m_mkr = re.search(r"\s+مكرر(?:\s*\(?\s*([0-9٠-٩]{1,2})\s*\)?)?$", candidate)
+        if m_mkr:
+            base_part = candidate[:m_mkr.start()].strip()
+            base_num = parse_arabic_article_number(base_part)
+            if base_num is not None:
+                sub = (m_mkr.group(1) or "").translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789"))
+                return f"{base_num} مكرر {sub}" if sub else f"{base_num} مكرر"
+        num = parse_arabic_article_number(candidate)
+        if num is not None:
+            return str(num)
+    return None
+
+
 def parse_boe(html_bytes: bytes, source: dict, source_key: str) -> dict:
     soup = BeautifulSoup(html_bytes, "html.parser", from_encoding="utf-8")
     law_meta = extract_boe_law_metadata(soup, source["url"])
@@ -551,9 +628,7 @@ def parse_boe(html_bytes: bytes, source: dict, source_key: str) -> dict:
         # The number always precedes the colon ("المادة الأولى: تعريفات");
         # the subject after it must not veto parsing.  The full title is
         # kept as article_label.
-        number = parse_arabic_article_number(title.split(":")[0])
-        if number is None:
-            number = parse_arabic_article_number(title)
+        number = _parse_boe_heading_number(title)
         if number is None:
             # Parenthetical old-number notes are history, not current articles.
             if "حاليا" in clean_text(title):
@@ -649,8 +724,9 @@ def parse_boe(html_bytes: bytes, source: dict, source_key: str) -> dict:
             if boe_article_id
             else f"{source_key}:box-{box_idx}:{text_sha[:8]}"
         )
+        slug_num = str(number).replace(" ", "-")
         article = {
-            "id": f"{source_key}/art-{number}",
+            "id": f"{source_key}/art-{slug_num}",
             "article_key": article_key,
             "article": str(number),
             "article_label": title.rstrip(" :"),
@@ -747,7 +823,7 @@ def parse_boe(html_bytes: bytes, source: dict, source_key: str) -> dict:
 
 def parse_uqn(html_bytes: bytes, source: dict, source_key: str) -> dict:
     soup = BeautifulSoup(html_bytes, "html.parser", from_encoding="utf-8")
-    desc = soup.select_one("div.article-desc")
+    desc = soup.select_one("div.article-desc, div.article_desc")
     if desc is None:
         raise ValueError("No div.article-desc found — parser did not recognize the page.")
     lines = [clean_text(line) for line in desc.get_text("\n", strip=True).splitlines()]
@@ -776,16 +852,33 @@ def parse_uqn(html_bytes: bytes, source: dict, source_key: str) -> dict:
 
     for line in lines:
         if line.startswith("المادة"):
-            number_part = line.split(":", 1)[0]
-            number = parse_arabic_article_number(number_part)
+            number_part = line.split(":", 1)[0].strip()
+            m_num = re.fullmatch(r"المادة\s*\(?\s*([0-9٠-٩]{1,4})\s*\)?", number_part)
+            if m_num:
+                number: Optional[int] = int(
+                    m_num.group(1).translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789"))
+                )
+            else:
+                number = parse_arabic_article_number(number_part)
+            # Ignore inline prose lines that merely start with "المادة (X) من النظام..."
+            if number is None and len(line) > 50 and ":" not in line[:45]:
+                if current is not None:
+                    current["_body"].append(line)
+                continue
             if number is None:
                 raise ValueError(f"Unparseable article heading: {line!r}")
             flush()
             title_part = line.split(":", 1)[1].strip() if ":" in line else ""
+            body_tail = ""
+            # When UQN places the article body on the same line after "المادة (X):",
+            # preserve it as body text instead of mistaking long prose for a title.
+            if len(title_part) > 80:
+                body_tail = title_part
+                title_part = ""
             current = {
                 "id": f"{source_key}/art-{number}",
                 "article": str(number),
-                "article_label": line.rstrip(" :"),
+                "article_label": number_part if body_tail else line.rstrip(" :"),
                 "article_title": title_part,
                 "text_origin": "official_verbatim",
                 "text_status": "operative",
@@ -798,7 +891,7 @@ def parse_uqn(html_bytes: bytes, source: dict, source_key: str) -> dict:
                 "document_url": source["url"],
                 "fetched_at": None,
                 "fetched_by": "local",
-                "_body": [],
+                "_body": [body_tail] if body_tail else [],
             }
             continue
 
@@ -1112,6 +1205,269 @@ def parse_moj(json_bytes: bytes, source: dict, source_key: str) -> dict:
     }
 
 
+def _paren_imbalance(text: str) -> int:
+    """Count unbalanced parentheses (negative depth events + unclosed opens)."""
+    depth = 0
+    neg = 0
+    for ch in text:
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+            if depth < 0:
+                neg += 1
+                depth = 0
+    return neg + depth
+
+
+def _normalize_pdf_parens(lines: list[str]) -> list[str]:
+    """Detect and normalize visually mirrored RTL PDF parentheses (`)نص(` -> `(نص)`).
+
+    Word-to-PDF Arabic exports frequently emit mirrored `)` / `(` glyphs in the
+    logical text stream. Auto-detecting mirrored polarity across the extracted
+    lines fixes all single-line and multi-line parens (including `(50)`, `(160)`)
+    without corrupting future PDFs that already emit logical parentheses.
+    """
+    joined = "\n".join(lines)
+    swapped = joined.translate(str.maketrans("()", ")("))
+    if _paren_imbalance(swapped) < _paren_imbalance(joined):
+        return [ln.translate(str.maketrans("()", ")(")) for ln in lines]
+    return list(lines)
+
+
+def _tighten_paren_spaces(text: str) -> str:
+    """Tighten whitespace immediately inside parentheses: `( 50 )` -> `(50)`."""
+    text = re.sub(r"\(\s+", "(", text)
+    text = re.sub(r"\s+\)", ")", text)
+    return text
+
+
+def parse_hrsd_pdf(pdf_bytes: bytes, source: dict, source_key: str) -> dict:
+    """Parse an official HRSD consolidated implementing-regulation PDF
+    (e.g. Labor Law Implementing Regulations, Decision 115921 / 1446H).
+
+    HRSD layout convention:
+      - Parent Labor Law articles are printed as Arabic ordinal headings
+        (`المادة السادسة:`) followed by the statutory text for context;
+        those boxes are skipped (Labor Law lives in `labor-law.json`) and
+        recorded as the `chapter` context for the regulation articles below.
+      - Implementing Regulation articles are numbered (`المادة (1)` ..
+        `المادة (40)` plus `4 مكرر`, `15 مكرر`, `16 مكرر 1`, `16 مكرر 2`,
+        `22 مكرر`).
+      - Explicitly canceled regulation articles carry `(ملغاة)` body text
+        (Arts 2, 36, 37) and are tagged `status="canceled"`,
+        `text_status="canceled"`, `quote_policy="historical_only"`.
+      - Uses block-level footer filtering (`y0 >= page.rect.height - 52`) so
+        page numbers & classification watermarks are stripped without losing
+        in-body numeric list indices or table quantities.
+      - Stops cleanly before Annexes (`ملحق رقم ...`).
+    """
+    try:
+        import pymupdf  # noqa: PLC0415
+    except ImportError as exc:  # pragma: no cover - optional ingest dep
+        raise SystemExit("pymupdf is required for HRSD PDF ingestion: pip install pymupdf") from exc
+
+    doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
+    raw_lines: list[str] = []
+    annex_start_page: Optional[int] = None
+    for pno in range(len(doc)):
+        page = doc[pno]
+        page_height = page.rect.height
+        stopped = False
+        for block in page.get_text("blocks"):
+            if block[6] != 0:  # text blocks only
+                continue
+            block_text = block[4].strip()
+            if not block_text:
+                continue
+            # Strip ONLY bottom-margin page numbers and Classification watermarks
+            # (leaving in-body standalone numbers like list indices or table quantities intact).
+            if block[1] >= page_height - 52 and (
+                re.fullmatch(r"\d{1,3}", block_text) or "Classi" in block_text
+            ):
+                continue
+            for raw_ln in block[4].splitlines():
+                ln = clean_text(raw_ln)
+                if not ln:
+                    continue
+                if re.match(r"^ملحق\s+رقم\b", ln):
+                    annex_start_page = pno + 1
+                    stopped = True
+                    break
+                if "Classi" in ln and ("Strict" in ln or "Classification" in ln):
+                    continue
+                if ln in ("اللائحة التنفيذية", "اللائحة التنفيذية لنظام العمل وملحقاتها"):
+                    continue
+                raw_lines.append(ln)
+            if stopped:
+                break
+        if stopped:
+            break
+
+    normalized_lines = _normalize_pdf_parens(raw_lines)
+
+    # Join wrapped article heading continuations: e.g. 'المادة (15' + ') مكرر'
+    merged_lines: list[str] = []
+    idx = 0
+    while idx < len(normalized_lines):
+        ln = normalized_lines[idx]
+        if (
+            re.fullmatch(r"المادة\s*\(\s*\d{1,3}", ln)
+            and idx + 1 < len(normalized_lines)
+            and re.fullmatch(r"\)(?:\s*مكرر(?:\s*\(\s*\d{1,2}\s*\))?)?", normalized_lines[idx + 1])
+        ):
+            nxt = normalized_lines[idx + 1]
+            m_num = re.search(r"\d{1,3}", ln)
+            num_str = m_num.group(0) if m_num else ""
+            if "مكرر" in nxt:
+                m_sub = re.search(r"\d{1,2}", nxt)
+                suffix = f" مكرر {m_sub.group(0)}" if m_sub else " مكرر"
+                merged_lines.append(f"المادة ({num_str}{suffix})")
+            else:
+                merged_lines.append(f"المادة ({num_str})")
+            idx += 2
+            continue
+        merged_lines.append(ln)
+        idx += 1
+
+    entries: list[dict] = []
+    current: Optional[dict] = None
+    current_parent_law: Optional[str] = None
+    in_law_quote = False
+    empty_in_force = 0
+    seen_numbers: set[str] = set()
+
+    def flush() -> None:
+        nonlocal current, empty_in_force
+        if current is None:
+            return
+        text = _tighten_paren_spaces(clean_text("\n".join(current.pop("_body"))))
+        # Normalize split Arabic list indices (`10\n.` -> `10.`) and fix spaced parens.
+        text = re.sub(r"(\d+)\s+\.(?=\s)", r"\1.", text)
+        if _TAG_RE.search(text):
+            raise ValueError(f"HTML tag survived in HRSD article {current['article']}: {text[:100]!r}")
+        norm_short = re.sub(r"[\u064B-\u0652\u0670()\s]", "", text)
+        is_canceled = len(norm_short) <= 25 and norm_short in (
+            "ملغاة", "ملغاه", "ملغى", "ملغي", "محذوفة", "محذوفه",
+        )
+        if is_canceled:
+            current["status"] = "canceled"
+            current["text_status"] = "canceled"
+            current["quote_policy"] = "historical_only"
+        else:
+            if not text:
+                empty_in_force += 1
+            current["status"] = "added" if "مكرر" in current["article"] else "in_force"
+            current["text_status"] = "operative"
+            current["quote_policy"] = "allow_verbatim"
+        text_sha = sha256_text(text)
+        current["text"] = text
+        current["sha256"] = text_sha
+        slug_num = current["article"].replace(" ", "-")
+        current["id"] = f"{source_key}/art-{slug_num}"
+        current["article_key"] = f"{source_key}:hrsd-{len(entries) + 1}:{text_sha[:8]}"
+        entries.append(current)
+        current = None
+
+    reg_heading_re = re.compile(
+        r"^المادة\s*\(\s*(\d{1,3}(?:\s+مكرر(?:\s+\d{1,2})?)?)\s*\)\s*:?$"
+    )
+    law_heading_re = re.compile(r"^المادة\s+[\u0621-\u064A\s]{2,50}:$")
+
+    for ln in merged_lines:
+        m_reg = reg_heading_re.match(ln)
+        if m_reg:
+            flush()
+            in_law_quote = False
+            art_num = re.sub(r"\s+", " ", m_reg.group(1)).strip()
+            if art_num in seen_numbers:
+                raise ValueError(f"Duplicate HRSD regulation article number: {art_num!r}")
+            seen_numbers.add(art_num)
+            current = {
+                "article": art_num,
+                "article_label": f"المادة ({art_num})",
+                "text_origin": "official_verbatim",
+                "chapter": (
+                    f"تنفيذًا لـ {current_parent_law} من نظام العمل"
+                    if current_parent_law
+                    else None
+                ),
+                "instrument": source["instrument"],
+                "amendment_history": None,
+                "amendment_note": None,
+                "amendment_instruments": [],
+                "article_url": None,
+                "document_url": source["url"],
+                "fetched_at": None,
+                "fetched_by": "local",
+                "_body": [],
+            }
+            continue
+
+        if law_heading_re.match(ln) and parse_arabic_article_number(ln.rstrip(":")) is not None:
+            flush()
+            current_parent_law = ln.rstrip(":").strip()
+            in_law_quote = True
+            continue
+
+        if not in_law_quote and current is not None:
+            current["_body"].append(ln)
+
+    flush()
+
+    if len(entries) < source["min_articles"] or len(entries) > source["max_articles"]:
+        raise ValueError(
+            f"HRSD PDF article count {len(entries)} outside expected range "
+            f"[{source['min_articles']}, {source['max_articles']}] for {source_key}."
+        )
+    if empty_in_force:
+        raise ValueError(f"{empty_in_force} in-force HRSD articles have empty text.")
+
+    fetched_at = datetime.now(timezone.utc).isoformat()
+    for art in entries:
+        art["fetched_at"] = fetched_at
+
+    law_meta = {
+        "title_ar": source["title_ar"],
+        "law_status_ar": "ساري",
+        "law_status": "in_force",
+        "issuance_tools": [{"label": source["instrument"], "viewer_url": None}],
+        "pdf_total_pages": len(doc),
+        "annex_start_page": annex_start_page,
+    }
+    return {
+        "schema_version": "1.0",
+        "law": source_key,
+        "title_ar": source["title_ar"],
+        "instrument": source["instrument"],
+        "publisher": source["publisher"],
+        "document_url": source["url"],
+        "change_detection_profile": "hrsd_pdf_regulation",
+        "law_metadata": law_meta,
+        "supersedes_law_clause": (
+            "تحل اللائحة التنفيذية الصادرة بالقرار الوزاري رقم (115921) وتاريخ 1446/08/19هـ "
+            "محل اللائحة التنفيذية السابقة الصادرة بالقرار الوزاري رقم (70273) وتاريخ 1440/04/11هـ."
+        ),
+        "fetched_at": fetched_at,
+        "fetched_by": "local",
+        "source_sha256": hashlib.sha256(pdf_bytes).hexdigest(),
+        "content_sha256": corpus_content_sha256(
+            entries,
+            law_status=law_meta["law_status"],
+            issuance_tools=law_meta["issuance_tools"],
+        ),
+        "provenance_level": "fetched_official",
+        "article_count": len(entries),
+        "articles": entries,
+        "safety": {
+            "parser": "hrsd_pdf_v1",
+            "empty_in_force_articles": empty_in_force,
+            "html_tags_in_text": False,
+            "article_count_ok": True,
+        },
+    }
+
+
 def write_corpus(source_key: str, corpus: dict, out_dir: Path) -> Path:
     """Write the corpus, preserving the previous version on change.
 
@@ -1200,6 +1556,8 @@ def main() -> int:
             corpus = parse_boe(html_bytes, source, source_key)
         elif source["kind"] == "moj":
             corpus = parse_moj(html_bytes, source, source_key)
+        elif source["kind"] == "hrsd_pdf":
+            corpus = parse_hrsd_pdf(html_bytes, source, source_key)
         else:
             corpus = parse_uqn(html_bytes, source, source_key)
 

@@ -422,15 +422,16 @@ def test_s003_statement_of_claim_skill_contract_and_verified_citations():
 
     # Every explicit `source/art-N` citation inside statement-of-claim.md MUST
     # actually exist in the local verbatim corpus (skills-plan §6 gate #2).
-    refs = re.findall(r"`([a-z0-9-]+)/art-([0-9]+(?:/[0-9]+)?)`", content)
-    assert len(refs) >= 15
-    for source_id, art_num in refs:
+    refs = re.findall(r"`([a-z0-9-]+)/art-([0-9]+(?:/[0-9]+)?(?:-مكرر(?:-[0-9]+)?)?)`", content)
+    assert len(refs) >= 18
+    for source_id, raw_art in refs:
         assert has_corpus(source_id), f"Cited source {source_id} has no local corpus"
         corpus = load_corpus_file(source_id)
         assert corpus is not None
+        art_num = raw_art.replace("-", " ") if "مكرر" in raw_art else raw_art
         assert any(
             str(a.get("article")) == art_num for a in corpus["articles"]
-        ), f"Cited article {source_id}/art-{art_num} does not exist in corpus!"
+        ), f"Cited article {source_id}/art-{raw_art} does not exist in corpus!"
 
     # Catalog domain_coverage separates verbatim instruments from honest known_gaps.
     cov = domain_coverage("statement-of-claim")
@@ -447,9 +448,15 @@ def test_s003_statement_of_claim_skill_contract_and_verified_citations():
         "judicial-costs-exec-reg",
         "evidence-law",
         "labor-law",
+        "labor-exec-reg",
+        "gosi-law",
+        "gosi-exec-reg",
+        "gosi-law-1421",
+        "saned-law",
     ):
         assert req_src in verbatim, req_src
-    assert {"labor-exec-regulations", "gosi-law"} <= gaps
+    # Wave G3/G4 closed labor-exec-regulations and gosi-law gaps.
+    assert not ({"labor-exec-regulations", "gosi-law"} & gaps)
     assert not (verbatim & gaps)
 
     # Catalog entry for commercial-agency-law stays a documented gap (no false coverage).

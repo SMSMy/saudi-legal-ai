@@ -196,5 +196,68 @@
     "expected_answer_contains": ["5%", "5,000"],
     "should_abstain": false,
     "difficulty": "factual"
+  },
+  {
+    "id": "labexec-001",
+    "question": "هل يجوز لصاحب العمل الاحتفاظ بجواز سفر العامل غير السعودي أو إقامته في اللائحة التنفيذية لنظام العمل؟",
+    "expected_source_id": "labor-exec-reg",
+    "expected_section_hint": "حظر الاحتفاظ بجواز السفر",
+    "expected_answer_contains": ["جواز سفر", "إقامته"],
+    "should_abstain": false,
+    "difficulty": "factual"
+  },
+  {
+    "id": "labexec-002",
+    "question": "ما ضوابط الإجازة التعويضية المدفوعة الأجر بدلًا عن ساعات العمل الإضافية في المادة 22 مكرر من اللائحة التنفيذية لنظام العمل؟",
+    "expected_source_id": "labor-exec-reg",
+    "expected_section_hint": "الإجازة التعويضية",
+    "expected_answer_contains": ["إجازة تعويضية", "بموافقة العامل"],
+    "should_abstain": false,
+    "difficulty": "factual"
+  },
+  {
+    "id": "labinsp-001",
+    "question": "ما التدابير التي لمفتشي العمل اتخاذها بحق مخالفي نظام العمل وفق اللائحة التنفيذية لضبط أعمال تفتيش العمل؟",
+    "expected_source_id": "labor-inspection-reg",
+    "expected_section_hint": "صلاحيات مفتشي العمل",
+    "expected_answer_contains": ["مفتشي العمل", "المخالفة"],
+    "should_abstain": false,
+    "difficulty": "factual"
+  },
+  {
+    "id": "gosi-001",
+    "question": "كيف يُحتسب المعاش في المادة 17 من نظام التأمينات الاجتماعية الجديد وما نسبته وحدّه الأقصى؟",
+    "expected_source_id": "gosi-law",
+    "expected_section_hint": "احتساب المعاش",
+    "expected_answer_contains": ["2.25", "100"],
+    "should_abstain": false,
+    "difficulty": "factual"
+  },
+  {
+    "id": "gosireg-001",
+    "question": "ما عناصر الأجر الخاضع لحسم الاشتراك في اللائحة التنفيذية لنظام التأمينات الاجتماعية؟",
+    "expected_source_id": "gosi-exec-reg",
+    "expected_section_hint": "عناصر الأجر الخاضع لحسم الاشتراك",
+    "expected_answer_contains": ["العمولة", "الراتب"],
+    "should_abstain": false,
+    "difficulty": "factual"
+  },
+  {
+    "id": "gosi1421-001",
+    "question": "ما تعريف إصابة العمل وهل يشمل حوادث الطريق في نظام التأمينات الاجتماعية 1421هـ؟",
+    "expected_source_id": "gosi-law-1421",
+    "expected_section_hint": "إصابات العمل",
+    "expected_answer_contains": ["إصابة عمل", "طريقه"],
+    "should_abstain": false,
+    "difficulty": "factual"
+  },
+  {
+    "id": "saned-001",
+    "question": "ما مهلة تسجيل المشترك المتعطل عن العمل وما شروط استحقاق تعويض ساند؟",
+    "expected_source_id": "saned-law",
+    "expected_section_hint": "مهلة التسجيل",
+    "expected_answer_contains": ["90", "سعودي"],
+    "should_abstain": false,
+    "difficulty": "factual"
   }
 ]

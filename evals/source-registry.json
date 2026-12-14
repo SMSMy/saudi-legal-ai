@@ -522,5 +522,161 @@
     "sector_feed": "https://laws.moj.gov.sa/ar",
     "review_priority": "high",
     "monitor": {"enabled": true, "signals": ["boe_law_details", "moj_gateway_json", "uqn_gazette"]}
+  },
+  "labor_exec_reg": {
+    "corpus": {
+      "files": [
+        "labor-exec-reg.json"
+      ],
+      "article_count": 45,
+      "fetched_at": "2026-12-13T19:23:48.675574+00:00",
+      "source_sha256": {
+        "labor-exec-reg": "f9b88f18fd4ecd9abea9043bccd8baae3fb08c6250e3f44fb23bc5ab941dd234"
+      }
+    },
+    "name": "اللائحة التنفيذية لنظام العمل وملحقاتها",
+    "decree": "قرار وزير الموارد البشرية والتنمية الاجتماعية رقم 115921",
+    "date": "1446/08/19هـ",
+    "url": "https://www.hrsd.gov.sa/sites/default/files/2025-04/%D8%A7%D9%84%D9%84%D8%A7%D8%A6%D8%AD%D8%A9%20%D8%A7%D9%84%D8%AA%D9%86%D9%81%D9%8A%D8%B0%D9%8A%D8%A9%20%D9%84%D9%86%D8%B8%D8%A7%D9%85%20%D8%A7%D9%84%D8%B9%D9%85%D9%84%20%D9%88%D9%85%D9%84%D8%AD%D9%82%D8%A7%D8%AA%D9%87%D8%A7.pdf",
+    "citation": "Labor Law Implementing Regulations (HRSD Decision 115921, 1446H / April 2025 PDF)",
+    "source_file": "saudi_legal_mcp/data/sources/labor-exec-reg.md",
+    "url_confidence": "exact",
+    "change_detection_profile": "hrsd_pdf_regulation",
+    "url_rotation_note": "Wave G3: قرار 115921 بتاريخ 1446/08/19هـ (يحل محل قرار 70273 لعام 1440هـ) — نسخة أبريل 2025 PDF (45 مادة منها 3 ملغاة و5 مضافة مكرر). قد يرد hrsd.gov.sa بـ 403 على HEAD دون متصفح في CI، لذا يظل sector_feed على بوابة العدل laws.moj.gov.sa/ar هدفًا CI-reachable مع بقاء رابط PDF المسمى exact.",
+    "official_portals": [
+      "https://www.hrsd.gov.sa/knowledge-centre/decisions-and-regulations/regulation-and-procedures/%D8%A7%D9%84%D9%84%D8%A7%D8%A6%D8%AD%D8%A9-%D8%A7%D9%84%D8%AA%D9%86%D9%81%D9%8A%D8%B0%D9%8A%D8%A9-%D9%84%D9%86%D8%B8%D8%A7%D9%85-%D8%A7%D9%84%D8%B9%D9%85%D9%84-%D9%88%D9%85%D9%84%D8%AD%D9%82%D8%A7%D8%AA%D9%87%D8%A7",
+      "https://www.hrsd.gov.sa",
+      "https://laws.moj.gov.sa/ar"
+    ],
+    "sector_feed": "https://laws.moj.gov.sa/ar",
+    "review_priority": "high",
+    "monitor": {"enabled": true, "signals": ["hrsd_pdf_regulation", "sector_hrsd_qiwa", "uqn_gazette"]}
+  },
+  "labor_inspection_reg": {
+    "corpus": {
+      "files": [
+        "labor-inspection-reg.json"
+      ],
+      "article_count": 24,
+      "fetched_at": "2026-12-13T19:17:24.154574+00:00",
+      "source_sha256": {
+        "labor-inspection-reg": "53fd0492207b30dfd126340541f6b0e6ecaac4d8de445103146fc8703d2ce6c2"
+      }
+    },
+    "name": "اللائحة التنفيذية لضبط أعمال تفتيش العمل وتنظيمها",
+    "decree": "قرار مجلس الوزراء رقم 264",
+    "date": "1428/08/14هـ",
+    "url": "https://laws.moj.gov.sa/ar",
+    "boe_reference_url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/c0469b2e-535b-43ca-a5a8-a9a700f2c095/1",
+    "citation": "Labor Inspection Implementing Regulations (Council of Ministers Decision 264, 1428H)",
+    "source_file": "saudi_legal_mcp/data/sources/labor-inspection-reg.md",
+    "url_confidence": "portal",
+    "change_detection_profile": "boe_law_details",
+    "url_rotation_note": "Wave G3: رابط BOE محفوظ في boe_reference_url (محجوب عن CI) والهدف المراقب بوابة العدل (portal).",
+    "official_portals": ["https://laws.boe.gov.sa", "https://www.hrsd.gov.sa", "https://laws.moj.gov.sa/ar"],
+    "sector_feed": "https://www.hrsd.gov.sa",
+    "review_priority": "medium",
+    "monitor": {"enabled": true, "signals": ["boe_law_details", "moj_laws_portal", "uqn_gazette"]}
+  },
+  "gosi_law": {
+    "corpus": {
+      "files": [
+        "gosi-law.json"
+      ],
+      "article_count": 63,
+      "fetched_at": "2026-12-13T19:17:25.055711+00:00",
+      "source_sha256": {
+        "gosi-law": "e3647c1968845857a529e965b7e399893986b96129f755454efb1590d262317b"
+      }
+    },
+    "name": "نظام التأمينات الاجتماعية (الجديد 1445هـ)",
+    "decree": "م/273",
+    "date": "1445/12/26هـ",
+    "boe_reference_url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/eaee8a20-3a54-4aaf-b0d9-b1ad00998962/1",
+    "gazette_url": "https://www.uqn.gov.sa/details?p=25239",
+    "citation": "Saudi Social Insurance Law (Royal Decree M/273 1445H — new entrants from 2024-07-03)",
+    "source_file": "saudi_legal_mcp/data/sources/gosi-law.md",
+    "change_detection_profile": "boe_law_details",
+    "url_rotation_note": "Wave G4: رابط BOE محفوظ في boe_reference_url (محجوب عن CI) والهدف exact الموثق رابط جريدة أم القرى www.uqn.gov.sa/details?p=25239 (متحقق HEAD 200).",
+    "official_portals": ["https://laws.boe.gov.sa", "https://www.uqn.gov.sa/details?p=25239", "https://www.gosi.gov.sa"],
+    "sector_feed": "https://www.gosi.gov.sa",
+    "review_priority": "high",
+    "monitor": {"enabled": true, "signals": ["boe_law_details", "uqn_gazette", "sector_gosi"]}
+  },
+  "gosi_exec_reg": {
+    "corpus": {
+      "files": [
+        "gosi-exec-reg.json"
+      ],
+      "article_count": 107,
+      "fetched_at": "2026-12-13T19:17:25.854584+00:00",
+      "source_sha256": {
+        "gosi-exec-reg": "e80819ae9be48a894ee292c44b09a780fb1355168f7ede7cb16a455b5088aa3a"
+      }
+    },
+    "name": "اللائحة التنفيذية لنظام التأمينات الاجتماعية (1445هـ)",
+    "decree": "قرار وزير المالية رئيس مجلس إدارة التأمينات رقم 230/تأمينات",
+    "date": "1445/12/26هـ",
+    "gazette_url": "https://www.uqn.gov.sa/details?p=25240",
+    "citation": "Social Insurance Law Implementing Regulations 1445H (Decision 230/Taminat, UQN p=25240)",
+    "source_file": "saudi_legal_mcp/data/sources/gosi-exec-reg.md",
+    "change_detection_profile": "uqn_gazette_html",
+    "url_rotation_note": "Wave G4: النص الرسمي منشور في جريدة أم القرى www.uqn.gov.sa/details?p=25240 (107 مواد، exact CI-reachable).",
+    "official_portals": ["https://www.uqn.gov.sa/details?p=25240", "https://www.gosi.gov.sa"],
+    "sector_feed": "https://www.gosi.gov.sa",
+    "review_priority": "high",
+    "monitor": {"enabled": true, "signals": ["uqn_gazette", "sector_gosi"]}
+  },
+  "gosi_law_1421": {
+    "corpus": {
+      "files": [
+        "gosi-law-1421.json"
+      ],
+      "article_count": 71,
+      "fetched_at": "2026-12-13T19:18:24.182280+00:00",
+      "source_sha256": {
+        "gosi-law-1421": "e0a44953367f4cd057f1f22162002f255af3b861f52410e8b79913c37ad5092c"
+      }
+    },
+    "name": "نظام التأمينات الاجتماعية 1421هـ",
+    "decree": "م/33",
+    "date": "1421/09/03هـ",
+    "url": "https://laws.moj.gov.sa/ar",
+    "boe_reference_url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/8ff3cd90-e466-4bf9-a071-a9a700f2a70d/1",
+    "citation": "Saudi Social Insurance Law 1421H (Royal Decree M/33 1421H — active for existing pre-2024-07-03 contributors)",
+    "source_file": "saudi_legal_mcp/data/sources/gosi-law-1421.md",
+    "url_confidence": "portal",
+    "change_detection_profile": "boe_law_details",
+    "url_rotation_note": "Wave G4: يظل ساريًا بالتوازي للمشتركين القائمين قبل 2024-07-03 (71 مادة منها 7 معدّلة base_not_operative). رابط BOE محفوظ في boe_reference_url (محجوب عن CI) والهدف المراقب بوابة العدل (portal).",
+    "official_portals": ["https://laws.boe.gov.sa", "https://www.gosi.gov.sa", "https://laws.moj.gov.sa/ar"],
+    "sector_feed": "https://www.gosi.gov.sa",
+    "review_priority": "high",
+    "monitor": {"enabled": true, "signals": ["boe_law_details", "moj_laws_portal", "uqn_gazette"]}
+  },
+  "saned_law": {
+    "corpus": {
+      "files": [
+        "saned-law.json"
+      ],
+      "article_count": 29,
+      "fetched_at": "2026-12-13T19:18:24.881922+00:00",
+      "source_sha256": {
+        "saned-law": "aa761d4ce0c1687474ddf883546211c7e438dc93f42ca77337992f4de020a3cf"
+      }
+    },
+    "name": "نظام التأمين ضد التعطل عن العمل (ساند)",
+    "decree": "م/18",
+    "date": "1435/03/12هـ",
+    "url": "https://laws.moj.gov.sa/ar",
+    "boe_reference_url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/c331efa7-58ec-48c9-b70e-a9a700f2ba82/1",
+    "citation": "Saudi Unemployment Insurance Law / SANED (Royal Decree M/18 1435H)",
+    "source_file": "saudi_legal_mcp/data/sources/saned-law.md",
+    "url_confidence": "portal",
+    "change_detection_profile": "boe_law_details",
+    "url_rotation_note": "Wave G4: 29 مادة منها 3 معدّلة base_not_operative. رابط BOE محفوظ في boe_reference_url (محجوب عن CI) والهدف المراقب بوابة العدل (portal).",
+    "official_portals": ["https://laws.boe.gov.sa", "https://www.gosi.gov.sa", "https://laws.moj.gov.sa/ar"],
+    "sector_feed": "https://www.gosi.gov.sa",
+    "review_priority": "medium",
+    "monitor": {"enabled": true, "signals": ["boe_law_details", "moj_laws_portal", "uqn_gazette"]}
   }
 }

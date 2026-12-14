@@ -174,7 +174,7 @@ def test_unified_catalog_passes_all_invariants():
     )
     assert errors == [], "\n".join(errors)
     assert load_catalog().get("schema_version") == "1.0"
-    assert len(catalog_entries()) == 30
+    assert len(catalog_entries()) == 36
 
 
 def test_anti_mixing_references_and_indices_are_never_counted_as_saudi_laws():
@@ -242,12 +242,12 @@ def test_catalog_counts_and_list_legal_domains_do_not_expose_combined_sources_co
     """D-016 / §20.5: decoupled counts, never a single combined 'sources_count'."""
     counts = catalog_summary_counts()
     assert "sources_count" not in counts
-    assert counts["verbatim_saudi_instruments_count"] == 18
+    assert counts["verbatim_saudi_instruments_count"] == 24
     assert counts["summary_only_saudi_instruments_count"] == 4
     assert counts["documented_gap_saudi_instruments_count"] == 2
     assert counts["rulebooks_count"] == 2
     assert counts["reference_resources_count"] == 4
-    assert counts["known_skill_gaps_count"] == 10
+    assert counts["known_skill_gaps_count"] == 8
 
     domains_resp = list_legal_domains()
     assert domains_resp["catalog_schema_version"] == "1.0"

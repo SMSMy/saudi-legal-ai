@@ -91,16 +91,28 @@ def test_list_legal_domains_reports_provenance_distribution_not_verified_count()
         "enforcement-exec-reg",
         "enforcement-law",
         "evidence-law",
+        "gosi-exec-reg",
+        "gosi-law",
+        "gosi-law-1421",
         "judicial-costs-exec-reg",
         "judicial-costs-law",
+        "labor-exec-reg",
+        "labor-inspection-reg",
         "labor-law",
         "pdpl",
         "pleadings-exec-reg",
         "pleadings-law",
+        "saned-law",
         "whistleblower-protection",
     ]
     coverage = result["corpus_coverage"]
     assert coverage["labor-law"]["article_count"] == 245
+    assert coverage["labor-exec-reg"]["article_count"] == 45
+    assert coverage["labor-inspection-reg"]["article_count"] == 24
+    assert coverage["gosi-law"]["article_count"] == 63
+    assert coverage["gosi-exec-reg"]["article_count"] == 107
+    assert coverage["gosi-law-1421"]["article_count"] == 71
+    assert coverage["saned-law"]["article_count"] == 29
     assert coverage["civil-transactions-law"]["article_count"] == 721
     assert coverage["pdpl"]["article_count"] == 43 + 38
     assert coverage["commercial-courts"]["article_count"] == 94
@@ -122,6 +134,12 @@ def test_list_legal_domains_reports_provenance_distribution_not_verified_count()
     assert files["pdpl"]["article_count"] == 43
     assert files["pdpl-exec-regulations"]["article_count"] == 38
     assert files["labor-law"]["article_count"] == 245
+    assert files["labor-exec-reg"]["article_count"] == 45
+    assert files["labor-inspection-reg"]["article_count"] == 24
+    assert files["gosi-law"]["article_count"] == 63
+    assert files["gosi-exec-reg"]["article_count"] == 107
+    assert files["gosi-law-1421"]["article_count"] == 71
+    assert files["saned-law"]["article_count"] == 29
     assert files["civil-transactions-law"]["article_count"] == 721
     assert files["commercial-courts"]["article_count"] == 94
     assert files["commercial-courts-exec-reg"]["article_count"] == 281

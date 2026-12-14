@@ -1150,33 +1150,245 @@
         "statement-of-claim",
         "labor-law-analysis"
       ]
+    },
+    {
+      "document_id": "labor-exec-reg",
+      "runtime_source_id": "labor-exec-reg",
+      "watch_registry_id": "labor_exec_reg",
+      "corpus_stem": "labor-exec-reg",
+      "summary_file": "sources/labor-exec-reg.md",
+      "title_ar": "اللائحة التنفيذية لنظام العمل وملحقاتها",
+      "title_en": "Implementing Regulations of the Saudi Labor Law and Annexes",
+      "decree": "قرار وزير الموارد البشرية والتنمية الاجتماعية رقم (115921) بتاريخ 1446/08/19هـ (نسخة أبريل 2025)",
+      "publisher": "وزارة الموارد البشرية والتنمية الاجتماعية",
+      "jurisdiction": "SA",
+      "authority_type": "implementing_regulation",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "document_content_watch",
+      "change_detection_profile": "hrsd_pdf_regulation",
+      "law_status": "in_force",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "hrsd",
+          "url": "https://www.hrsd.gov.sa/sites/default/files/2025-04/%D8%A7%D9%84%D9%84%D8%A7%D8%A6%D8%AD%D8%A9%20%D8%A7%D9%84%D8%AA%D9%86%D9%81%D9%8A%D8%B0%D9%8A%D8%A9%20%D9%84%D9%86%D8%B8%D8%A7%D9%85%20%D8%A7%D9%84%D8%B9%D9%85%D9%84%20%D9%88%D9%85%D9%84%D8%AD%D9%82%D8%A7%D8%AA%D9%87%D8%A7.pdf"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "hrsd_decision_page",
+            "url": "https://www.hrsd.gov.sa/knowledge-centre/decisions-and-regulations/regulation-and-procedures/%D8%A7%D9%84%D9%84%D8%A7%D8%A6%D8%AD%D8%A9-%D8%A7%D9%84%D8%AA%D9%86%D9%81%D9%8A%D8%B0%D9%8A%D8%A9-%D9%84%D9%86%D8%B8%D8%A7%D9%85-%D8%A7%D9%84%D8%B9%D9%85%D9%84-%D9%88%D9%85%D9%84%D8%AD%D9%82%D8%A7%D8%AA%D9%87%D8%A7"
+          }
+        ]
+      },
+      "skill_links": [
+        "labor-law-analysis",
+        "compliance-check",
+        "statement-of-claim",
+        "legal-drafting"
+      ]
+    },
+    {
+      "document_id": "labor-inspection-reg",
+      "runtime_source_id": "labor-inspection-reg",
+      "watch_registry_id": "labor_inspection_reg",
+      "corpus_stem": "labor-inspection-reg",
+      "summary_file": "sources/labor-inspection-reg.md",
+      "title_ar": "اللائحة التنفيذية لضبط أعمال تفتيش العمل وتنظيمها",
+      "title_en": "Implementing Regulations for Controlling and Organizing Labor Inspection",
+      "decree": "قرار مجلس الوزراء رقم (264) بتاريخ 1428/08/14هـ",
+      "publisher": "هيئة الخبراء بمجلس الوزراء",
+      "jurisdiction": "SA",
+      "authority_type": "implementing_regulation",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "portal_only",
+      "change_detection_profile": "boe_law_details",
+      "law_status": "in_force",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "boe",
+          "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/c0469b2e-535b-43ca-a5a8-a9a700f2c095/1"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "moj",
+            "url": "https://laws.moj.gov.sa/ar"
+          }
+        ]
+      },
+      "skill_links": [
+        "labor-law-analysis",
+        "compliance-check"
+      ]
+    },
+    {
+      "document_id": "gosi-law",
+      "runtime_source_id": "gosi-law",
+      "watch_registry_id": "gosi_law",
+      "corpus_stem": "gosi-law",
+      "summary_file": "sources/gosi-law.md",
+      "title_ar": "نظام التأمينات الاجتماعية (الجديد 1445هـ)",
+      "title_en": "Saudi Social Insurance Law (New 1445H / 2024 Law)",
+      "decree": "م/273 بتاريخ 1445/12/26هـ (نافذ من 2024-07-03 للمشتركين الجدد)",
+      "publisher": "هيئة الخبراء بمجلس الوزراء",
+      "jurisdiction": "SA",
+      "authority_type": "saudi_law",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "metadata_exact",
+      "change_detection_profile": "boe_law_details",
+      "law_status": "in_force",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "boe",
+          "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/eaee8a20-3a54-4aaf-b0d9-b1ad00998962/1"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": "https://www.uqn.gov.sa/details?p=25239"
+        },
+        "cross_links": []
+      },
+      "skill_links": [
+        "labor-law-analysis",
+        "compliance-check",
+        "statement-of-claim"
+      ]
+    },
+    {
+      "document_id": "gosi-exec-reg",
+      "runtime_source_id": "gosi-exec-reg",
+      "watch_registry_id": "gosi_exec_reg",
+      "corpus_stem": "gosi-exec-reg",
+      "summary_file": "sources/gosi-exec-reg.md",
+      "title_ar": "اللائحة التنفيذية لنظام التأمينات الاجتماعية (1445هـ)",
+      "title_en": "Implementing Regulations of the Saudi Social Insurance Law (1445H)",
+      "decree": "قرار وزير المالية رئيس مجلس إدارة التأمينات رقم (230/تأمينات) بتاريخ 1445/12/26هـ",
+      "publisher": "جريدة أم القرى",
+      "jurisdiction": "SA",
+      "authority_type": "implementing_regulation",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "metadata_exact",
+      "change_detection_profile": "uqn_gazette_html",
+      "law_status": "in_force",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "uqn",
+          "url": "https://www.uqn.gov.sa/details?p=25240"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": "https://www.uqn.gov.sa/details?p=25240"
+        },
+        "cross_links": []
+      },
+      "skill_links": [
+        "labor-law-analysis",
+        "compliance-check",
+        "statement-of-claim"
+      ]
+    },
+    {
+      "document_id": "gosi-law-1421",
+      "runtime_source_id": "gosi-law-1421",
+      "watch_registry_id": "gosi_law_1421",
+      "corpus_stem": "gosi-law-1421",
+      "summary_file": "sources/gosi-law-1421.md",
+      "title_ar": "نظام التأمينات الاجتماعية 1421هـ",
+      "title_en": "Saudi Social Insurance Law (1421H — Active for Existing Contributors)",
+      "decree": "م/33 بتاريخ 1421/09/03هـ وتعديلاته (ساري للمشتركين القائمين قبل 2024-07-03)",
+      "publisher": "هيئة الخبراء بمجلس الوزراء",
+      "jurisdiction": "SA",
+      "authority_type": "saudi_law",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "portal_only",
+      "change_detection_profile": "boe_law_details",
+      "law_status": "in_force",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "boe",
+          "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/8ff3cd90-e466-4bf9-a071-a9a700f2a70d/1"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "moj",
+            "url": "https://laws.moj.gov.sa/ar"
+          }
+        ]
+      },
+      "skill_links": [
+        "labor-law-analysis",
+        "compliance-check",
+        "statement-of-claim"
+      ]
+    },
+    {
+      "document_id": "saned-law",
+      "runtime_source_id": "saned-law",
+      "watch_registry_id": "saned_law",
+      "corpus_stem": "saned-law",
+      "summary_file": "sources/saned-law.md",
+      "title_ar": "نظام التأمين ضد التعطل عن العمل (ساند)",
+      "title_en": "Saudi Unemployment Insurance Law (SANED)",
+      "decree": "م/18 بتاريخ 1435/03/12هـ وتعديلاته",
+      "publisher": "هيئة الخبراء بمجلس الوزراء",
+      "jurisdiction": "SA",
+      "authority_type": "saudi_law",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "portal_only",
+      "change_detection_profile": "boe_law_details",
+      "law_status": "in_force",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "boe",
+          "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/c331efa7-58ec-48c9-b70e-a9a700f2ba82/1"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "moj",
+            "url": "https://laws.moj.gov.sa/ar"
+          }
+        ]
+      },
+      "skill_links": [
+        "labor-law-analysis",
+        "compliance-check",
+        "statement-of-claim"
+      ]
     }
   ],
   "skill_gaps": [
-    {
-      "gap_id": "labor-exec-regulations",
-      "title_ar": "اللائحة التنفيذية لنظام العمل وملحقاتها",
-      "skills": [
-        "labor-law-analysis",
-        "compliance-check",
-        "statement-of-claim"
-      ],
-      "wave": "G3",
-      "status": "pending_ingest",
-      "note": "تفاصيل نهاية الخدمة والتوطين والضوابط التنفيذية غير مغطاة بنص حرفي بعد."
-    },
-    {
-      "gap_id": "gosi-law",
-      "title_ar": "نظام التأمينات الاجتماعية ولائحته",
-      "skills": [
-        "labor-law-analysis",
-        "compliance-check",
-        "statement-of-claim"
-      ],
-      "wave": "G4",
-      "status": "pending_ingest",
-      "note": "الأجر الخاضع للاشتراك وإصابات العمل غير مغطاة بنص حرفي بعد."
-    },
     {
       "gap_id": "vat-law",
       "title_ar": "نظام ضريبة القيمة المضافة ولائحته التنفيذية",

@@ -264,7 +264,7 @@ def test_real_registry_offline_run_reports_five_flags_without_actionable():
     repo = Path(__file__).parent.parent
     registry = rw.load_registry(repo / "evals" / "source-registry.json")
     results = rw.run_checks(registry, {"entries": {}}, offline=True)
-    assert len(results) == 27
+    assert len(results) == 33
     s = rw.summarize(results)
     assert s["actionable"] == []
     assert len(s["flagged"]) == 5
@@ -293,11 +293,17 @@ VERIFIED_BOE_REFERENCES = {
     "pleadings_law": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/f0eaae46-9f84-40ee-815e-a9a700f268b3/1",
     "judicial_costs_law": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/3e368087-7b31-46e7-8005-ada100b8f703/1",
     "judicial_costs_exec_reg": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/d7e8efd3-4021-4413-8255-ae7c00f190de/1",
+    "labor_inspection_reg": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/c0469b2e-535b-43ca-a5a8-a9a700f2c095/1",
+    "gosi_law": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/eaee8a20-3a54-4aaf-b0d9-b1ad00998962/1",
+    "gosi_law_1421": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/8ff3cd90-e466-4bf9-a071-a9a700f2a70d/1",
+    "saned_law": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/c331efa7-58ec-48c9-b70e-a9a700f2ba82/1",
 }
 
 VERIFIED_GAZETTE_URLS = {
     "whistleblower_law": "https://uqn.gov.sa/details?p=24614",
     "pdpl_exec_regs": "https://uqn.gov.sa/details?p=23595",
+    "gosi_law": "https://www.uqn.gov.sa/details?p=25239",
+    "gosi_exec_reg": "https://www.uqn.gov.sa/details?p=25240",
 }
 
 # #14 coverage model: BOE LawDetails pages are geo-blocked from GitHub runners
@@ -313,6 +319,7 @@ HONEST_PORTAL_PRIMARIES = {
     "bankruptcy_law", "e_commerce_law", "competition_law",
     "commercial_agency_law", "ip_copyright_law", "legal_profession_law",
     "enforcement_law", "pleadings_law",
+    "labor_inspection_reg", "gosi_law_1421", "saned_law",
 }
 
 # Rulebooks tracked on a documents index rather than one named document.

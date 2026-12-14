@@ -32,6 +32,15 @@ and provides a deterministic corpus snapshot diff engine:
         declares `has_article_css_markers=False` and
         `can_detect_article_cancellation=False` (must cross-check BOE or
         subsequent UQN decrees).
+  - `hrsd_pdf_regulation` (hrsd.gov.sa):
+      * Law-level: official ministerial decision page link rotation
+        (`/sites/default/files/YYYY-MM/...pdf`), HTTP `ETag`/`Last-Modified`/
+        `Content-Length`, PDF `source_sha256`, and ministerial replacement
+        decree metadata (e.g. Decision 115921 replacing Decision 70273).
+      * Article-level: consolidated replacement PDF where canceled articles
+        carry explicit `(ملغاة)` / `ملغاة` body text (e.g. Arts 36 & 37 in
+        Labor Exec Regs 1446H), added articles use `مكرر` numbering, and
+        substantive changes across editions are caught by `diff_corpora()`.
   - `watch_http_metadata` (evals/source-registry.json):
       * HTTP headers (`ETag`/`Last-Modified`/`Content-Length`/`final_url`) and
         retired-URL detection only — never proves or disproves an article edit.
@@ -140,6 +149,35 @@ DETECTION_PROFILES: dict[str, dict] = {
             "BOE-style changed-article/canceled-article markers on historical "
             "pages; later amendments/cancellations require BOE cross-check or "
             "subsequent RSS decree ingestion."
+        ),
+    },
+    "hrsd_pdf_regulation": {
+        "source": "hrsd",
+        "law_level_signals": [
+            "hrsd_decision_page_pdf_url_rotation",
+            "http_etag_last_modified_content_length",
+            "pdf_source_sha256",
+            "ministerial_replacement_decision",
+        ],
+        "article_level_signals": [
+            "inline_canceled_marker",
+            "mukarrar_article_numbering",
+            "normalized_text_diff",
+        ],
+        "has_law_status_header": False,
+        "has_article_css_markers": False,
+        "has_amendment_popups": False,
+        "has_structured_json_status": False,
+        "amended_text_is_consolidated": True,
+        "can_detect_article_cancellation": True,
+        "can_detect_article_amendment": True,
+        "can_detect_law_cancellation": False,
+        "notes": (
+            "HRSD publishes consolidated ministerial implementing-regulation "
+            "PDFs (e.g. Decision 115921/1446H replacing 70273/1440H). Canceled "
+            "articles are explicitly marked (ملغاة) inside the PDF body (Arts "
+            "36-37), added articles carry مكرر numbering, and edition-to-edition "
+            "edits are detected via PDF URL/ETag/source_sha256 + diff_corpora()."
         ),
     },
     "watch_http_metadata": {

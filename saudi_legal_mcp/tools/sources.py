@@ -88,9 +88,14 @@ VALID_REGULATIONS: set[str] = {
     "enforcement-law",           # ← Wave G1 (BOE m/237 1447H)
     "evidence-law",
     "fifa-rstp",
+    "gosi-exec-reg",             # ← Wave G4 (UQN Decision 230/Taminat 1445H)
+    "gosi-law",                  # ← Wave G4 (BOE m/273 1445H — new entrants)
+    "gosi-law-1421",             # ← Wave G4 (BOE m/33 1421H — existing contributors)
     "intellectual-property-law", # ← previously unregistered (file existed)
     "judicial-costs-exec-reg",   # ← Litigation Wave (BOE Cabinet Dec 519 1443H)
     "judicial-costs-law",        # ← Litigation Wave (BOE m/16 1443H)
+    "labor-exec-reg",            # ← Wave G3 (HRSD Decision 115921 1446H / 2025 PDF)
+    "labor-inspection-reg",      # ← Wave G3 (BOE Cabinet Dec 264 1428H)
     "labor-law",
     "legal-profession-law",
     "open-data-judicial-sources",
@@ -99,6 +104,7 @@ VALID_REGULATIONS: set[str] = {
     "pleadings-law",             # ← Wave G2 (BOE m/1 1435H)
     "real-estate-arbitration-reac",
     "regulation-index",
+    "saned-law",                 # ← Wave G4 (BOE m/18 1435H — SANED)
     "saudi-laws",
     "sports-law-saff",
     "whistleblower-protection",

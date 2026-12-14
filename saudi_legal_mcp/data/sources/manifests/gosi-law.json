@@ -1,0 +1,14 @@
+{
+  "id": "gosi-law",
+  "path": "sources/gosi-law.md",
+  "sha256": "5e0497a7d4c87b94ee04604209b70c8bc5872ff29ad28ba879b3f2573948adf1",
+  "generated_at": "2026-12-13T19:27:32.053987+00:00",
+  "metadata_status": "needs_review",
+  "verification_status": "unverified",
+  "verified_by": null,
+  "verified_at": null,
+  "verification_scope": [],
+  "review_due_at": null,
+  "review_notes": null,
+  "approval_commit": null
+}

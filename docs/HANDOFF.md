@@ -1,8 +1,8 @@
 # وثيقة تسليم المشروع (Session Handoff)
 
 **التاريخ:** 2026-12-13  
-**المستودع:** `saudi-legal-ai-openclaw-main` (الفرع `main`، مبني فوق `0e101dc` / v0.5.1)  
-**الحالة:** جميع البوابات خضراء بالكامل (`verify_release.py` exit 0، **272 اختبارًا ناجحًا**، **75 سؤال تقييم** بدقة استشهاد `0.9760` واستدعاء `0.9157`، زمن استرجاع `P95 = 11.38–11.41ms < 50ms`، ومراجعة مستقلة `VERDICT: PASS`).
+**المستودع:** `saudi-legal-ai-openclaw-main` (الفرع `main`، مبني فوق `9dcff98`)  
+**الحالة:** جميع البوابات خضراء بالكامل (`verify_release.py` exit 0، **284 اختبارًا ناجحًا**، **82 سؤال تقييم** بدقة استشهاد `0.9780` واستدعاء `0.9168`، زمن استرجاع `P95 = 11.54–17.68ms < 50ms`، ومراجعة مدقق مستقل `VERDICT: PASS`).
 
 ---
 
@@ -14,14 +14,21 @@
 | **Wave S1 + FTS5/BM25 + عقد بدون متصفح** | سحب متون `evidence-law` (129 مادة)، `bankruptcy-law` (231 مادة)، `whistleblower-protection` (37 مادة)؛ بناء محرك البحث المحلي بلا تبعيات [fts.py](../saudi_legal_mcp/tools/fts.py) (خفض زمن P95 من ~25.6ms إلى ~11.4ms)؛ إضافة عقد `agent_retrieval_mode` (يعمل ذاتيًا دون متصفح ويزود الوكيل ذي المتصفح بروابط التحقق الرسمية)؛ توجيه صريح للمواد الملغاة والمعدّلة قبل البحث. |
 | **Wave G1/G2 + كشف التغييرات** | سحب `enforcement-law` (نظام التنفيذ الجديد `م/237` لعام 1447هـ، 65 مادة، يحل محل `م/53` لعام 1433هـ) و`pleadings-law` (نظام المرافعات الشرعية `م/1` لعام 1435هـ، 242 مادة بعزل 58 مادة بوسم `canceled-article` + 17 مادة ملغاة عبر `.popup-list`)؛ بناء [change_detection.py](../saudi_legal_mcp/tools/change_detection.py)؛ استبدال تعبير الأعداد الترتيبية بخوارزمية أطول بادئة رقمية صالحة (`>= 200` وصيغ العطف ومنع التباس `م/53`)؛ إصلاح قراءة تواريخ `Y/M/D` في [build_amendments.py](../scripts/build_amendments.py) وتصحيح 18 عملية لمرسوم `م/44` في `labor-law.json`. |
 | **حزمة اللوائح التنفيذية العدلية + التكاليف القضائية + مهارة `S-003`** | بناء محلل بوابة وزارة العدل `parse_moj()` وملف القدرات `moj_gateway_json`؛ سحب 5 صكوك جديدة (+1,014 مادة): `commercial-courts-exec-reg` (281)، `pleadings-exec-reg` (639 بعزل 63 مادة ملغاة وفق `article_key`)، `enforcement-exec-reg` 1448هـ (54)، `judicial-costs-law` (23)، `judicial-costs-exec-reg` (17)؛ دعم الترقيم المركّب (`1/163`, `5/17`) في البحث الصريح والمرحلة C؛ بناء مهارة صحيفة الدعوى القضائية [statement-of-claim.md](../saudi_legal_mcp/data/skills/statement-of-claim.md) بالمكونات الخمسة المعتمدة ومسار [examples/statement-of-claim/README.md](../saudi_legal_mcp/data/examples/statement-of-claim/README.md) وترقية `legal-drafting` و`commercial-dispute` و`arbitration`. |
+| **موجة العمل والتأمينات (`G3` / `G4`) + `hrsd_pdf_regulation` + `مكرر`** | بناء محلل PDF للوائح وزارة الموارد البشرية `parse_hrsd_pdf()` (مع قص تذييل الصفحة على مستوى الكتل وتصحيح الأقواس المعكوسة تلقائيًا بـ 0 أخطاء اتزان) وترقية `parse_uqn()` و`parse_boe()` لترقيم `مكرر` والترقيم الرقمي؛ سحب 6 صكوك جديدة (+339 مادة): `labor-exec-reg` (45 مادة منها 3 ملغاة `2, 36, 37` و5 `مكرر`)، `labor-inspection-reg` (24)، `gosi-law` الجديد 1445هـ (63)، `gosi-exec-reg` من أم القرى (107)، `gosi-law-1421` الساري بالتوازي للقائمين قبل `2024-07-03` (71 منها 7 معدّلة و`58 مكرر`)، `saned-law` (29 منها 3 معدّلة)؛ إضافة ملف القدرات الخامس `hrsd_pdf_regulation`؛ دعم توجيه `مكرر` الصريح والموضوعي في `corpus.py` و`reasoning.py` مع منع ابتلاع السنوات (`1446`)؛ إغلاق فجوتي `labor-exec-regulations` (G3) و`gosi-law` (G4) في `catalog.json` وترقية `labor-law-analysis` و`compliance-check` و`statement-of-claim`. |
 
 ---
 
-## 2. جرد المتون الحرفية الحالية (18 ملفًا / 17 مصدرًا تشغيلًا / 3,224 مادة رسمية)
+## 2. جرد المتون الحرفية الحالية (24 ملفًا / 23 مصدرًا تشغيلًا / 3,563 مادة رسمية)
 
 | المصدر التشغيلي (`source_id`) | ملف المتن | المصدر | عدد المواد | الحالات / ملاحظات السلامة |
 |---|---|---|---:|---|
 | `labor-law` | `labor-law.json` | BOE | 245 | 139 نافذة، 6 مضافة، 100 معدّلة (`base_not_operative`؛ منها 10 ملغاة عبر `.popup-list` ومضبوطة تواريخ `م/44`) |
+| `labor-exec-reg` | `labor-exec-reg.json` | HRSD PDF | 45 | 37 أصلية نافذة، 5 مضافة `مكرر` (`4 مكرر`, `15 مكرر`, `16 مكرر 1`, `16 مكرر 2`, `22 مكرر`)، **3 ملغاة** (`2`, `36`, `37` معزولة) — قرار `115921` بتاريخ `1446/08/19هـ` (نسخة أبريل 2025) |
+| `labor-inspection-reg` | `labor-inspection-reg.json` | BOE | 24 | 24 نافذة (قرار مجلس الوزراء `264` لعام 1428هـ) |
+| `gosi-law` | `gosi-law.json` | BOE (+UQN `25239`) | 63 | 63 نافذة (`م/273` لعام 1445هـ — للمشتركين الجدد من `2024-07-03`) |
+| `gosi-exec-reg` | `gosi-exec-reg.json` | UQN (`25240`) | 107 | 107 نافذة (قرار `230/تأمينات` لعام 1445هـ) |
+| `gosi-law-1421` | `gosi-law-1421.json` | BOE | 71 | 62 نافذة، 2 مضافة (`58`، `58 مكرر`)، 7 معدّلة `base_not_operative` (منها `م38`) — يظل ساريًا للقائمين قبل `2024-07-03` |
+| `saned-law` | `saned-law.json` | BOE | 29 | 26 نافذة، 3 معدّلة `base_not_operative` (`1`, `7`, `25`) — `م/18` لعام 1435هـ |
 | `civil-transactions-law` | `civil-transactions-law.json` | UQN | 721 | 721 نافذة |
 | `pdpl` | `pdpl.json` + `pdpl-exec-regulations.json` | BOE + UQN | 43 + 38 | `pdpl/art-32` ملغاة عبر `.popup-list` مع إظهار التنبيه عند الاستعلام مع `pdpl-exec-regulations/art-32` |
 | `commercial-courts` | `commercial-courts.json` | BOE | 94 | 91 نافذة، 1 معدّلة (`م16`)، 2 ملغاة (`م38، م39` معزولة) |
@@ -39,13 +46,13 @@
 | `judicial-costs-law` | `judicial-costs-law.json` | BOE | 23 | 23 نافذة (`م/16` 1443هـ) |
 | `judicial-costs-exec-reg` | `judicial-costs-exec-reg.json` | BOE | 17 | 17 نافذة (`قرار مجلس الوزراء 519` 1443هـ) |
 
-- **السجل الموحّد (`catalog.json`):** 30 مدخلًا (18 صكًا سعوديًا حرفيًا، 4 صكوك بملخص فقط، فجوتان موثقتان `commercial-agency-law` و`e-transactions-law`، قاعدتان رياضيتان `fifa-rstp` و`sports-law-saff`، و4 مراجع/فهارس).
-- **الـ Manifests:** 27 ملفًا (`20 field_tested`، و`7 unverified` للمصادر السبع الجديدة دون ترقية صامتة، و`0 verified` لحين مراجعة محامٍ مرخّص).
-- **المهارات (`VALID_DOMAINS`):** 10 مهارات (تضم الجديدة `statement-of-claim` / `S-003`).
+- **السجل الموحّد (`catalog.json`):** 36 مدخلًا (24 صكًا سعوديًا حرفيًا، 4 صكوك بملخص فقط، فجوتان موثقتان `commercial-agency-law` و`e-transactions-law`، قاعدتان رياضيتان `fifa-rstp` و`sports-law-saff`، و4 مراجع/فهارس؛ والفجوات المتبقية للمهارات = 8 بعد إغلاق G3 وG4).
+- **الـ Manifests:** 33 ملفًا (`20 field_tested`، و`13 unverified` للمصادر الجديدة دون ترقية صامتة، و`0 verified` لحين مراجعة محامٍ مرخّص).
+- **المهارات (`VALID_DOMAINS`):** 10 مهارات (تضم `statement-of-claim` v1.1.0 و`labor-law-analysis` v1.2 و`compliance-check` v1.2).
 
 ---
 
-## 3. مصفوفة اكتشاف التغييرات والتعديل والإلغاء (4 مصادر مختلفة)
+## 3. مصفوفة اكتشاف التغييرات والتعديل والإلغاء (5 مصادر مختلفة)
 
 المعرّفة في [saudi_legal_mcp/tools/change_detection.py](../saudi_legal_mcp/tools/change_detection.py):
 
@@ -54,6 +61,7 @@
 | `boe_law_details` | `laws.boe.gov.sa` | `.system_info` (`الحالة`: ساري/ملغي، `أدوات إصدار النظام` مع Viewer) + نص الإحلال الختامي | 3 قنوات إلغاء: (1) `canceled-article`، (2) إلغاء كامل في `.popup-list` عبر `is_repealed_by_latest_amendment`، (3) نص إلغاء مضمّن؛ + `changed-article` + `amendment_history_sha256` | الصندوق يُبقي النص الأساسي القديم ← يُوسم `base_not_operative` ولا يُقتبس كنافذ |
 | `moj_gateway_json` | `laws-gateway.moj.gov.sa` | `statuteVersionId` + `legalStatueName`/`legalStatus` + `changeDecree` + `statuteFlowHistoryDataList` | `isCancelled` + `legalStatusName` (`اصلية`/`معدلة`/`مضافة`/`ملغاة`) + `isChangePublished` + `decree`/`decreeDate` + `moj-<id>` (`article_key`) | عند `isChangePublished=True` تنشر وزارة العدل النص الموحّد النافذ مباشرة؛ وعند `False` يُغلق كـ `base_not_operative` |
 | `uqn_gazette_html` | `uqn.gov.sa` | مراقب RSS `/rssFeed/21` (`highest_seen_id` + تنبيه فجوة >50) + تاريخ النشر ونصوص الإحلال والنفاذ | نص النشر الأولي وفرق النص المطبّع فقط (`can_detect_article_cancellation=False`) | يتطلب مطابقة لاحقة مع BOE أو المراسيم اللاحقة |
+| `hrsd_pdf_regulation` | `hrsd.gov.sa` (PDF موحّد) | تدوير رابط ملف PDF على صفحة القرار الوزاري + `ETag`/`Last-Modified`/`source_sha256` + قرار الإحلال الوزاري | وسم الإلغاء الصريح `(ملغاة)` في متن المادة + ترقيم المواد المضافة `مكرر` + فرق النص المطبّع عبر `diff_corpora` | تنشر الوزارة نسخة PDF موحّدة نافذة مع الإبقاء على المواد الملغاة بوسم `(ملغاة)` لعزلها محليًا |
 | `watch_http_metadata` | `evals/source-registry.json` | ترويسات HTTP (`ETag`/`Last-Modified`/`Content-Length`) وكشف الروابط المتوقفة | لا يوجد (`can_detect_article_amendment=False`) | إنذار مبدئي فقط |
 
 ---
@@ -76,25 +84,23 @@
 
 ## 5. المسارات المقترحة للجلسة القادمة (حسب الأولوية)
 
-1. **إغلاق فجوة العمل والتأمينات (`G3` / `G4`) — أعلى أثر على المسار العمالي في `S-003`:**
-   - سحب **اللائحة التنفيذية لنظام العمل** و**نظام التأمينات الاجتماعية ولائحته** (تحقق من المصدر الرسمي الساري في BOE/UQN/HRSD/GOSI، ثم تسجيل ملف قدرات الكشف المناسب إن كان مصدرًا جديدًا).
-   - ترقية `labor-law-analysis.md` وإزالة `labor-exec-regulations` و`gosi-law` من `known_gaps` في `catalog.json` و`statement-of-claim.md`.
-2. **موجة العقار (`G6` — جاهزة بـ GUIDs متحققة في BOE):**
+1. **إكمال المكون 5 لمهارة `S-003` (عند استلام النماذج غدًا من صاحب المشروع):**
+   - إضافة 5–8 صحائف دعوى حقيقية مجهّلة البيانات في `saudi_legal_mcp/data/examples/statement-of-claim/` وفق الضوابط الموثقة في [README.md](../saudi_legal_mcp/data/examples/statement-of-claim/README.md).
+2. **موجة العقار (`G6` — جاهزة بـ GUIDs متحققة في BOE وMOJ):**
    - `نظام التسجيل العيني للعقار (م/91)` (`c9756bfb-ff81-4226-a820-ae8200dc074c`) ولائحته في MOJ (`BYdqpHdqmwrPxK4Ztzcuyw`).
    - `نظام ملكية الوحدات العقارية وفرزها وإدارتها (م/85)` (`d19fbfe8-6517-4e8b-b06a-b09000cefe1b`) ولائحته في MOJ (`WI7DvWXdAUlTbxUcmor2cQ`).
    - `نظام الوساطة العقارية (م/130)` (`f1bfd1f1-0c50-468e-b9a5-aeee008e493a`).
    - ثم ترقية مهارة `real-estate-contracts.md`.
-3. **إكمال المكون 5 لمهارة `S-003` (عند توفر النماذج من صاحب المشروع):**
-   - إضافة 5–8 صحائف دعوى حقيقية مجهّلة البيانات في `saudi_legal_mcp/data/examples/statement-of-claim/` وفق الضوابط الموثقة في [README.md](../saudi_legal_mcp/data/examples/statement-of-claim/README.md).
+3. **موجة الضريبة والامتثال (`G5`):**
+   - سحب نظام ضريبة القيمة المضافة ولائحته التنفيذية لإغلاق فجوة `vat-law` المتبقية في `compliance-check.md`.
 4. **تفكيك الملكية الفكرية (`W-S2`) + سحب نظام التصاميم (`4002502`):**
-   - معالجة ملف `saudi_legal_mcp/data/skills/intellectual-property-law.md` (ملاحظة قائمة قبل هذه الجلسة: تنقصه ترويسة `# ` H1 في `validate_before_register` — يُنصح بإصلاحه عند تفكيكه إلى الصكوك الخمسة وفق `D-019`/`D-032`).
-5. **موجة الضريبة والامتثال (`G5`):** نظام ضريبة القيمة المضافة ولائحته + ترقية `compliance-check.md`.
-6. **دفع الفرع أو إصدار نسخة جديدة:** التعديلات محفوظة محليًا في commits منظمة ولم يُنفَّذ `git push`؛ وعند الجاهزية لإصدار `v0.6.0` يُشغَّل `python scripts/generate_release_evidence.py`.
+   - معالجة ملف `saudi_legal_mcp/data/skills/intellectual-property-law.md` (تنقصه ترويسة `# ` H1 في `validate_before_register` — يُنصح بإصلاحه عند تفكيكه إلى الصكوك الخمسة وفق `D-019`/`D-032`).
+5. **تنظيم commit لموجة `G3/G4` أو إصدار `v0.6.0`:** التعديلات الحالية جاهزة للمراجعة والـ commit عند طلب صاحب المشروع؛ وعند الجاهزية لإصدار `v0.6.0` يُشغَّل `python scripts/generate_release_evidence.py`.
 
 ---
 
 ## 6. ملاحظات وملفات خارجة عن نطاق الـ Commits (تُركت كما هي)
 
-- `evals/metrics/results/baseline_v04_7_fullcover.json`: فارق CRLF/LF موجود مسبقًا قبل الجلسة (لم يُعدَّل محتواه).
+- `evals/metrics/results/baseline_v04_7_fullcover.json`: فارق مسبق في الطابع الزمني/أزمنة الاستجابة (`run_at`/`response_time_ms` مع تطابق النتائج `0.9723`/`0.9028`) موجود قبل الجلسة وتُرك دون تعديل.
 - `docs/الرد على master-plan.md`: ملف المراجعة الأولي غير متتبع، تُرك دون تعديل.
 - `.mimosa/` و`.tmp.driveupload/`: مجلدات محلية خارج المشروع.

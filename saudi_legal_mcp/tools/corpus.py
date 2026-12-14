@@ -67,11 +67,17 @@ CORPUS_FILES: dict[str, tuple[str, ...]] = {
     "pleadings-exec-reg": ("pleadings-exec-reg",),
     "judicial-costs-law": ("judicial-costs-law",),
     "judicial-costs-exec-reg": ("judicial-costs-exec-reg",),
+    "labor-exec-reg": ("labor-exec-reg",),
+    "labor-inspection-reg": ("labor-inspection-reg",),
+    "gosi-law": ("gosi-law",),
+    "gosi-exec-reg": ("gosi-exec-reg",),
+    "gosi-law-1421": ("gosi-law-1421",),
+    "saned-law": ("saned-law",),
 }
 
 _EXPLICIT_ART_NUM_RE = re.compile(
     r"(?:^|(?<=[\s(«\"وبفك]))(?:"
-    r"(?:المادة|للمادة|مادة)\s*(?:رقم\s*)?\(?\s*([0-9٠-٩]{1,4}(?:\s*/\s*[0-9٠-٩]{1,4})?)\s*\)?"
+    r"(?:المادة|للمادة|مادة)\s*(?:رقم\s*)?\(?\s*([0-9٠-٩]{1,4}(?:\s*/\s*[0-9٠-٩]{1,4})?(?:\s+مكرر(?:\s*\(?\s*[0-9٠-٩]{1,2}(?![0-9٠-٩])\s*\)?)?)?)\s*\)?"
     r"|(?:اللائحة|لائحة|الفقرة|فقرة)\s*(?:رقم\s*)?\(?\s*([0-9٠-٩]{1,4}\s*/\s*[0-9٠-٩]{1,4})\s*\)?"
     r")"
 )
@@ -81,11 +87,21 @@ _EXPLICIT_ART_PREFIX_RE = re.compile(
 _CLAUSE_STOP_RE = re.compile(r"[،.,؛؟!\n]")
 
 
+def _normalize_article_id_token(raw_val: str) -> str:
+    """Canonicalize Arabic-Indic digits, slash spacing, and مكرر suffixes:
+    e.g. '١٦ مكرر (١)' -> '16 مكرر 1', '٥ / ١٧' -> '5/17'."""
+    val = raw_val.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789"))
+    val = re.sub(r"\s*/\s*", "/", val)
+    val = re.sub(r"مكرر\s*\(\s*(\d+)\s*\)", r"مكرر \1", val)
+    return re.sub(r"\s+", " ", val).strip()
+
+
 def _explicit_article_numbers(query: str) -> set[str]:
     """Extract article numbers explicitly named by the user in a query.
 
     Supports numeric references (`المادة 35`, `للمادة 212`, `المادة رقم ١٠١`),
     compound implementing-regulation references (`المادة 1/163`, `الفقرة ٥/١٧`),
+    `مكرر` references (`المادة 22 مكرر`, `المادة 16 مكرر 1`),
     and Arabic ordinal word forms of arbitrary magnitude (`المادة الأولى`,
     `المادة الحادية عشرة`, `المادة الثانية عشرة بعد المائتين`, `المادة الأولى
     بعد الثلاثمائة`), using longest-valid-prefix matching against the closed
@@ -97,11 +113,7 @@ def _explicit_article_numbers(query: str) -> set[str]:
     found: set[str] = set()
     for match in _EXPLICIT_ART_NUM_RE.finditer(text):
         raw_val = match.group(1) or match.group(2) or ""
-        val = re.sub(
-            r"\s*/\s*",
-            "/",
-            raw_val.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")),
-        )
+        val = _normalize_article_id_token(raw_val)
         if val:
             found.add(val)
 
@@ -198,11 +210,7 @@ def get_article(source_id: str, article_number: str | int) -> Optional[dict]:
     renumbered.  Records carry `status`/`duplicate`; the last in-force record
     wins.  The earlier one remains available in the corpus file.
     """
-    wanted = re.sub(
-        r"\s*/\s*",
-        "/",
-        str(article_number).strip().translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")),
-    )
+    wanted = _normalize_article_id_token(str(article_number))
     found: Optional[dict] = None
     for article in iter_articles(source_id):
         if _article_number(article) != wanted:
