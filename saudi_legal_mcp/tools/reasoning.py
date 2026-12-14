@@ -528,7 +528,14 @@ def search_legal_provision(
         # instead of filling the answer with weak operative excerpts.
         # No consolidation happens here (that is Phase B); nothing is
         # presented under a "النص النافذ" headline.
-        stale = stale_matches(query, source_id, limit=2)
+        # When the caller explicitly named ONLY verified operative article(s)
+        # (and zero stale articles), unrelated stale rows whose history text
+        # shares generic law-title tokens must not hijack the operative quote.
+        stale = (
+            []
+            if (explicit_operative and not explicit_stale)
+            else stale_matches(query, source_id, limit=2)
+        )
         if stale:
             stale_best = max(a.get("relevance_score", 0) for a in stale)
             operative_best = 0

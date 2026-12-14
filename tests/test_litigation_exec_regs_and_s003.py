@@ -459,6 +459,7 @@ def test_s003_statement_of_claim_skill_contract_and_verified_citations():
     assert not ({"labor-exec-regulations", "gosi-law"} & gaps)
     assert not (verbatim & gaps)
 
-    # Catalog entry for commercial-agency-law stays a documented gap (no false coverage).
+    # Final Gaps Wave closed commercial-agency-law into official_verbatim_local.
     agency = get_catalog_entry("commercial-agency-law")
-    assert agency is not None and agency["known_gap"] is True
+    assert agency is not None and agency["known_gap"] is False
+    assert agency["content_status"] == "official_verbatim_local"

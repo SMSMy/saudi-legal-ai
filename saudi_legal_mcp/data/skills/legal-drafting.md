@@ -366,8 +366,9 @@ What automated drafting cannot guarantee:
 | نظام التكاليف القضائية ولائحته التنفيذية | م/16 (1443هـ) + قرار 519 | تقدير التكاليف وجزاء عدم التحرير وإعفاء العمال | `sources/judicial-costs-law.md` + `sources/judicial-costs-exec-reg.md` |
 | نظام التحكيم | م/34 لعام 1433هـ | بنود التحكيم | `sources/arbitration-law.md` |
 | نظام حماية البيانات الشخصية | م/19 لعام 1443هـ | بنود السرية ومعالجة البيانات | `sources/pdpl.md` |
-| نظام حماية الملكية الفكرية | م/41 لعام 1424هـ | بنود الملكية الفكرية | `sources/intellectual-property-law.md` |
-| نظام الوكالة التجارية | م/11 لعام 1382هـ | عقود الوكالة — **فجوة موثقة (`known_gap`) في السجل** | — |
+| نظام المحاماة ولائحته التنفيذية ١٤٤٦هـ | م/38 (1422هـ، حتى م/21 1447هـ) + قرار 676 (1446هـ) | حصرية الترافع (`legal-profession-law/art-18`)، عضوية SBA (`legal-profession-law/art-21 مكرر`)، تقدير الأتعاب (`legal-profession-law/art-26`)، المقر والتدريب (`legal-profession-exec-reg/art-13`, `legal-profession-exec-reg/art-30`) | `sources/legal-profession-law.md` + `sources/legal-profession-exec-reg.md` |
+| عنقود أنظمة الملكية الفكرية (6 صكوك حرفية) | حقوق المؤلف 1447هـ (`p=28845`)، العلامات الخليجي م/51، البراءات م/27، حزمة 1448هـ (`4002498`, `4002502`, `4002500`) | بنود نقل الملكية والترخيص ومصنفات العاملين | `sources/intellectual-property-law.md` (دليل تنقل للصكوك الستة) |
+| نظام الوكالات التجارية | مرسوم ملكي رقم 11 لعام 1382هـ وتعديلاته | عقود الوكالة التجارية (`commercial-agency-law/art-1`, `commercial-agency-law/art-3`) | `sources/commercial-agency-law.md` (`corpus`) |
 
 **صيغ الاستشهاد:** راجع `sources/regulation-index.md` للصيغ الرسمية المعتمدة.
 

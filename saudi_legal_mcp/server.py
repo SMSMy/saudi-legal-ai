@@ -150,16 +150,17 @@ def get_regulation_source(
     own knowledge.
 
     Args:
-        regulation:      One of: arbitration-law, bankruptcy-law,
-                         civil-transactions-law, commercial-courts,
-                         commercial-courts-exec-reg, companies-law,
-                         competition-law, copyright-law, designs-law,
-                         e-commerce-law, enforcement-exec-reg,
-                         enforcement-law, evidence-law, fifa-rstp,
-                         gosi-exec-reg, gosi-law, gosi-law-1421,
+        regulation:      One of: aml-law, arbitration-law, bankruptcy-law,
+                         civil-transactions-law, commercial-agency-law,
+                         commercial-courts, commercial-courts-exec-reg,
+                         companies-law, competition-law, copyright-law,
+                         designs-law, e-commerce-law, e-transactions-law,
+                         enforcement-exec-reg, enforcement-law, evidence-law,
+                         fifa-rstp, gosi-exec-reg, gosi-law, gosi-law-1421,
                          intellectual-property-law, judicial-costs-exec-reg,
                          judicial-costs-law, labor-exec-reg,
-                         labor-inspection-reg, labor-law, legal-profession-law,
+                         labor-inspection-reg, labor-law,
+                         legal-profession-exec-reg, legal-profession-law,
                          non-saudi-property-law, off-plan-sales-law,
                          open-data-judicial-sources, patents-law-1425,
                          patents-utility-models-law, pdpl,
@@ -168,9 +169,9 @@ def get_regulation_source(
                          real-estate-brokerage-law,
                          real-estate-registration-exec-reg,
                          real-estate-registration-law, regulation-index,
-                         rett-law, saned-law, saudi-laws, sports-law-saff,
-                         trademarks-law, unit-ownership-exec-reg,
-                         unit-ownership-law, vat-law,
+                         rett-law, saned-law, saudi-laws, sports-law,
+                         sports-law-saff, trademarks-law,
+                         unit-ownership-exec-reg, unit-ownership-law, vat-law,
                          whistleblower-protection, zatca-e-invoicing
         section:         Optional section heading to extract (e.g. "المادة 74").
         include_content: If True, returns full text (capped at 6000 chars).

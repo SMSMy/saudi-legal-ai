@@ -1,0 +1,14 @@
+{
+  "id": "aml-law",
+  "path": "sources/aml-law.md",
+  "sha256": "648e7069289abe3a05eb2fdc7409ad6a6598a29a48c005147bcd340eac4d2ca2",
+  "generated_at": "2026-12-14T04:44:50.736071+00:00",
+  "metadata_status": "needs_review",
+  "verification_status": "unverified",
+  "verified_by": null,
+  "verified_at": null,
+  "verification_scope": [],
+  "review_due_at": null,
+  "review_notes": null,
+  "approval_commit": null
+}

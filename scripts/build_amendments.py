@@ -46,6 +46,7 @@ STEMS = (
     "gosi-law-1421", "saned-law",
     "real-estate-registration-law",
     "vat-law", "trademarks-law", "patents-law-1425",
+    "commercial-agency-law", "e-transactions-law",
 )
 
 # Display-only typo corrections: (old, new).  Never touches text/sha256.

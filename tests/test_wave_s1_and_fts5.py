@@ -236,12 +236,15 @@ def test_browser_optional_guidance_for_verbatim_summary_stale_and_insufficient()
     assert any("laws.boe.gov.sa/BoeLaws/Laws/LawDetails/2716057c" in u["url"] for u in urls)
 
     # Summary-only hit: NOT self-contained offline, guides both offline & browser agents.
-    summ = search_legal_provision("التركز الاقتصادي والممارسات المخلة بالمنافسة", "competition-law")
+    summ = search_legal_provision(
+        "المرحلة الأولى الإصدار والحفظ الفوترة الإلكترونية الربط والتكامل",
+        "zatca-e-invoicing",
+    )
     smode = summ["agent_retrieval_mode"]
     assert smode["offline_self_contained"] is False
     assert smode["requires_browser"] is False
     assert "ملخص" in smode["if_no_browser"]
-    assert any("laws.boe.gov.sa" in u["url"] for u in smode["if_browser_available"]["verify_official_urls"])
+    assert any("zatca.gov.sa" in u["url"] for u in smode["if_browser_available"]["verify_official_urls"])
 
     # Stale fallback (labor Art. 53): NOT self-contained offline; warns offline agent not to quote old text.
     stale = search_legal_provision("ما الحد الأقصى لفترة التجربة في نظام العمل؟", "labor-law")

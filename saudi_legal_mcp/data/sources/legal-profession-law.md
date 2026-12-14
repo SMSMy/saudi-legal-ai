@@ -1,8 +1,11 @@
 # المصدر: نظام المحاماة والهيئة السعودية للمحامين
 # Source: Saudi Legal Profession Law and Saudi Bar Association (SBA)
 
-**المرجع الرسمي:** نظام المحاماة في المملكة العربية السعودية — الجهة التنظيمية: الهيئة السعودية للمحامين (SBA)
-**Official Reference:** Saudi Legal Profession Law — Regulatory Authority: Saudi Bar Association (SBA)
+**المرجع الرسمي:** نظام المحاماة الصادر بالمرسوم الملكي رقم (م/38) بتاريخ 28/07/1422هـ وتعديلاته (حتى المرسوم الملكي م/21 بتاريخ 26/01/1447هـ — 56 مادة في `corpus/legal-profession-law.json`: 55 نافذة ومادة واحدة ملغاة `25`) — وتقرأ معه اللائحة التنفيذية لعام 1446هـ (`legal-profession-exec-reg`)
+**Official Reference:** Saudi Legal Profession Law (Royal Decree No. M/38 dated 28/07/1422H, consolidated through M/21 dated 26/01/1447H) — Regulatory Authority: Ministry of Justice & Saudi Bar Association (SBA)
+
+**الرابط الرسمي (بوابة العدل الموحّدة):** https://laws.moj.gov.sa/legislation/PP5rr6HnHC8skiEH5baGkg
+**المرجع في هيئة الخبراء:** https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/f42655be-79b0-4fd4-bb90-a9a700f26a3e/1
 
 **الجهة المشرفة:** الهيئة السعودية للمحامين
 **Supervisory Authority:** Saudi Bar Association (SBA)
@@ -20,25 +23,24 @@
 
 ## تحذير / Warning
 
-> **رابط البوابة:** [بوابة الجهة](https://sba.gov.sa) — رابط عام، لا يفتح هذا القسم مباشرة.
+> **رابط الوثيقة:** [وثيقة النظام](https://laws.moj.gov.sa/legislation/PP5rr6HnHC8skiEH5baGkg) — يفتح الوثيقة كاملة، لا هذا القسم.
 
-> هذا ملخص مرجعي تعليمي لا يُعوِّض النص القانوني الرسمي الساري. اللوائح التنفيذية وقرارات الهيئة السعودية للمحامين تُضيف تفاصيل جوهرية لم يتناولها هذا الملف. يجب الرجوع الى محامٍ مرخص في المملكة العربية السعودية والى الموقع الرسمي للهيئة (sba.gov.sa) قبل اتخاذ أي قرار يتعلق بمزاولة المهنة أو التعاقد مع محامٍ أو التحقق من ترخيصه.
->
-> This is an educational reference summary and does not replace the current official legal text. SBA implementing regulations and decisions add material detail not covered here. Always consult a licensed Saudi attorney and the SBA official website (sba.gov.sa) before making any decision about legal practice, engaging an attorney, or verifying a lawyer's credentials.
+> هذا ملخص مرجعي مصاحب للنص الحرفي الموحّد المسحوب من البوابة القانونية لوزارة العدل في `corpus/legal-profession-law.json` (56 مادة: 55 نافذة تشمل `المادة 21 مكرر` وباب مكاتب المحاماة الأجنبية المواد 44–55، والمادة `25` ملغاة ومعزولة). تُقرأ أحكامه جنبًا إلى جنب مع اللائحة التنفيذية لنظام المحاماة لعام 1446هـ (`legal-profession-exec-reg`).
 
 ---
 
 ## 1. الديباجة والمرجع الرسمي / Preamble and Official Reference
 
-تُعدّ مهنة المحاماة في المملكة العربية السعودية مهنة حرة منظَّمة بموجب نظام خاص يُحدد شروط مزاولتها وواجبات المحامين وحقوقهم والعلاقة بينهم وبين موكليهم والجهات القضائية. الهيئة السعودية للمحامين (SBA) هي الجهة التنظيمية المعنية بتطبيق هذا النظام وإصدار تراخيص المزاولة وضبط السلوك المهني.
+> **رابط الوثيقة:** [وثيقة النظام](https://laws.moj.gov.sa/legislation/PP5rr6HnHC8skiEH5baGkg) — يفتح الوثيقة كاملة، لا هذا القسم.
 
-The legal profession in Saudi Arabia is a regulated liberal profession governed by a specific law that defines the conditions for practice, lawyers' duties and rights, and the relationship between lawyers, their clients, and judicial bodies. The Saudi Bar Association (SBA) is the regulatory authority responsible for implementing this law, issuing practice licenses, and regulating professional conduct.
+تُعدّ مهنة المحاماة في المملكة العربية السعودية مهنة حرة منظَّمة بموجب **نظام المحاماة الصادر بالمرسوم الملكي رقم (م/38) بتاريخ 28/07/1422هـ** وتعديلاته (بما فيها **م/21** بتاريخ 26/01/1447هـ)، والذي يُحدد شروط المزاولة (المادة 3) وحصرية الترافع للمحامين المقيدين في جدول الممارسين (المادة 18) وإلزامية العضوية الأساسية في **الهيئة السعودية للمحامين (SBA)** خلال 90 يومًا من الترخيص (المادة 21 مكرر) وتقدير الأتعاب (المادة 26) وعقوبة انتحال الصفة حتى سنة سجن أو غرامة لا تقل عن 30,000 ريال (المادة 37) وترخيص مكاتب المحاماة الأجنبية (المواد 44–55).
 
 **المصادر الرسمية:**
+- وثيقة النظام الموحّدة (وزارة العدل): [laws.moj.gov.sa/legislation/PP5rr6HnHC8skiEH5baGkg](https://laws.moj.gov.sa/legislation/PP5rr6HnHC8skiEH5baGkg)
+- مرجع هيئة الخبراء بمجلس الوزراء: [laws.boe.gov.sa](https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/f42655be-79b0-4fd4-bb90-a9a700f26a3e/1)
 - الهيئة السعودية للمحامين: [sba.gov.sa](https://sba.gov.sa)
 - دليل المحامين المرخصين: [eservice.sba.gov.sa/lawyers](https://eservice.sba.gov.sa/lawyers)
 - مركز التسوية والتحكيم: [adr.sba.gov.sa](https://adr.sba.gov.sa)
-- هيئة الخبراء بمجلس الوزراء: [boe.gov.sa](https://boe.gov.sa) [يحتاج تحقق من رقم المرسوم الرسمي لنظام المحاماة]
 
 ---
 
@@ -401,17 +403,9 @@ Appointing an associate legal consultant to represent a company before commercia
 
 ## يجب مراجعة قانونية بشرية / Human Legal Review Required
 
-> **رابط البوابة:** [بوابة الجهة](https://sba.gov.sa) — رابط عام، لا يفتح هذا القسم مباشرة.
+> **رابط الوثيقة:** [وثيقة النظام](https://laws.moj.gov.sa/legislation/PP5rr6HnHC8skiEH5baGkg) — يفتح الوثيقة كاملة، لا هذا القسم.
 
-| الموضوع | الإشكالية | اولوية المراجعة |
+| الموضوع | الإشكالية | أولوية المراجعة |
 |---------|-----------|----------------|
-| رقم مرسوم نظام المحاماة وتاريخه | لم يُثبَّت رقم المرسوم الرسمي في هذا الملف — يحتاج تحقق مباشر من boe.gov.sa | عالية |
-| تفاصيل شروط الترخيص ومراحل التدريب | الشروط التفصيلية الحالية قابلة للتغيير باللوائح الداخلية للهيئة | عالية |
-| أنواع العضوية وصلاحيات كل منها | الوصف الوارد هنا اجتهادي — يحتاج تحقق من النظام الداخلي لـ SBA | عالية |
-| الحقول الفعلية المعروضة في دليل المحامين | واجهة الدليل قابلة للتحديث من الهيئة | متوسطة |
-| البنود الإلزامية في عقد المحاماة بموجب النظام | المواد المحددة المُلزِمة بكل بند تحتاج تحقق من نص النظام | متوسطة |
-| إجراءات لجان الانضباط والطعن في قراراتها | تفاصيل مسار الشكوى ومدد التقادم تحتاج تحقق من اللوائح الداخلية | متوسطة |
-
-<!-- TODO: يحتاج تحقق — رقم مرسوم نظام المحاماة وتاريخه من boe.gov.sa -->
-<!-- TODO: يحتاج تحقق — شروط الترخيص المحدَّثة وأنواع العضوية من sba.gov.sa مباشرةً -->
-<!-- TODO: يحتاج تحقق — الحقول الفعلية في دليل المحامين على eservice.sba.gov.sa/lawyers -->
+| النصوص الحرفية للنظام واللائحة | متوفرة محليًا في `corpus/legal-profession-law.json` (56 مادة) و`corpus/legal-profession-exec-reg.json` (90 مادة)؛ يُرجع إليهما للاقتباس الرسمي | متوسطة |
+| قواعد السلوك المهني وحقول دليل المحامين | تُحدَّث دوريًا عبر وزارة العدل والهيئة السعودية للمحامين على `sba.gov.sa` | متوسطة |

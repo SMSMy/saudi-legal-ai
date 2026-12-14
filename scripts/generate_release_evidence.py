@@ -112,16 +112,17 @@ def _verify_placeholder_gate_fires() -> bool:
     means the gate demonstrably fired during generation, not that we
     assume the code exists.
 
-    Wave S1 note: bankruptcy-law now has a full 231-article official verbatim
-    corpus, so this behavioral check exercises legal-profession-law (still a
-    placeholder-containing summary-only source pending BOE verification).
+    Final Gaps Wave note: bankruptcy-law and legal-profession-law now have full
+    official verbatim corpora, so this behavioral check exercises
+    sports-law-saff (a summary-only private rulebook with real [يحتاج تحقق]
+    placeholder sections).
     """
     from saudi_legal_mcp.tools.reasoning import build_legal_brief
 
     result = build_legal_brief(
-        scenario="ما هي شروط الاعتماد المهني السعودي للقانونيين SASL؟",
-        domain="legal-drafting",
-        source_id="legal-profession-law",
+        scenario="التعويض المالي (Compensation)",
+        domain="sports-dispute",
+        source_id="sports-law-saff",
     )
     return result.get("insufficient_evidence") is True
 

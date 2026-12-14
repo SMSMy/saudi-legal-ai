@@ -81,15 +81,19 @@ def test_list_legal_domains_reports_provenance_distribution_not_verified_count()
     }
     assert sum(distribution.values()) == result["regulation_count"]
     assert result["corpus_sources"] == [
+        "aml-law",
         "arbitration-law",
         "bankruptcy-law",
         "civil-transactions-law",
+        "commercial-agency-law",
         "commercial-courts",
         "commercial-courts-exec-reg",
         "companies-law",
+        "competition-law",
         "copyright-law",
         "designs-law",
         "e-commerce-law",
+        "e-transactions-law",
         "enforcement-exec-reg",
         "enforcement-law",
         "evidence-law",
@@ -101,6 +105,8 @@ def test_list_legal_domains_reports_provenance_distribution_not_verified_count()
         "labor-exec-reg",
         "labor-inspection-reg",
         "labor-law",
+        "legal-profession-exec-reg",
+        "legal-profession-law",
         "non-saudi-property-law",
         "off-plan-sales-law",
         "patents-law-1425",
@@ -114,6 +120,7 @@ def test_list_legal_domains_reports_provenance_distribution_not_verified_count()
         "real-estate-registration-law",
         "rett-law",
         "saned-law",
+        "sports-law",
         "trademarks-law",
         "unit-ownership-exec-reg",
         "unit-ownership-law",
@@ -143,6 +150,13 @@ def test_list_legal_domains_reports_provenance_distribution_not_verified_count()
     assert coverage["patents-utility-models-law"]["article_count"] == 69
     assert coverage["designs-law"]["article_count"] == 48
     assert coverage["plant-varieties-law"]["article_count"] == 59
+    assert coverage["commercial-agency-law"]["article_count"] == 6
+    assert coverage["e-transactions-law"]["article_count"] == 31
+    assert coverage["competition-law"]["article_count"] == 28
+    assert coverage["legal-profession-law"]["article_count"] == 56
+    assert coverage["legal-profession-exec-reg"]["article_count"] == 90
+    assert coverage["sports-law"]["article_count"] == 97
+    assert coverage["aml-law"]["article_count"] == 52
     assert coverage["civil-transactions-law"]["article_count"] == 721
     assert coverage["pdpl"]["article_count"] == 43 + 38
     assert coverage["commercial-courts"]["article_count"] == 94
@@ -185,6 +199,13 @@ def test_list_legal_domains_reports_provenance_distribution_not_verified_count()
     assert files["patents-utility-models-law"]["article_count"] == 69
     assert files["designs-law"]["article_count"] == 48
     assert files["plant-varieties-law"]["article_count"] == 59
+    assert files["commercial-agency-law"]["article_count"] == 6
+    assert files["e-transactions-law"]["article_count"] == 31
+    assert files["competition-law"]["article_count"] == 28
+    assert files["legal-profession-law"]["article_count"] == 56
+    assert files["legal-profession-exec-reg"]["article_count"] == 90
+    assert files["sports-law"]["article_count"] == 97
+    assert files["aml-law"]["article_count"] == 52
     assert files["civil-transactions-law"]["article_count"] == 721
     assert files["commercial-courts"]["article_count"] == 94
     assert files["commercial-courts-exec-reg"]["article_count"] == 281

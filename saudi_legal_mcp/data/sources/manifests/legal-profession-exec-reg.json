@@ -1,0 +1,14 @@
+{
+  "id": "legal-profession-exec-reg",
+  "path": "sources/legal-profession-exec-reg.md",
+  "sha256": "0dab47cd0f995699b9a36ba3a47da3529c49990f431957e60f9b85cc1773d2af",
+  "generated_at": "2026-12-14T04:44:50.764066+00:00",
+  "metadata_status": "needs_review",
+  "verification_status": "unverified",
+  "verified_by": null,
+  "verified_at": null,
+  "verification_scope": [],
+  "review_due_at": null,
+  "review_notes": null,
+  "approval_commit": null
+}

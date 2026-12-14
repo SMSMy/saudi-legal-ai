@@ -5,7 +5,7 @@
 > **هذا دليل تفكير، لا نص نظامي.** لا يُقتبس من هذا الملف كحكم. الاقتباس الرسمي من `corpus/` أو من الصفحة الرسمية، وما هنا إلا منهج تحليل.
 
 
-**Version:** 1.0 | **Applies to:** All AI assistants | **Language:** AR / EN
+**Version:** 1.1 | **Applies to:** All AI assistants | **Language:** AR / EN
 
 ---
 
@@ -331,8 +331,9 @@ What AI cannot assess in this context:
 
 | النظام / اللائحة | المرجع | الصلة | المصدر في المشروع |
 |---|---|---|---|
-| FIFA RSTP | inside.fifa.com/legal/documents | الإطار الدولي الأساسي لعقود اللاعبين | `sources/fifa-rstp.md` |
-| SAFF قواعد وضع اللاعبين والانتقالات 2025-2026 | saff.com.sa/files.php | التطبيق المحلي في السوق السعودية | `sources/sports-law-saff.md` |
+| **نظام الرياضة السعودي** (نظام سعودي رسمي) | م/121 بتاريخ 1447/06/10هـ (نشر أم القرى `p=28707` — يحل محل م/55 لعام 1407هـ) | الإطار التشريعي الوطني للكيانات الرياضية، والجزاءات الانضباطية (`sports-law/art-53`)، ومركز التحكيم الرياضي السعودي (`sports-law/art-56`, `sports-law/art-57`)، والمنشطات (`sports-law/art-60`)، والعقوبات حتى 5 ملايين ريال (`sports-law/art-77`, `sports-law/art-86`) | `sources/sports-law.md` (`corpus/sports-law.json`) |
+| FIFA RSTP (قواعد رياضية دولية خاصة) | inside.fifa.com/legal/documents | الإطار الدولي الأساسي لعقود اللاعبين المحترفين | `sources/fifa-rstp.md` |
+| SAFF قواعد وضع اللاعبين والانتقالات 2025-2026 (قواعد اتحاد رياضي) | saff.com.sa/files.php | التطبيق المحلي في السوق السعودية | `sources/sports-law-saff.md` |
 | SAFF إجراءات تسوية النزاعات | saff.com.sa/uploadcenter/saffFiles5Xz4V1737017693.pdf | الإجراءات المحلية | `sources/sports-law-saff.md` |
 | FIFA Football Agents Regulations | inside.fifa.com/legal/documents | نزاعات الوكلاء | — |
 | نظام المعاملات المدنية | م/191 لعام 1444هـ | تكميلي في تفسير العقود | `sources/civil-transactions-law.md` |

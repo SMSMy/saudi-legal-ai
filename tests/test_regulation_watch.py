@@ -264,7 +264,7 @@ def test_real_registry_offline_run_reports_five_flags_without_actionable():
     repo = Path(__file__).parent.parent
     registry = rw.load_registry(repo / "evals" / "source-registry.json")
     results = rw.run_checks(registry, {"entries": {}}, offline=True)
-    assert len(results) == 48
+    assert len(results) == 51
     s = rw.summarize(results)
     assert s["actionable"] == []
     assert len(s["flagged"]) == 5
@@ -306,6 +306,8 @@ VERIFIED_BOE_REFERENCES = {
     "rett_law": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/eef585a5-c63a-4906-a951-b208009b3eff/1",
     "trademarks_law": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/b2d0decd-a691-45b9-9af0-a9a700f1e86f/1",
     "patents_law_1425": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/6cfde53b-e803-49be-b2c6-a9a700f1c434/1",
+    "legal_profession_law": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/f42655be-79b0-4fd4-bb90-a9a700f26a3e/1",
+    "sports_law": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/50a73b74-b979-4baa-90b1-b3d000c23f5e/1",
 }
 
 VERIFIED_GAZETTE_URLS = {
@@ -317,6 +319,7 @@ VERIFIED_GAZETTE_URLS = {
     "patents_utility_models_law": "https://www.uqn.gov.sa/decisions-and-regulations/4002498",
     "designs_law": "https://www.uqn.gov.sa/decisions-and-regulations/4002502",
     "plant_varieties_law": "https://www.uqn.gov.sa/decisions-and-regulations/4002500",
+    "sports_law": "https://www.uqn.gov.sa/details?p=28707",
 }
 
 # #14 coverage model: BOE LawDetails pages are geo-blocked from GitHub runners
@@ -330,7 +333,7 @@ VERIFIED_GAZETTE_URLS = {
 HONEST_PORTAL_PRIMARIES = {
     "companies_law", "labor_law", "arbitration_law", "pdpl_law",
     "bankruptcy_law", "e_commerce_law", "competition_law",
-    "commercial_agency_law", "ip_copyright_law", "legal_profession_law",
+    "commercial_agency_law", "ip_copyright_law",
     "enforcement_law", "pleadings_law",
     "labor_inspection_reg", "gosi_law_1421", "saned_law",
     "real_estate_registration_law", "unit_ownership_law",

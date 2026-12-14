@@ -27,7 +27,7 @@ jobs:
           import json, os, datetime
           from pathlib import Path
 
-          manifests_dir = Path("sources/manifests")
+          manifests_dir = Path("saudi_legal_mcp/data/sources/manifests")
           now = datetime.datetime.now(datetime.timezone.utc)
           warning_days = 30
           

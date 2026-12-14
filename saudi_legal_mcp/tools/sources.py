@@ -76,16 +76,19 @@ def validate_before_register(filepath: Path) -> tuple[bool, str]:
 # ---------------------------------------------------------------------------
 
 VALID_REGULATIONS: set[str] = {
+    "aml-law",                   # ← Final Gaps Wave (MOJ M/20 1439H consolidated through M/223 1447H)
     "arbitration-law",
     "bankruptcy-law",
     "civil-transactions-law",
+    "commercial-agency-law",     # ← Final Gaps Wave (BOE Decree 11 1382H — closes D-022 gap)
     "commercial-courts",
     "commercial-courts-exec-reg", # ← Litigation Wave (MOJ Decision 8344 1441H)
     "companies-law",
-    "competition-law",           # ← previously unregistered (file existed)
+    "competition-law",           # ← Final Gaps Wave (BOE m/75 1440H — upgraded to verbatim)
     "copyright-law",             # ← Wave W-S2 (UQN p=28845, new 1447H/2026 Copyright Law)
     "designs-law",               # ← Wave W-S2 (UQN 4002502, new 1448H/2026 Designs Law — D-032)
     "e-commerce-law",
+    "e-transactions-law",        # ← Final Gaps Wave (BOE m/18 1428H — closes D-022 gap)
     "enforcement-exec-reg",      # ← Litigation Wave (MOJ Decision 617 1448H)
     "enforcement-law",           # ← Wave G1 (BOE m/237 1447H)
     "evidence-law",
@@ -99,7 +102,8 @@ VALID_REGULATIONS: set[str] = {
     "labor-exec-reg",            # ← Wave G3 (HRSD Decision 115921 1446H / 2025 PDF)
     "labor-inspection-reg",      # ← Wave G3 (BOE Cabinet Dec 264 1428H)
     "labor-law",
-    "legal-profession-law",
+    "legal-profession-exec-reg", # ← Final Gaps Wave (MOJ Decision 676 1446H)
+    "legal-profession-law",      # ← Final Gaps Wave (MOJ m/38 1422H consolidated through m/21 1447H)
     "non-saudi-property-law",    # ← Wave G6 (BOE m/14 1447H — replaces m/15 1421H)
     "off-plan-sales-law",        # ← Wave G6 (BOE m/44 1445H — Wafi)
     "open-data-judicial-sources",
@@ -117,6 +121,7 @@ VALID_REGULATIONS: set[str] = {
     "rett-law",                  # ← Wave G5 (BOE m/84 1446H — Real Estate Transaction Tax)
     "saned-law",                 # ← Wave G4 (BOE m/18 1435H — SANED)
     "saudi-laws",
+    "sports-law",                # ← Final Gaps Wave (UQN p=28707, Royal Decree m/121 1447H — closes G7)
     "sports-law-saff",
     "trademarks-law",            # ← Wave W-S2 (BOE m/51 1435H — GCC Trademarks Law)
     "unit-ownership-exec-reg",   # ← Wave G6 (MOJ Ministerial Dec 168 1441H)

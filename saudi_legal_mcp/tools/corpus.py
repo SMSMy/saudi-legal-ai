@@ -88,6 +88,13 @@ CORPUS_FILES: dict[str, tuple[str, ...]] = {
     "patents-utility-models-law": ("patents-utility-models-law",),
     "designs-law": ("designs-law",),
     "plant-varieties-law": ("plant-varieties-law",),
+    "commercial-agency-law": ("commercial-agency-law",),
+    "e-transactions-law": ("e-transactions-law",),
+    "competition-law": ("competition-law",),
+    "legal-profession-law": ("legal-profession-law",),
+    "legal-profession-exec-reg": ("legal-profession-exec-reg",),
+    "sports-law": ("sports-law",),
+    "aml-law": ("aml-law",),
 }
 
 _EXPLICIT_ART_ID_PART = (

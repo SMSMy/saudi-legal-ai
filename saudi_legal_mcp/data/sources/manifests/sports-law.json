@@ -1,0 +1,14 @@
+{
+  "id": "sports-law",
+  "path": "sources/sports-law.md",
+  "sha256": "0946bb0fdcd824b47d1760f0f0225a1ea21d59f46eaa310dc49c9bcb21c970de",
+  "generated_at": "2026-12-14T04:44:50.789974+00:00",
+  "metadata_status": "needs_review",
+  "verification_status": "unverified",
+  "verified_by": null,
+  "verified_at": null,
+  "verification_scope": [],
+  "review_due_at": null,
+  "review_notes": null,
+  "approval_commit": null
+}

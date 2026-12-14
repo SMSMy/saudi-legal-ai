@@ -1,11 +1,13 @@
 # المصدر: نظام المنافسة
 # Source: Competition Law
 
-**المرجع الرسمي:** نظام المنافسة الصادر بالمرسوم الملكي رقم م/75 لعام 1440هـ
-**Official Reference:** Competition Law issued by Royal Decree No. M/75 of 1440H
+**المرجع الرسمي:** نظام المنافسة الصادر بالمرسوم الملكي رقم (م/75) بتاريخ 29/06/1440هـ (06/03/2019م) وقرار مجلس الوزراء رقم (372) بتاريخ 28/06/1440هـ
+**Official Reference:** Competition Law issued by Royal Decree No. M/75 dated 29/06/1440H (6 March 2019)
 
-**نوع الأداة:** نظام صادر بمرسوم ملكي — **مصدر نظامي وليس منصة إجرائية**
-**Instrument Type:** Statute issued by Royal Decree — a legislative source, not a service platform
+**الحالة في هيئة الخبراء:** ساري (28 مادة نافذة في `corpus/competition-law.json` — يحل محل نظام المنافسة السابق م/25 لعام 1425هـ)
+**BOE Status:** In force (28 operative articles in `corpus/competition-law.json` — supersedes M/25 1425H)
+
+**الرابط الرسمي:** https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/e3605c0d-ef87-4cff-b5da-aa3f0102bbb4/1
 
 **الجهة المختصة:** الهيئة العامة للمنافسة (GAC)
 **Competent Authority:** General Authority for Competition (GAC)
@@ -14,11 +16,9 @@
 
 ## ⚠️ تحذير / Warning
 
-> **رابط البوابة:** [بوابة الجهة](https://gac.gov.sa) — رابط عام، لا يفتح هذا القسم مباشرة.
+> **رابط الوثيقة:** [وثيقة النظام](https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/e3605c0d-ef87-4cff-b5da-aa3f0102bbb4/1) — يفتح الوثيقة كاملة، لا هذا القسم.
 
-> هذا ملخص تعليمي. اللائحة التنفيذية لنظام المنافسة والإرشادات والأدلة وعتبات التركز الاقتصادي تصدر وتُحدَّث عن طريق الهيئة العامة للمنافسة، ويجب التحقق من آخر اللوائح والإرشادات على gac.gov.sa قبل أي اعتماد.
->
-> This is an educational summary. The Competition Law's Implementing Regulations, guidelines, and economic-concentration thresholds are issued and updated by the General Authority for Competition. Always verify the latest regulations and guidance on gac.gov.sa before relying on it.
+> هذا ملخص مرجعي مصاحب للنص الحرفي المسحوب في `corpus/competition-law.json` (28 مادة نافذة). اللائحة التنفيذية لنظام المنافسة وعتبات التركز الاقتصادي تصدر وتُحدَّث عن طريق الهيئة العامة للمنافسة، ويجب التحقق من آخر الإرشادات والعتبات على gac.gov.sa قبل أي اعتماد.
 
 ---
 
@@ -63,16 +63,15 @@ Agreements and practices among competitors whose object or effect is to restrict
 
 A dominant establishment may not abuse its position (unfair pricing, discrimination, refusal to deal to exclude rivals, predatory pricing). Dominance itself is not prohibited — only its abuse.
 
-### 3. التركز الاقتصادي / Economic Concentration
+### 3. التركز الاقتصادي والعقوبات / Economic Concentration & Penalties
 
-> **رابط البوابة:** [بوابة الجهة](https://gac.gov.sa) — رابط عام، لا يفتح هذا القسم مباشرة.
+> **رابط الوثيقة:** [وثيقة النظام](https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/e3605c0d-ef87-4cff-b5da-aa3f0102bbb4/1) — يفتح الوثيقة كاملة، لا هذا القسم.
 
-عمليات التركز الاقتصادي (الاندماج، الاستحواذ، الدمج، أو امتلاك أصول/حقوق تنقل السيطرة) التي تتجاوز **العتبات** المحددة تتطلب **إشعار/موافقة مسبقة** من الهيئة قبل الإتمام.
+عمليات التركز الاقتصادي (الاندماج، الاستحواذ، الدمج، أو امتلاك أصول/حقوق تنقل السيطرة) التي تتجاوز **العتبات** المحددة تتطلب **إبلاغ الهيئة قبل (90) تسعين يومًا على الأقل من إتمامها** وفق **المادة (7)** من النظام.
 
-- **العتبات (حدود الإيرادات/الحصص) تتغيّر** وتُحدَّد عبر لوائح وإرشادات الهيئة — يجب التحقق من آخر نسخة.
-- الإتمام قبل الحصول على عدم الممانعة قد يُعرّض الأطراف للمساءلة.
-
-Economic-concentration transactions (mergers, acquisitions, transfers of control) exceeding defined **thresholds** require prior notification/approval from the Authority before closing. Thresholds change and are set via GAC regulations/guidance — verify the latest. Closing before clearance may expose the parties to liability.
+- **حظر الممارسات وإساءة الوضع المهيمن (المادتان 5 و6):** تحظر الاتفاقات المقيدة للمنافسة وإساءة استغلال الوضع المهيمن بما في ذلك البيع بأقل من التكلفة الإجمالية لإخراج منافس.
+- **العقوبات (المادتان 19 و20):** يعاقب على مخالفة المواد (5 و6 و7 و11) بغرامة **لا تتجاوز (10%) من إجمالي قيمة المبيعات السنوية محل المخالفة** (أو ما لا يتجاوز عشرة ملايين ريال عند تعذر التقدير)، وعلى المخالفات الأخرى بغرامة لا تتجاوز **مليوني ريال** (المادة 20)، مع صلاحيات التدابير التصحيحية في المادة (21).
+- **العتبات (حدود الإيرادات/الحصص) تتغيّر** وتُحدَّد عبر لوائح وإرشادات الهيئة — يجب التحقق من آخر نسخة على gac.gov.sa.
 
 ### 4. دور الهيئة العامة للمنافسة / Role of the General Authority for Competition (GAC)
 
@@ -154,17 +153,12 @@ Non-compete, exclusive-supply, and pricing clauses in commercial contracts may i
 
 ## Human Legal Review Required / يجب مراجعة قانونية بشرية
 
-> **رابط البوابة:** [بوابة الجهة](https://gac.gov.sa) — رابط عام، لا يفتح هذا القسم مباشرة.
+> **رابط الوثيقة:** [وثيقة النظام](https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/e3605c0d-ef87-4cff-b5da-aa3f0102bbb4/1) — يفتح الوثيقة كاملة، لا هذا القسم.
 
 | الموضوع | الإشكالية | أولوية المراجعة |
 |---------|----------|----------------|
 | عتبات التركز الاقتصادي الحالية | تتغيّر عبر لوائح/إرشادات الهيئة — تحتاج تحقق من آخر نسخة على gac.gov.sa | عالية |
-| أرقام مواد النظام | الملخص يصف المبادئ دون أرقام المواد — تحتاج تحقق من النص الرسمي | عالية |
-| الاستثناءات وحالات عدم السريان | نطاق الإعفاءات (وما تملكه الدولة) يحتاج تحقق من النظام واللائحة | متوسطة |
-| العقوبات والغرامات | جدول الجزاءات يحتاج تحقق من النص المحدَّث | متوسطة |
-| رابط boe.gov.sa الرسمي للمرسوم م/75 | يحتاج تحقق من الرابط الدقيق للنص على boe.gov.sa | متوسطة |
-
-<!-- TODO: يحتاج تحقق — أرقام مواد نظام المنافسة م/75 1440هـ وعتبات التركز الاقتصادي والعقوبات من المصدر الرسمي على gac.gov.sa و boe.gov.sa -->
+| اللائحة التنفيذية لنظام المنافسة | النص الحرفي للنظام متوفر في `corpus/competition-law.json` (28 مادة)، وتُراجع اللائحة التنفيذية وإرشادات الهيئة للتفاصيل الإجرائية | متوسطة |
 
 ---
 

@@ -1,0 +1,14 @@
+{
+  "id": "e-transactions-law",
+  "path": "sources/e-transactions-law.md",
+  "sha256": "f806f59369f82bd819a1f88a9170776d6511fc77ee902ec06586f428096dd018",
+  "generated_at": "2026-12-14T04:44:50.750035+00:00",
+  "metadata_status": "needs_review",
+  "verification_status": "unverified",
+  "verified_by": null,
+  "verified_at": null,
+  "verification_scope": [],
+  "review_due_at": null,
+  "review_notes": null,
+  "approval_commit": null
+}

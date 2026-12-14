@@ -210,13 +210,14 @@ class TestEvidenceGates:
         """Gate A: when ALL retrieved sections are [يحتاج تحقق] templates,
         the brief must be withheld — the skill alone is not legal data.
 
-        Wave S1 note: bankruptcy-law now has a verbatim 231-article corpus,
-        so Gate A is exercised here against legal-profession-law (still
-        summary-only with real [يحتاج تحقق] sections)."""
+        Final Gaps Wave note: bankruptcy-law and legal-profession-law now have
+        official verbatim corpora, so Gate A is exercised here against
+        sports-law-saff (summary-only private rulebook with real [يحتاج تحقق]
+        placeholder sections)."""
         result = build_legal_brief(
-            scenario="ما هي شروط الاعتماد المهني السعودي للقانونيين SASL؟",
-            domain="legal-drafting",
-            source_id="legal-profession-law",
+            scenario="التعويض المالي (Compensation)",
+            domain="sports-dispute",
+            source_id="sports-law-saff",
         )
         assert result.get("insufficient_evidence") is True
         assert result.get("brief") is None
@@ -246,7 +247,7 @@ class TestEvidenceGates:
         """Gate B: provisions below MATCH_CONFIDENCE_THRESHOLD are excluded
         unconditionally when the confidence gate is active on summary retrieval.
 
-        Uses non-placeholder summary-only competition-law whose raw sections
+        Uses non-placeholder summary-only zatca-e-invoicing whose raw sections
         span both >= 0.7 and < 0.7 so the gate assertion always executes."""
         from saudi_legal_mcp.tools.reasoning import (
             find_legal_provision,
@@ -254,8 +255,8 @@ class TestEvidenceGates:
         )
         from saudi_legal_mcp.tools.search import MATCH_CONFIDENCE_THRESHOLD
 
-        query = "التركز الاقتصادي والممارسات المخلة بالمنافسة"
-        raw_res = find_legal_provision(query=query, source_id="competition-law")
+        query = "المرحلة الأولى الإصدار والحفظ الفوترة الإلكترونية الربط والتكامل"
+        raw_res = find_legal_provision(query=query, source_id="zatca-e-invoicing")
         raw = raw_res.get("matched_sections", [])
         assert raw_res.get("placeholder_dominated") is False
         strong_raw = [s for s in raw if s["match_confidence"] >= MATCH_CONFIDENCE_THRESHOLD]
@@ -266,7 +267,7 @@ class TestEvidenceGates:
 
         gated = search_legal_provision(
             query=query,
-            source_id="competition-law",
+            source_id="zatca-e-invoicing",
             apply_confidence_gate=True,
         )
         assert gated["insufficient_evidence"] is False

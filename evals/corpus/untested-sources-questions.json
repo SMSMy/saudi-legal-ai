@@ -394,5 +394,68 @@
     "expected_answer_contains": ["عشرون", "الأشجار"],
     "should_abstain": false,
     "difficulty": "factual"
+  },
+  {
+    "id": "agency-001",
+    "question": "هل يجوز لغير السعوديين ممارسة أعمال الوكالات التجارية في المملكة وفق نظام الوكالات التجارية؟",
+    "expected_source_id": "commercial-agency-law",
+    "expected_section_hint": "شرط الجنسية السعودية",
+    "expected_answer_contains": ["السعوديين", "وكلاء"],
+    "should_abstain": false,
+    "difficulty": "factual"
+  },
+  {
+    "id": "etran-001",
+    "question": "ما حجية التوقيع الإلكتروني مقارنة بالتوقيع الخطي في نظام التعاملات الإلكترونية؟",
+    "expected_source_id": "e-transactions-law",
+    "expected_section_hint": "حجية التوقيع الإلكتروني",
+    "expected_answer_contains": ["التوقيع الخطي", "التوقيع الإلكتروني"],
+    "should_abstain": false,
+    "difficulty": "factual"
+  },
+  {
+    "id": "comp-001",
+    "question": "ما المهلة الإلزامية لإبلاغ الهيئة العامة للمنافسة قبل إتمام عملية التركز الاقتصادي وفق نظام المنافسة؟",
+    "expected_source_id": "competition-law",
+    "expected_section_hint": "التركز الاقتصادي",
+    "expected_answer_contains": ["تسعين", "التركز الاقتصادي"],
+    "should_abstain": false,
+    "difficulty": "factual"
+  },
+  {
+    "id": "lprof-001",
+    "question": "ما مهلة حصول المحامي المرخص له على العضوية الأساسية للهيئة السعودية للمحامين في المادة 21 مكرر من نظام المحاماة؟",
+    "expected_source_id": "legal-profession-law",
+    "expected_section_hint": "الديباجة والمرجع الرسمي",
+    "expected_answer_contains": ["الهيئة السعودية للمحامين", "90"],
+    "should_abstain": false,
+    "difficulty": "factual"
+  },
+  {
+    "id": "lprofex-001",
+    "question": "ما المهلة النظامية لاتخاذ المحامي مقرًا لائقًا لمزاولة المهنة في اللائحة التنفيذية لنظام المحاماة 1446هـ؟",
+    "expected_source_id": "legal-profession-exec-reg",
+    "expected_section_hint": "اتخاذ المقر",
+    "expected_answer_contains": ["تسعين", "مقر"],
+    "should_abstain": false,
+    "difficulty": "factual"
+  },
+  {
+    "id": "sport-001",
+    "question": "ما الجهة التي تتولى الإشراف على إجراءات التحكيم في المنازعات الرياضية وفق نظام الرياضة السعودي؟",
+    "expected_source_id": "sports-law",
+    "expected_section_hint": "التحكيم الرياضي",
+    "expected_answer_contains": ["التحكيم", "المنازعات الرياضية"],
+    "should_abstain": false,
+    "difficulty": "factual"
+  },
+  {
+    "id": "aml-001",
+    "question": "ما مدة الاحتفاظ بسجلات ومستندات التعاملات المالية في نظام مكافحة غسل الأموال؟",
+    "expected_source_id": "aml-law",
+    "expected_section_hint": "الاحتفاظ بالسجلات",
+    "expected_answer_contains": ["عشر سنوات", "السجلات"],
+    "should_abstain": false,
+    "difficulty": "factual"
   }
 ]

@@ -1,8 +1,8 @@
 # وثيقة تسليم المشروع (Session Handoff)
 
 **التاريخ:** 2026-12-14  
-**المستودع:** `saudi-legal-ai-openclaw-main` (الفرع `main`، مبني فوق `750f46e`)  
-**الحالة:** جميع البوابات خضراء بالكامل (`verify_release.py` exit 0، **310 اختبارات ناجحة**، **97 سؤال تقييم** بدقة استشهاد `0.9814` واستدعاء `0.9194`، زمن استرجاع `P95 = 15.33–19.16ms < 50ms`، ومراجعة مدقق مستقل `VERDICT: PASS`).
+**المستودع:** `saudi-legal-ai-openclaw-main` (الفرع `main`، مبني فوق `31e187f`)  
+**الحالة:** جميع البوابات خضراء بالكامل (`verify_release.py` exit 0، **323 اختبارًا ناجحًا**، **104 أسئلة تقييم** بدقة استشهاد `0.9827` واستدعاء `0.9248`، زمن استرجاع `P95 = 12.10–12.19ms < 50ms`، ومراجعة مدقق مستقل `VERDICT: PASS`).
 
 ---
 
@@ -16,14 +16,22 @@
 | **حزمة اللوائح التنفيذية العدلية + التكاليف القضائية + مهارة `S-003`** | بناء محلل بوابة وزارة العدل `parse_moj()` وملف القدرات `moj_gateway_json`؛ سحب 5 صكوك جديدة (+1,014 مادة): `commercial-courts-exec-reg` (281)، `pleadings-exec-reg` (639 بعزل 63 مادة ملغاة وفق `article_key`)، `enforcement-exec-reg` 1448هـ (54)، `judicial-costs-law` (23)، `judicial-costs-exec-reg` (17)؛ دعم الترقيم المركّب (`1/163`, `5/17`) في البحث الصريح والمرحلة C؛ بناء مهارة صحيفة الدعوى القضائية [statement-of-claim.md](../saudi_legal_mcp/data/skills/statement-of-claim.md) بالمكونات الخمسة المعتمدة ومسار [examples/statement-of-claim/README.md](../saudi_legal_mcp/data/examples/statement-of-claim/README.md) وترقية `legal-drafting` و`commercial-dispute` و`arbitration`. |
 | **موجة العمل والتأمينات (`G3` / `G4`) + `hrsd_pdf_regulation` + `مكرر`** | بناء محلل PDF للوائح وزارة الموارد البشرية `parse_hrsd_pdf()` (مع قص تذييل الصفحة على مستوى الكتل وتصحيح الأقواس المعكوسة تلقائيًا بـ 0 أخطاء اتزان) وترقية `parse_uqn()` و`parse_boe()` لترقيم `مكرر` والترقيم الرقمي؛ سحب 6 صكوك جديدة (+339 مادة): `labor-exec-reg` (45 مادة منها 3 ملغاة `2, 36, 37` و5 `مكرر`)، `labor-inspection-reg` (24)، `gosi-law` الجديد 1445هـ (63)، `gosi-exec-reg` من أم القرى (107)، `gosi-law-1421` الساري بالتوازي للقائمين قبل `2024-07-03` (71 منها 7 معدّلة و`58 مكرر`)، `saned-law` (29 منها 3 معدّلة)؛ إضافة ملف القدرات الخامس `hrsd_pdf_regulation`؛ دعم توجيه `مكرر` الصريح والموضوعي في `corpus.py` و`reasoning.py` مع منع ابتلاع السنوات (`1446`)؛ إغلاق فجوتي `labor-exec-regulations` (G3) و`gosi-law` (G4) في `catalog.json` وترقية `labor-law-analysis` و`compliance-check` و`statement-of-claim`. |
 | **موجة العقار (`G6`) + ترقية المرحلة C للمثنى والجمع** | سحب 7 صكوك عقارية رسمية جديدة (+234 مادة) من BOE وMOJ (`750f46e`): `real-estate-registration-law` (`م/91` وتعديل `م/123` لعام 1447هـ، 40 مادة)، `real-estate-registration-exec-reg` (51)، `unit-ownership-law` (`م/85`، 33)، `unit-ownership-exec-reg` (41)، `real-estate-brokerage-law` (`م/130`، 24)، `off-plan-sales-law` (`م/44`، 30)، `non-saudi-property-law` الجديد 1447هـ (`م/14`، 15)؛ ترقية استخراج إشارات المثنى والجمع في المرحلة C؛ إغلاق فجوات G6 الثلاث بالكامل وترقية `real-estate-contracts.md`. |
-| **موجة الضريبة (`G5`) + تفكيك الملكية الفكرية (`W-S2`) + التصاميم (`4002502`)** | سحب 8 صكوك رسمية جديدة (+427 مادة) دون التوسّع في الزكاة أو الجمارك (`§20.10`): **(G5)** `vat-law` (`م/113` 1438هـ، 53 مادة مع حماية المادة 2 المعدّلة بالأمر الملكي `أ/638` إلى 15% والمادة 49 `م/52` بوسم `base_not_operative`، وإبقاء `vat-exec-regulations` كفجوة صادقة لفساد ترميز RTL في PDF ZATCA)، و`rett-law` (`م/84` 1446هـ، 20 مادة)؛ **(W-S2 — `D-019`/`D-032`)** `copyright-law` الجديد 1447هـ (`UQN p=28845`، 61 مادة يحل محل `م/41`)، و`trademarks-law` الخليجي (`م/51` وتعديله `م/49`، 52 مادة مع ترقية محلل BOE لصيغة `مادة (N)` الخليجية)، و`patents-law-1425` (`م/27` الانتقالي، 65 مادة)، والأنظمة الثلاثة الجديدة 1448هـ بنفاذ مؤجل +180 يومًا (`patents-utility-models-law` `4002498` 69 مادة، `designs-law` `4002502` 48 مادة، `plant-varieties-law` `4002500` 59 مادة)؛ إعادة تصنيف `intellectual-property-law` كـ `reference_resource` (`navigation_only`) مع 0 فجوات متبقية؛ ترقية [intellectual-property-law.md](../saudi_legal_mcp/data/skills/intellectual-property-law.md) (`v2.0` + إصلاح H1 والمراسيم) و[compliance-check.md](../saudi_legal_mcp/data/skills/compliance-check.md) (`v1.3`). |
+| **موجة الضريبة (`G5`) + تفكيك الملكية الفكرية (`W-S2`) + التصاميم (`4002502`)** | سحب 8 صكوك رسمية جديدة (+427 مادة) دون التوسّع في الزكاة أو الجمارك (`§20.10` — `31e187f`): **(G5)** `vat-law` (`م/113` 1438هـ، 53 مادة مع حماية المادة 2 المعدّلة بالأمر الملكي `أ/638` إلى 15% والمادة 49 `م/52` بوسم `base_not_operative`، وإبقاء `vat-exec-regulations` كفجوة صادقة لفساد ترميز RTL في PDF ZATCA)، و`rett-law` (`م/84` 1446هـ، 20 مادة)؛ **(W-S2 — `D-019`/`D-032`)** `copyright-law` الجديد 1447هـ (`UQN p=28845`، 61 مادة يحل محل `م/41`)، و`trademarks-law` الخليجي (`م/51` وتعديله `م/49`، 52 مادة مع ترقية محلل BOE لصيغة `مادة (N)` الخليجية)، و`patents-law-1425` (`م/27` الانتقالي، 65 مادة)، والأنظمة الثلاثة الجديدة 1448هـ بنفاذ مؤجل +180 يومًا (`patents-utility-models-law` `4002498` 69 مادة، `designs-law` `4002502` 48 مادة، `plant-varieties-law` `4002500` 59 مادة)؛ إعادة تصنيف `intellectual-property-law` كـ `reference_resource` (`navigation_only`) مع 0 فجوات متبقية؛ ترقية [intellectual-property-law.md](../saudi_legal_mcp/data/skills/intellectual-property-law.md) (`v2.0` + إصلاح H1 والمراسيم) و[compliance-check.md](../saudi_legal_mcp/data/skills/compliance-check.md) (`v1.3`). |
+| **موجة إغلاق الفجوات النهائية (`G7` + مصادر المراجعة + AML)** | سحب 7 صكوك رسمية جديدة (+360 مادة) من BOE وMOJ وجريدة أم القرى: `commercial-agency-law` (`11` لعام 1382هـ، 6 مواد بعزل `4–6` `base_not_operative`)، `e-transactions-law` (`م/18` 1428هـ، 31 مادة بعزل `24` `base_not_operative`)، ترقية `competition-law` (`م/75` 1440هـ، 28 مادة، يحل محل `م/25`) من ملخص إلى حرفي، ترقية `legal-profession-law` (`م/38` موحّد حتى `م/21` 1447هـ، 56 مادة منها `21 مكرر` وعزل المادة 25 الملغاة) + سحب `legal-profession-exec-reg` الجديد 1446هـ (`قرار 676`، 90 مادة)، إغلاق فجوة `G7` بسحب `sports-law` الجديد 1447هـ (`م/121`، `UQN p=28707`، 97 مادة، يحل محل `م/55` مع إبقاء FIFA/SAFF كـ `private_rulebook`)، وسحب `aml-law` (`م/20` موحّد حتى `م/223` 1447هـ، 52 مادة منها `49 مكرر`)؛ ترقية محلل MOJ في `ingest_laws.py` لدعم `مكرر`؛ إصلاح خلل في `reasoning.py` لمنع اختطاف المواد المعدّلة غير المطلوبة للاستعلام الصريح عن مادة نافذة؛ وصول **9 من أصل 10 مهارات إلى 0 فجوات** مع إبقاء `zatca-e-invoicing` كملخص و`vat-exec-regulations` كفجوة وحيدة صادقة لفساد ترميز RTL في ملفات PDF ZATCA؛ ترقية مهارات `sports-dispute` (`v1.1`) و`compliance-check` (`v1.4`) و`commercial-dispute` و`legal-drafting` و`contract-review`. |
 
 ---
 
-## 2. جرد المتون الحرفية الحالية (39 ملفًا / 38 مصدرًا تشغيلًا / 4,224 مادة رسمية)
+## 2. جرد المتون الحرفية الحالية (46 ملفًا / 45 مصدرًا تشغيلًا / 4,584 مادة رسمية)
 
 | المصدر التشغيلي (`source_id`) | ملف المتن | المصدر | عدد المواد | الحالات / ملاحظات السلامة |
 |---|---|---|---:|---|
+| `commercial-agency-law` | `commercial-agency-law.json` | BOE | 6 | 3 نافذة (`1–3`)، 3 معدّلة `base_not_operative` (`4–6`) — المرسوم `11` 1382هـ |
+| `e-transactions-law` | `e-transactions-law.json` | BOE | 31 | 30 نافذة، 1 معدّلة `base_not_operative` (`24`) — `م/18` 1428هـ |
+| `competition-law` | `competition-law.json` | BOE | 28 | 28 نافذة (`م/75` 1440هـ — يحل محل `م/25` 1425هـ) |
+| `legal-profession-law` | `legal-profession-law.json` | MOJ (موحّد) | 56 | 55 نافذة (تضم `21 مكرر` ومكاتب المحاماة الأجنبية `44–55`)، **1 ملغاة** (`25` معزولة) — `م/38` 1422هـ موحّد حتى `م/21` `1447/01/26هـ` |
+| `legal-profession-exec-reg` | `legal-profession-exec-reg.json` | MOJ | 90 | 90 نافذة (`قرار 676` بتاريخ `1446/04/19هـ`) |
+| `sports-law` | `sports-law.json` | UQN (`p=28707`) | 97 | 97 نافذة (`م/121` 1447هـ، نشر `2025-12-12`، نافذ منذ `2026-06-10`، يحل محل `م/55` 1407هـ بالمادة 96 — منفصل عن FIFA/SAFF `private_rulebook`) |
+| `aml-law` | `aml-law.json` | MOJ (موحّد) | 52 | 52 نافذة (تضم `49 مكرر`) — `م/20` 1439هـ موحّد حتى `م/223` `1447/10/27هـ`، يحل محل `م/31` 1433هـ |
 | `vat-law` | `vat-law.json` | BOE | 53 | 51 نافذة، مادتان معدّلتان `base_not_operative` (`2` بـ `أ/638` نسبة 15%، و`49` بـ `م/52` مع رابط BOE Viewer) — `م/113` 1438هـ |
 | `rett-law` | `rett-law.json` | BOE | 20 | 20 نافذة (`م/84` 1446هـ — نسبة 5% ومنع التوثيق قبل السداد) |
 | `copyright-law` | `copyright-law.json` | UQN (`p=28845`) | 61 | 61 نافذة — الجديد 1447هـ (نشر `2026-02-13`، نافذ منذ `2026-08-12`، يحل محل `م/41` 1424هـ بالمادة 59) |
@@ -63,9 +71,10 @@
 | `judicial-costs-law` | `judicial-costs-law.json` | BOE | 23 | 23 نافذة (`م/16` 1443هـ) |
 | `judicial-costs-exec-reg` | `judicial-costs-exec-reg.json` | BOE | 17 | 17 نافذة (`قرار مجلس الوزراء 519` 1443هـ) |
 
-- **السجل الموحّد (`catalog.json`):** 51 مدخلًا (39 صكًا سعوديًا حرفيًا، 3 صكوك بملخص فقط `competition-law` و`legal-profession-law` و`zatca-e-invoicing`، فجوتان موثقتان `commercial-agency-law` و`e-transactions-law`، قاعدتان رياضيتان `fifa-rstp` و`sports-law-saff`، و5 مراجع/فهارس تضم `intellectual-property-law` كـ `reference_resource`؛ والفجوات المتبقية للمهارات = **4** فقط: `commercial-agency-law`, `e-transactions-law`, `vat-exec-regulations`, `sports-law`).
-- **الـ Manifests:** 48 ملفًا (`20 field_tested`، و`28 unverified` للمصادر الجديدة دون ترقية صامتة، و`0 verified` لحين مراجعة محامٍ مرخّص).
-- **المهارات (`VALID_DOMAINS`):** 10 مهارات (تضم `intellectual-property-law` v2.0 و`compliance-check` v1.3 و`statement-of-claim` v1.1.0 و`real-estate-contracts` v1.1 و`labor-law-analysis` v1.2).
+- **السجل الموحّد (`catalog.json`):** 54 مدخلًا (**46** صكًا سعوديًا حرفيًا، **1** صك بملخص فقط وهو `zatca-e-invoicing` لفساد ترميز RTL في PDF ZATCA، **0** فجوات أنظمة موثقة في المدخلات، قاعدتان رياضيتان `fifa-rstp` و`sports-law-saff`، و5 مراجع/فهارس تضم `intellectual-property-law` كـ `reference_resource`؛ والفجوة الوحيدة المتبقية على مستوى المهارات = **1** فقط: `vat-exec-regulations` في `compliance-check` — أي **9 من أصل 10 مهارات بـ 0 فجوات**).
+- **الـ Manifests:** 53 ملفًا (`20 field_tested`، و`33 unverified` للمصادر الجديدة دون ترقية صامتة، و`0 verified` لحين مراجعة محامٍ مرخّص).
+- **سجل المراقبة (`evals/source-registry.json`):** 51 مصدرًا مراقَبًا (بما في ذلك روابط MOJ وBOE وUQN الدقيقة للموجة الجديدة).
+- **المهارات (`VALID_DOMAINS`):** 10 مهارات (تضم `intellectual-property-law` v2.0 و`compliance-check` v1.4 و`sports-dispute` v1.1 و`statement-of-claim` v1.1.0 و`real-estate-contracts` v1.1 و`labor-law-analysis` v1.2).
 
 ---
 
@@ -103,9 +112,9 @@
 
 1. **إكمال المكون 5 لمهارة `S-003` (عند استلام النماذج من صاحب المشروع):**
    - إضافة 5–8 صحائف دعوى حقيقية مجهّلة البيانات في `saudi_legal_mcp/data/examples/statement-of-claim/` وفق الضوابط الموثقة في [README.md](../saudi_legal_mcp/data/examples/statement-of-claim/README.md).
-2. **الفجوات الأربع المتبقية (`G7` + مصادر المراجعة):**
-   - التحقق من **نظام الرياضة السعودي** (`sports-law`) وسحب **نظام الوكالات التجارية** (`commercial-agency-law`) و**نظام التعاملات الإلكترونية** (`e-transactions-law`) و**نظام المنافسة** (`competition-law`) و**نظام المحاماة** (`legal-profession-law`)، ومراقبة توفر نسخة HTML/JSON سليمة للائحة التنفيذية لـ VAT (`vat-exec-regulations`) بدل ملف ZATCA PDF المتأثر بترميز RTL.
-3. **تنظيم commit لموجة `G5 + W-S2` أو إصدار `v0.6.0`:** التعديلات الحالية جاهزة للمراجعة والـ commit عند طلب صاحب المشروع؛ وعند الجاهزية لإصدار `v0.6.0` يُشغَّل `python scripts/generate_release_evidence.py`.
+2. **الفجوة التقنية الوحيدة المتبقية (`ZATCA PDF RTL`):**
+   - مراقبة توفر نسخة HTML/JSON رسمية سليمة الترميز للائحة التنفيذية لـ VAT (`vat-exec-regulations`) ولائحة الفوترة الإلكترونية (`zatca-e-invoicing`) بدل ملفات PDF ZATCA المتأثرة بعكس RTL/الحروف المركّبة.
+3. **اعتماد commit موجة إغلاق الفجوات النهائية وإصدار `v0.6.0`:** التعديلات الحالية مبنية فوق `31e187f` وجاهزة للمراجعة والـ commit عند طلب صاحب المشروع؛ وعند الجاهزية لإصدار `v0.6.0` يُشغَّل `python scripts/generate_release_evidence.py`.
 
 ---
 

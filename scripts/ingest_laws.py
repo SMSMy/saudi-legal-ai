@@ -436,6 +436,75 @@ SOURCES = {
         "min_articles": 45,
         "max_articles": 52,
     },
+    "commercial-agency-law": {
+        "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/b19a8aa6-7b50-43f0-ab8c-a9a700f1a446/1",
+        "kind": "boe",
+        "title_ar": "نظام الوكالات التجارية",
+        "instrument": "المرسوم الملكي رقم 11 بتاريخ 20/2/1382هـ وتعديلاته",
+        "publisher": "هيئة الخبراء بمجلس الوزراء",
+        "min_articles": 5,
+        "max_articles": 15,
+    },
+    "e-transactions-law": {
+        "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/6f509360-2c39-4358-ae2a-a9a700f2ed16/1",
+        "kind": "boe",
+        "title_ar": "نظام التعاملات الإلكترونية",
+        "instrument": "المرسوم الملكي م/18 بتاريخ 8/3/1428هـ وتعديلاته",
+        "publisher": "هيئة الخبراء بمجلس الوزراء",
+        "min_articles": 25,
+        "max_articles": 40,
+    },
+    "competition-law": {
+        "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/e3605c0d-ef87-4cff-b5da-aa3f0102bbb4/1",
+        "kind": "boe",
+        "title_ar": "نظام المنافسة",
+        "instrument": "المرسوم الملكي م/75 بتاريخ 29/6/1440هـ",
+        "publisher": "هيئة الخبراء بمجلس الوزراء",
+        "min_articles": 22,
+        "max_articles": 35,
+    },
+    "legal-profession-law": {
+        "url": "https://laws-gateway.moj.gov.sa/apis/legislations/v1/statute/get-Statute-gateway-Detail?Serial=PP5rr6HnHC8skiEH5baGkg",
+        "document_url": "https://laws.moj.gov.sa/legislation/PP5rr6HnHC8skiEH5baGkg",
+        "kind": "moj",
+        "title_ar": "نظام المحاماة",
+        "instrument": "المرسوم الملكي م/38 بتاريخ 28/7/1422هـ وتعديلاته (النسخة الموحدة عبر بوابة العدل)",
+        "publisher": "وزارة العدل / هيئة الخبراء بمجلس الوزراء",
+        "min_articles": 45,
+        "max_articles": 68,
+    },
+    "legal-profession-exec-reg": {
+        "url": "https://laws-gateway.moj.gov.sa/apis/legislations/v1/statute/get-Statute-gateway-Detail?Serial=5huwCrAuvCK62BbuXv7fjg",
+        "document_url": "https://laws.moj.gov.sa/legislation/5huwCrAuvCK62BbuXv7fjg",
+        "kind": "moj",
+        "title_ar": "اللائحة التنفيذية لنظام المحاماة ١٤٤٦هـ",
+        "instrument": "قرار وزير العدل رقم (676) بتاريخ 19/4/1446هـ",
+        "publisher": "وزارة العدل",
+        "min_articles": 75,
+        "max_articles": 110,
+    },
+    "sports-law": {
+        "url": "https://www.uqn.gov.sa/details?p=28707",
+        "kind": "uqn",
+        "title_ar": "نظام الرياضة",
+        "instrument": "المرسوم الملكي م/121 بتاريخ 10/6/1447هـ (قرار مجلس الوزراء 414 بتاريخ 4/6/1447هـ — جريدة أم القرى p=28707)",
+        "publisher": "جريدة أم القرى",
+        "published_at": "2025-12-12",
+        "published_hijri": "1447-06-21",
+        "effective_note": "يُعمل بالنظام بعد مضي 180 يومًا من تاريخ نشره في الجريدة الرسمية (المادة 97 — نافذ منذ 2026-06-10م)، ويحل محل النظام الأساسي للاتحادات الرياضية واللجنة الأولمبية م/55 لعام 1407هـ (المادة 96).",
+        "min_articles": 85,
+        "max_articles": 110,
+    },
+    "aml-law": {
+        "url": "https://laws-gateway.moj.gov.sa/apis/legislations/v1/statute/get-Statute-gateway-Detail?Serial=Pks9qcrIXuX5Lae5DxuqhA",
+        "document_url": "https://laws.moj.gov.sa/legislation/Pks9qcrIXuX5Lae5DxuqhA",
+        "kind": "moj",
+        "title_ar": "نظام مكافحة غسل الأموال",
+        "instrument": "المرسوم الملكي م/20 بتاريخ 5/2/1439هـ وتعديلاته (النسخة الموحدة عبر بوابة العدل)",
+        "publisher": "وزارة العدل / هيئة الخبراء بمجلس الوزراء",
+        "min_articles": 40,
+        "max_articles": 65,
+    },
 }
 
 _WS_RE = re.compile(r"\s+")
@@ -1118,8 +1187,18 @@ def _parse_moj_article_number(sequence: str) -> str:
     m_digits = re.fullmatch(r"(?:المادة\s*)?(\d{1,4})", ascii_val)
     if m_digits:
         return m_digits.group(1)
-    # Handle known MOJ publisher typo ("المادية الحادية والستون")
+    # Handle known MOJ publisher typos ("المادية الحادية والستون", "المادة الثاثة عشرة")
     fixed_typo = re.sub(r"^المادية\b", "المادة", cleaned)
+    fixed_typo = re.sub(r"\bالثاثة\b", "الثالثة", fixed_typo)
+    # Handle `مكرر` suffixes with optional dash/sub-number (e.g. "المادة الحادية والعشرون مكرر",
+    # "التاسعة والأربعون - مكرر", "المادة السادسة عشرة مكرر (1)").
+    m_mkr = re.search(r"(?:\s*[-–—]\s*|\s+)مكرر(?:\s*\(?\s*([0-9٠-٩]{1,2})\s*\)?)?$", fixed_typo)
+    if m_mkr:
+        base_part = fixed_typo[:m_mkr.start()].strip(" -–—:،.")
+        base_num = parse_arabic_article_number(base_part)
+        if base_num is not None:
+            sub = (m_mkr.group(1) or "").translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789"))
+            return f"{base_num} مكرر {sub}" if sub else f"{base_num} مكرر"
     parsed = parse_arabic_article_number(fixed_typo)
     if parsed is not None:
         return str(parsed)

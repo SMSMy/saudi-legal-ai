@@ -1,0 +1,14 @@
+{
+  "id": "commercial-agency-law",
+  "path": "sources/commercial-agency-law.md",
+  "sha256": "cf3e9c35b4aa64c57071b4ca4a03259e68c78de8154db324608ed8250d81f8df",
+  "generated_at": "2026-12-14T04:44:50.741020+00:00",
+  "metadata_status": "needs_review",
+  "verification_status": "unverified",
+  "verified_by": null,
+  "verified_at": null,
+  "verification_scope": [],
+  "review_due_at": null,
+  "review_notes": null,
+  "approval_commit": null
+}

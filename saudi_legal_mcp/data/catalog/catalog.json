@@ -519,18 +519,20 @@
       "document_id": "competition-law",
       "runtime_source_id": "competition-law",
       "watch_registry_id": "competition_law",
-      "corpus_stem": null,
+      "corpus_stem": "competition-law",
       "summary_file": "sources/competition-law.md",
       "title_ar": "نظام المنافسة",
       "title_en": "Saudi Competition Law",
-      "decree": "م/75 لعام 1440هـ",
+      "decree": "م/75 بتاريخ 1440/06/29هـ",
       "publisher": "هيئة الخبراء بمجلس الوزراء / الهيئة العامة للمنافسة",
       "jurisdiction": "SA",
       "authority_type": "saudi_law",
-      "content_status": "summary_portal_only",
-      "quote_policy": "summary_only",
-      "link_type": "portal",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
       "monitoring_strength": "portal_only",
+      "change_detection_profile": "boe_law_details",
+      "law_status": "in_force",
       "known_gap": false,
       "layers": {
         "canonical_text": {
@@ -542,6 +544,10 @@
           "url": null
         },
         "cross_links": [
+          {
+            "source": "gac",
+            "url": "https://gac.gov.sa"
+          },
           {
             "source": "moj",
             "url": "https://laws.moj.gov.sa/ar"
@@ -555,22 +561,23 @@
     },
     {
       "document_id": "commercial-agency-law",
-      "runtime_source_id": null,
+      "runtime_source_id": "commercial-agency-law",
       "watch_registry_id": "commercial_agency_law",
-      "corpus_stem": null,
-      "summary_file": null,
+      "corpus_stem": "commercial-agency-law",
+      "summary_file": "sources/commercial-agency-law.md",
       "title_ar": "نظام الوكالات التجارية",
       "title_en": "Commercial Agency Law",
-      "decree": "م/11 لعام 1382هـ وتعديلاته",
+      "decree": "مرسوم ملكي رقم 11 بتاريخ 1382/02/20هـ وتعديلاته",
       "publisher": "هيئة الخبراء بمجلس الوزراء",
       "jurisdiction": "SA",
       "authority_type": "saudi_law",
-      "content_status": "no_local_text",
-      "quote_policy": "navigation_only",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
       "link_type": "law_document_url",
       "monitoring_strength": "portal_only",
-      "known_gap": true,
-      "gap_note": "فجوة تغطية موثقة (D-022): يوجد مرجع BOE لكن لا يوجد ملف مصدر أو corpus محلي؛ لا يُشار إلى ملف مهارة كمصدر.",
+      "change_detection_profile": "boe_law_details",
+      "law_status": "in_force",
+      "known_gap": false,
       "layers": {
         "canonical_text": {
           "source": "boe",
@@ -594,22 +601,23 @@
     },
     {
       "document_id": "e-transactions-law",
-      "runtime_source_id": null,
+      "runtime_source_id": "e-transactions-law",
       "watch_registry_id": "e_transactions_law",
-      "corpus_stem": null,
-      "summary_file": null,
+      "corpus_stem": "e-transactions-law",
+      "summary_file": "sources/e-transactions-law.md",
       "title_ar": "نظام التعاملات الإلكترونية",
       "title_en": "Electronic Transactions Law",
-      "decree": "م/18 لعام 1428هـ",
+      "decree": "م/18 بتاريخ 1428/03/08هـ وتعديلاته",
       "publisher": "هيئة الخبراء بمجلس الوزراء",
       "jurisdiction": "SA",
       "authority_type": "saudi_law",
-      "content_status": "no_local_text",
-      "quote_policy": "navigation_only",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
       "link_type": "law_document_url",
       "monitoring_strength": "portal_only",
-      "known_gap": true,
-      "gap_note": "فجوة تغطية موثقة (D-022): فُصل عن saudi-laws.md؛ يوجد مرجع BOE وينتظر السحب الرسمي.",
+      "change_detection_profile": "boe_law_details",
+      "law_status": "in_force",
+      "known_gap": false,
       "layers": {
         "canonical_text": {
           "source": "boe",
@@ -635,23 +643,25 @@
       "document_id": "legal-profession-law",
       "runtime_source_id": "legal-profession-law",
       "watch_registry_id": "legal_profession_law",
-      "corpus_stem": null,
+      "corpus_stem": "legal-profession-law",
       "summary_file": "sources/legal-profession-law.md",
       "title_ar": "نظام المحاماة",
       "title_en": "Saudi Legal Profession Law",
-      "decree": "يحتاج تحقق من النص الرسمي عبر boe.gov.sa",
-      "publisher": "الهيئة السعودية للمحامين / هيئة الخبراء",
+      "decree": "م/38 بتاريخ 1422/07/28هـ وتعديلاته (حتى م/21 بتاريخ 1447/01/26هـ)",
+      "publisher": "وزارة العدل / الهيئة السعودية للمحامين",
       "jurisdiction": "SA",
       "authority_type": "saudi_law",
-      "content_status": "summary_portal_only",
-      "quote_policy": "summary_only",
-      "link_type": "portal",
-      "monitoring_strength": "portal_only",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "article_content_watch",
+      "change_detection_profile": "moj_gateway_json",
+      "law_status": "in_force",
       "known_gap": false,
       "layers": {
         "canonical_text": {
-          "source": "boe",
-          "url": null
+          "source": "moj",
+          "url": "https://laws.moj.gov.sa/legislation/PP5rr6HnHC8skiEH5baGkg"
         },
         "gazette": {
           "source": "uqn",
@@ -659,13 +669,22 @@
         },
         "cross_links": [
           {
+            "source": "boe",
+            "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/f42655be-79b0-4fd4-bb90-a9a700f26a3e/1"
+          },
+          {
+            "source": "moj_api",
+            "url": "https://laws-gateway.moj.gov.sa/apis/legislations/v1/statute/get-Statute-gateway-Detail?Serial=PP5rr6HnHC8skiEH5baGkg"
+          },
+          {
             "source": "sba",
             "url": "https://sba.gov.sa"
           }
         ]
       },
       "skill_links": [
-        "legal-drafting"
+        "legal-drafting",
+        "statement-of-claim"
       ]
     },
     {
@@ -1999,6 +2018,128 @@
       "skill_links": [
         "intellectual-property-law"
       ]
+    },
+    {
+      "document_id": "legal-profession-exec-reg",
+      "runtime_source_id": "legal-profession-exec-reg",
+      "watch_registry_id": "legal_profession_exec_reg",
+      "corpus_stem": "legal-profession-exec-reg",
+      "summary_file": "sources/legal-profession-exec-reg.md",
+      "title_ar": "اللائحة التنفيذية لنظام المحاماة ١٤٤٦هـ",
+      "title_en": "Implementing Regulations of the Saudi Legal Profession Law (1446H)",
+      "decree": "قرار وزير العدل رقم (676) بتاريخ 1446/04/19هـ",
+      "publisher": "وزارة العدل",
+      "jurisdiction": "SA",
+      "authority_type": "implementing_regulation",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "article_content_watch",
+      "change_detection_profile": "moj_gateway_json",
+      "law_status": "in_force",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "moj",
+          "url": "https://laws.moj.gov.sa/legislation/5huwCrAuvCK62BbuXv7fjg"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "moj_api",
+            "url": "https://laws-gateway.moj.gov.sa/apis/legislations/v1/statute/get-Statute-gateway-Detail?Serial=5huwCrAuvCK62BbuXv7fjg"
+          },
+          {
+            "source": "sba",
+            "url": "https://sba.gov.sa"
+          }
+        ]
+      },
+      "skill_links": [
+        "legal-drafting",
+        "statement-of-claim"
+      ]
+    },
+    {
+      "document_id": "sports-law",
+      "runtime_source_id": "sports-law",
+      "watch_registry_id": "sports_law",
+      "corpus_stem": "sports-law",
+      "summary_file": "sources/sports-law.md",
+      "title_ar": "نظام الرياضة السعودي",
+      "title_en": "Saudi Sports Law (1447H)",
+      "decree": "م/121 بتاريخ 1447/06/10هـ (نشر أم القرى العدد 5129 p=28707 بتاريخ 1447/06/21هـ)",
+      "publisher": "جريدة أم القرى / وزارة الرياضة",
+      "jurisdiction": "SA",
+      "authority_type": "saudi_law",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "metadata_exact",
+      "change_detection_profile": "uqn_gazette_html",
+      "law_status": "in_force",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "uqn",
+          "url": "https://www.uqn.gov.sa/details?p=28707"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": "https://www.uqn.gov.sa/details?p=28707"
+        },
+        "cross_links": [
+          {
+            "source": "boe",
+            "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/50a73b74-b979-4baa-90b1-b3d000c23f5e/1"
+          }
+        ]
+      },
+      "skill_links": [
+        "sports-dispute"
+      ]
+    },
+    {
+      "document_id": "aml-law",
+      "runtime_source_id": "aml-law",
+      "watch_registry_id": "aml_law",
+      "corpus_stem": "aml-law",
+      "summary_file": "sources/aml-law.md",
+      "title_ar": "نظام مكافحة غسل الأموال",
+      "title_en": "Saudi Anti-Money Laundering (AML) Law",
+      "decree": "م/20 بتاريخ 1439/02/05هـ وتعديلاته (حتى م/223 بتاريخ 1447/10/27هـ)",
+      "publisher": "وزارة العدل / هيئة الخبراء بمجلس الوزراء",
+      "jurisdiction": "SA",
+      "authority_type": "saudi_law",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "article_content_watch",
+      "change_detection_profile": "moj_gateway_json",
+      "law_status": "in_force",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "moj",
+          "url": "https://laws.moj.gov.sa/legislation/Pks9qcrIXuX5Lae5DxuqhA"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "moj_api",
+            "url": "https://laws-gateway.moj.gov.sa/apis/legislations/v1/statute/get-Statute-gateway-Detail?Serial=Pks9qcrIXuX5Lae5DxuqhA"
+          }
+        ]
+      },
+      "skill_links": [
+        "compliance-check"
+      ]
     }
   ],
   "skill_gaps": [
@@ -2011,16 +2152,6 @@
       "wave": "G5",
       "status": "zatca_pdf_bidi_blocked",
       "note": "نظام ضريبة القيمة المضافة (vat-law، م/113) مسحوب حرفيًا، لكن ملف PDF الموحد للائحة التنفيذية لدى ZATCA (160 صفحة) يعاني من انعكاس ترميز RTL في طبقة النص، لذا لم يُسحب كنص حرفي بانتظار مصدر HTML/JSON رسمي سليم."
-    },
-    {
-      "gap_id": "sports-law",
-      "title_ar": "نظام الرياضة السعودي",
-      "skills": [
-        "sports-dispute"
-      ],
-      "wave": "G7",
-      "status": "pending_boe_verification",
-      "note": "قواعد FIFA وSAFF ليست نظامًا سعوديًا؛ ينتظر تحقق نظام الرياضة."
     }
   ]
 }

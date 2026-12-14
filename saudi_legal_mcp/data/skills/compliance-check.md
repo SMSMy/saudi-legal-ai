@@ -5,7 +5,7 @@
 > **هذا دليل تفكير، لا نص نظامي.** لا يُقتبس من هذا الملف كحكم. الاقتباس الرسمي من `corpus/` أو من الصفحة الرسمية، وما هنا إلا منهج تحليل.
 
 
-**Version:** 1.3 | **Applies to:** All AI assistants | **Language:** AR / EN
+**Version:** 1.4 | **Applies to:** All AI assistants | **Language:** AR / EN
 
 ---
 
@@ -359,8 +359,11 @@ What AI cannot assess in this context:
 | نظام المعاملات المدنية | م/191 لعام 1443هـ | التزامات تعاقدية تنظيمية | `sources/civil-transactions-law.md` |
 | نظام ضريبة القيمة المضافة | م/113 لعام 1438هـ وتعديلاته (أ/638 بنسبة 15% و م/52) | التسجيل، التهرب الضريبي، الغرامات (م40–45)، حفظ السجلات — مع وسم م2 وم49 بـ `base_not_operative` | `sources/vat-law.md` (`corpus/vat-law.json`) |
 | نظام ضريبة التصرفات العقارية | م/84 لعام 1446هـ (22/09/2024م) | نسبة 5%، الإعفاءات، حظر الصورية والتوثيق قبل السداد، العقوبات | `sources/rett-law.md` (`corpus/rett-law.json`) |
-| لائحة الفوترة الإلكترونية | قرار مجلس إدارة ZATCA رقم (1-20) 1442هـ (ملخص مرجعي) | الفوترة الإلكترونية — الإصدار والربط والتكامل | `sources/zatca-e-invoicing.md` |
-| اللائحة التنفيذية لضريبة القيمة المضافة ونظام مكافحة غسل الأموال | `known_gap` (`vat-exec-regulations` — ملف ZATCA PDF متأثر بترميز RTL؛ وAML/CFT) | لا يوجد متن حرفي محلي للائحة VAT أو لنظام AML بعد؛ يُفصح عن الفجوة عند الحاجة (لا توسّع في الزكاة أو الجمارك وفق خطة المشروع) | — |
+| نظام مكافحة غسل الأموال | م/20 لعام 1439هـ وتعديله م/223 لعام 1447هـ | العناية الواجبة (`aml-law/art-7`)، حفظ السجلات 10 سنوات (`aml-law/art-12`)، الإبلاغ عن الاشتباه (`aml-law/art-15`)، العقوبات (`aml-law/art-26`, `aml-law/art-27`) | `sources/aml-law.md` (`corpus/aml-law.json`) |
+| نظام المنافسة | م/75 لعام 1440هـ | حظر الممارسات المخلة بالمنافسة وإساءة الوضع المهيمن (`competition-law/art-5`, `competition-law/art-6`)، إبلاغ التركز الاقتصادي قبل 90 يومًا (`competition-law/art-7`)، الغرامة حتى 10% (`competition-law/art-19`) | `sources/competition-law.md` (`corpus/competition-law.json`) |
+| نظام التعاملات الإلكترونية | م/18 لعام 1428هـ وتعديلاته | حجية السجلات والتوقيع الإلكتروني (`e-transactions-law/art-5`, `e-transactions-law/art-10`, `e-transactions-law/art-14`) | `sources/e-transactions-law.md` (`corpus/e-transactions-law.json`) |
+| لائحة الفوترة الإلكترونية | قرار مجلس إدارة ZATCA رقم (2-6-20) 1442هـ (ملخص مرجعي) | الفوترة الإلكترونية — الإصدار والربط والتكامل | `sources/zatca-e-invoicing.md` |
+| اللائحة التنفيذية لضريبة القيمة المضافة | `known_gap` (`vat-exec-regulations` — ملف ZATCA PDF متأثر بترميز RTL) | الفجوة الوحيدة المتبقية في الامتثال؛ يُفصح عنها عند الحاجة (لا توسّع في الزكاة أو الجمارك وفق خطة المشروع) | — |
 
 **صيغ الاستشهاد:** راجع `sources/regulation-index.md` للصيغ الرسمية المعتمدة.
 

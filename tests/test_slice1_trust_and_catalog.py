@@ -174,7 +174,7 @@ def test_unified_catalog_passes_all_invariants():
     )
     assert errors == [], "\n".join(errors)
     assert load_catalog().get("schema_version") == "1.0"
-    assert len(catalog_entries()) == 51
+    assert len(catalog_entries()) == 54
 
 
 def test_anti_mixing_references_and_indices_are_never_counted_as_saudi_laws():
@@ -214,18 +214,20 @@ def test_anti_mixing_no_skill_file_as_source_file_anywhere():
 
 
 def test_documented_gaps_preserved_and_exposed_in_domain_coverage():
-    """D-022 + §20.5: commercial-agency-law and e-transactions-law stay tracked
-    as documented gaps, never silently dropped or disguised as skills."""
+    """D-022 + §20.5: commercial-agency-law and e-transactions-law were closed
+    in Final Gaps Wave into official_verbatim_local; remaining honest gaps
+    (vat-exec-regulations) stay tracked and exposed in domain_coverage."""
     for doc_id in ("commercial-agency-law", "e-transactions-law"):
         entry = get_catalog_entry(doc_id)
         assert entry is not None
-        assert entry["known_gap"] is True
-        assert entry["summary_file"] is None
-        assert entry["quote_policy"] == "navigation_only"
+        assert entry["known_gap"] is False
+        assert entry["content_status"] == "official_verbatim_local"
+        assert entry["quote_policy"] == "allow_verbatim"
 
     contract_cov = domain_coverage("contract-review")
-    assert "commercial-agency-law" in contract_cov["coverage"]["known_gaps"]
-    assert "e-transactions-law" in contract_cov["coverage"]["known_gaps"]
+    assert "commercial-agency-law" in contract_cov["coverage"]["verbatim_instruments"]
+    assert "e-transactions-law" in contract_cov["coverage"]["verbatim_instruments"]
+    assert contract_cov["coverage"]["known_gaps"] == []
 
     comm_cov = domain_coverage("commercial-dispute")
     assert "commercial-courts" in comm_cov["coverage"]["verbatim_instruments"]
@@ -233,21 +235,24 @@ def test_documented_gaps_preserved_and_exposed_in_domain_coverage():
     assert "bankruptcy-law" in comm_cov["coverage"]["verbatim_instruments"]
     assert "enforcement-law" in comm_cov["coverage"]["verbatim_instruments"]
     assert "pleadings-law" in comm_cov["coverage"]["verbatim_instruments"]
-    assert "competition-law" in comm_cov["coverage"]["summary_only_instruments"]
-    assert "enforcement-law" not in comm_cov["coverage"]["known_gaps"]
-    assert "pleadings-law" not in comm_cov["coverage"]["known_gaps"]
+    assert "competition-law" in comm_cov["coverage"]["verbatim_instruments"]
+    assert "commercial-agency-law" in comm_cov["coverage"]["verbatim_instruments"]
+    assert comm_cov["coverage"]["known_gaps"] == []
+
+    comp_cov = domain_coverage("compliance-check")
+    assert "vat-exec-regulations" in comp_cov["coverage"]["known_gaps"]
 
 
 def test_catalog_counts_and_list_legal_domains_do_not_expose_combined_sources_count():
     """D-016 / §20.5: decoupled counts, never a single combined 'sources_count'."""
     counts = catalog_summary_counts()
     assert "sources_count" not in counts
-    assert counts["verbatim_saudi_instruments_count"] == 39
-    assert counts["summary_only_saudi_instruments_count"] == 3
-    assert counts["documented_gap_saudi_instruments_count"] == 2
+    assert counts["verbatim_saudi_instruments_count"] == 46
+    assert counts["summary_only_saudi_instruments_count"] == 1
+    assert counts["documented_gap_saudi_instruments_count"] == 0
     assert counts["rulebooks_count"] == 2
     assert counts["reference_resources_count"] == 5
-    assert counts["known_skill_gaps_count"] == 4
+    assert counts["known_skill_gaps_count"] == 1
 
     domains_resp = list_legal_domains()
     assert domains_resp["catalog_schema_version"] == "1.0"
@@ -257,14 +262,15 @@ def test_catalog_counts_and_list_legal_domains_do_not_expose_combined_sources_co
 
 def test_summary_only_source_never_returns_verbatim_quotes():
     """§20.12: quote_policy=summary_only must never produce official_verbatim quotes."""
-    assert allows_verbatim_quotes("competition-law") is False
-    assert allows_verbatim_quotes("legal-profession-law") is False
     assert allows_verbatim_quotes("zatca-e-invoicing") is False
+    assert allows_verbatim_quotes("intellectual-property-law") is False
+    assert allows_verbatim_quotes("competition-law") is True
+    assert allows_verbatim_quotes("legal-profession-law") is True
     assert allows_verbatim_quotes("evidence-law") is True
     assert allows_verbatim_quotes("bankruptcy-law") is True
     assert allows_verbatim_quotes("whistleblower-protection") is True
     assert allows_verbatim_quotes("labor-law") is True
-    res = search_legal_provision("التركز الاقتصادي والممارسات المخلة بالمنافسة", "competition-law")
+    res = search_legal_provision("المرحلة الأولى الإصدار والحفظ الفوترة الإلكترونية", "zatca-e-invoicing")
     assert res["quotes"] == []
     assert res["text_origin"] != "official_verbatim"
 

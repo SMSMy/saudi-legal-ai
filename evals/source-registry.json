@@ -264,19 +264,30 @@
     "monitor": {"enabled": true, "signals": ["sector_moj", "uqn_gazette", "istitlaa"]}
   },
   "competition_law": {
+    "corpus": {
+      "files": [
+        "competition-law.json"
+      ],
+      "article_count": 28,
+      "fetched_at": "2026-12-14T04:40:07.816729+00:00",
+      "source_sha256": {
+        "competition-law": "5b601164f1890a8321ff0d2b380ba565c376f972e9f0f9672c14a68834ce474a"
+      }
+    },
     "name": "نظام المنافسة",
     "decree": "م/75",
-    "date": "1440هـ",
+    "date": "1440/06/29هـ",
     "url": "https://laws.moj.gov.sa/ar",
     "boe_reference_url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/e3605c0d-ef87-4cff-b5da-aa3f0102bbb4/1",
     "citation": "Competition Law (Royal Decree M/75 1440H)",
     "source_file": "saudi_legal_mcp/data/sources/competition-law.md",
     "url_confidence": "portal",
-    "url_rotation_note": "#14: رابط BOE محفوظ في boe_reference_url (محجوب عن CI)؛ الهدف المراقَب بوابة العدل (portal).",
+    "change_detection_profile": "boe_law_details",
+    "url_rotation_note": "Final Gaps Wave: رُقّي إلى نص حرفي (28 مادة نافذة). رابط BOE محفوظ في boe_reference_url (محجوب عن CI)؛ الهدف المراقَب بوابة العدل (portal).",
     "official_portals": ["https://gac.gov.sa", "https://www.boe.gov.sa", "https://laws.boe.gov.sa", "https://laws.moj.gov.sa/ar"],
     "sector_feed": "https://gac.gov.sa",
     "review_priority": "medium",
-    "monitor": {"enabled": true, "signals": ["sector_gac", "moj_laws_portal", "uqn_gazette", "istitlaa"]}
+    "monitor": {"enabled": true, "signals": ["boe_law_details", "sector_gac", "moj_laws_portal", "uqn_gazette"]}
   },
   "ip_copyright_law": {
     "name": "دليل التنقل في عنقود الملكية الفكرية — بوابة الهيئة السعودية للملكية الفكرية (SAIP)",
@@ -369,48 +380,80 @@
     "monitor": {"enabled": true, "signals": ["moj_laws_portal", "uqn_gazette", "istitlaa"]}
   },
   "legal_profession_law": {
-    "name": "نظام المحاماة — الهيئة السعودية للمحامين",
-    "decree": "يحتاج تحقق من النص الرسمي عبر boe.gov.sa",
-    "date": "يحتاج تحقق",
-    "url": "https://sba.gov.sa",
-    "citation": "Saudi Legal Profession Law / Saudi Bar Association (SBA) — sba.gov.sa",
+    "corpus": {
+      "files": [
+        "legal-profession-law.json"
+      ],
+      "article_count": 56,
+      "fetched_at": "2026-12-14T04:40:08.896877+00:00",
+      "source_sha256": {
+        "legal-profession-law": "fdef75c6617a23cd4bb5e7c132cf6cd58af8f0b0af40cdf48809c81594338bfe"
+      }
+    },
+    "name": "نظام المحاماة",
+    "decree": "م/38 (وتعديلاته حتى م/21 لعام 1447هـ)",
+    "date": "1422/07/28هـ",
+    "url": "https://laws.moj.gov.sa/legislation/PP5rr6HnHC8skiEH5baGkg",
+    "moj_api_url": "https://laws-gateway.moj.gov.sa/apis/legislations/v1/statute/get-Statute-gateway-Detail?Serial=PP5rr6HnHC8skiEH5baGkg",
+    "boe_reference_url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/f42655be-79b0-4fd4-bb90-a9a700f26a3e/1",
+    "citation": "Saudi Legal Profession Law (Royal Decree M/38 1422H, consolidated through M/21 1447H)",
     "source_file": "saudi_legal_mcp/data/sources/legal-profession-law.md",
-    "url_confidence": "portal",
-    "official_portals": ["https://sba.gov.sa", "https://eservice.sba.gov.sa/lawyers", "https://www.boe.gov.sa"],
+    "url_confidence": "exact",
+    "change_detection_profile": "moj_gateway_json",
+    "official_portals": ["https://laws.moj.gov.sa/legislation/PP5rr6HnHC8skiEH5baGkg", "https://laws.boe.gov.sa", "https://sba.gov.sa", "https://eservice.sba.gov.sa/lawyers"],
     "sector_feed": "https://sba.gov.sa",
-    "review_priority": "medium",
-    "monitor": {"enabled": true, "signals": ["sector_sba", "uqn_gazette", "istitlaa"]}
+    "review_priority": "high",
+    "monitor": {"enabled": true, "signals": ["moj_gateway_json", "sector_sba", "uqn_gazette"]}
   },
   "commercial_agency_law": {
-    "name": "نظام الوكالة التجارية",
-    "decree": "م/11 لعام 1382هـ وتعديلاته",
-    "date": "1382هـ",
+    "corpus": {
+      "files": [
+        "commercial-agency-law.json"
+      ],
+      "article_count": 6,
+      "fetched_at": "2026-12-14T04:40:06.477310+00:00",
+      "source_sha256": {
+        "commercial-agency-law": "f410d60f9eec93fb641fa512446aab0c860fab304ed78c08f5ce4829745e8525"
+      }
+    },
+    "name": "نظام الوكالات التجارية",
+    "decree": "مرسوم ملكي رقم 11 لعام 1382هـ وتعديلاته",
+    "date": "1382/02/20هـ",
     "url": "https://laws.moj.gov.sa/ar",
     "boe_reference_url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/b19a8aa6-7b50-43f0-ab8c-a9a700f1a446/1",
-    "citation": "Commercial Agency Law (Royal Decree M/11 1382H and amendments)",
-    "source_file": "",
-    "source_file_note": "فجوة تغطية موثقة (D-022): المهارة ليست مصدر حكم؛ أُزيلت الإشارة إلى contract-review.md.",
+    "citation": "Commercial Agency Law (Royal Decree 11 1382H and amendments)",
+    "source_file": "saudi_legal_mcp/data/sources/commercial-agency-law.md",
     "url_confidence": "portal",
-    "url_rotation_note": "#14: رابط BOE محفوظ في boe_reference_url (محجوب عن CI)؛ الهدف المراقَب بوابة العدل (portal).",
-    "official_title_note": "الاسم الرسمي على laws.boe.gov.sa هو «نظام الوكالات التجارية» (بصيغة الجمع) — صيغة الاستشهاد أعلاه تبقى مطابقة لـ regulation-index.md",
+    "change_detection_profile": "boe_law_details",
+    "url_rotation_note": "Final Gaps Wave: أُغلقت فجوة D-022 وسُحب النص الحرفي (6 مواد منها 3 معدّلة base_not_operative). رابط BOE محفوظ في boe_reference_url والهدف المراقب بوابة العدل (portal).",
     "official_portals": ["https://www.boe.gov.sa", "https://laws.boe.gov.sa", "https://mc.gov.sa", "https://laws.moj.gov.sa/ar"],
     "sector_feed": "https://mc.gov.sa",
-    "review_priority": "low",
-    "monitor": {"enabled": true, "signals": ["moj_laws_portal", "uqn_gazette", "istitlaa"]}
+    "review_priority": "medium",
+    "monitor": {"enabled": true, "signals": ["boe_law_details", "moj_laws_portal", "uqn_gazette"]}
   },
   "e_transactions_law": {
+    "corpus": {
+      "files": [
+        "e-transactions-law.json"
+      ],
+      "article_count": 31,
+      "fetched_at": "2026-12-14T04:40:07.216857+00:00",
+      "source_sha256": {
+        "e-transactions-law": "e8fcc7ea884ff741b472082f4eab33602f7ef240b6e022056a0ef88b3b9061c0"
+      }
+    },
     "name": "نظام التعاملات الإلكترونية",
     "decree": "م/18",
-    "date": "1428هـ",
+    "date": "1428/03/08هـ",
     "boe_reference_url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/6f509360-2c39-4358-ae2a-a9a700f2ed16/1",
     "citation": "Electronic Transactions Law (Royal Decree M/18 1428H)",
-    "source_file": "",
-    "source_file_note": "فجوة تغطية موثقة (D-022): فُصل عن النظرة العامة saudi-laws.md لحين سحب النص الرسمي.",
-    "url_rotation_note": "#14: حُذف url (رابط BOE محجوب عن CI — محفوظ في boe_reference_url)؛ التغطية عبر sector_feed بوابة العدل القائمة أصلًا.",
+    "source_file": "saudi_legal_mcp/data/sources/e-transactions-law.md",
+    "change_detection_profile": "boe_law_details",
+    "url_rotation_note": "Final Gaps Wave: أُغلقت فجوة D-022 وسُحب النص الحرفي (31 مادة منها المادة 24 معدّلة base_not_operative). رابط BOE محفوظ في boe_reference_url والتغطية عبر sector_feed بوابة العدل.",
     "official_portals": ["https://www.boe.gov.sa", "https://laws.boe.gov.sa", "https://laws.moj.gov.sa/ar"],
     "sector_feed": "https://laws.moj.gov.sa/ar",
-    "review_priority": "low",
-    "monitor": {"enabled": true, "signals": ["sector_moj", "uqn_gazette", "istitlaa"]}
+    "review_priority": "medium",
+    "monitor": {"enabled": true, "signals": ["boe_law_details", "sector_moj", "uqn_gazette"]}
   },
   "reac_regulations": {
     "name": "تنظيمات المركز السعودي للتحكيم العقاري (REAC)",
@@ -1058,5 +1101,80 @@
     "sector_feed": "https://www.saip.gov.sa",
     "review_priority": "high",
     "monitor": {"enabled": true, "signals": ["uqn_gazette", "sector_saip"]}
+  },
+  "legal_profession_exec_reg": {
+    "corpus": {
+      "files": [
+        "legal-profession-exec-reg.json"
+      ],
+      "article_count": 90,
+      "fetched_at": "2026-12-14T04:40:09.970709+00:00",
+      "source_sha256": {
+        "legal-profession-exec-reg": "94cebe335383e0eb1bfb8d3ef9841dc17a1a8d67458928f4f5936ceaae9016cd"
+      }
+    },
+    "name": "اللائحة التنفيذية لنظام المحاماة ١٤٤٦هـ",
+    "decree": "قرار وزير العدل رقم 676",
+    "date": "1446/04/19هـ",
+    "url": "https://laws.moj.gov.sa/legislation/5huwCrAuvCK62BbuXv7fjg",
+    "moj_api_url": "https://laws-gateway.moj.gov.sa/apis/legislations/v1/statute/get-Statute-gateway-Detail?Serial=5huwCrAuvCK62BbuXv7fjg",
+    "citation": "Legal Profession Law Implementing Regulations 1446H (MOJ Decision 676)",
+    "source_file": "saudi_legal_mcp/data/sources/legal-profession-exec-reg.md",
+    "url_confidence": "exact",
+    "change_detection_profile": "moj_gateway_json",
+    "official_portals": ["https://laws.moj.gov.sa/legislation/5huwCrAuvCK62BbuXv7fjg", "https://sba.gov.sa", "https://laws.moj.gov.sa/ar"],
+    "sector_feed": "https://laws.moj.gov.sa/ar",
+    "review_priority": "high",
+    "monitor": {"enabled": true, "signals": ["moj_gateway_json", "sector_sba", "uqn_gazette"]}
+  },
+  "sports_law": {
+    "corpus": {
+      "files": [
+        "sports-law.json"
+      ],
+      "article_count": 97,
+      "fetched_at": "2026-12-14T04:40:10.879244+00:00",
+      "source_sha256": {
+        "sports-law": "a188e4e0549daf0588422d80fdd50b3a5671a79befcc37b9d93cf9c38c67011b"
+      }
+    },
+    "name": "نظام الرياضة السعودي",
+    "decree": "م/121 (قرار مجلس الوزراء 414 — يحل محل م/55 لعام 1407هـ)",
+    "date": "1447/06/10هـ",
+    "boe_reference_url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/50a73b74-b979-4baa-90b1-b3d000c23f5e/1",
+    "gazette_url": "https://www.uqn.gov.sa/details?p=28707",
+    "citation": "Saudi Sports Law (Royal Decree M/121 1447H, UQN p=28707 — supersedes M/55 1407H)",
+    "source_file": "saudi_legal_mcp/data/sources/sports-law.md",
+    "change_detection_profile": "uqn_gazette_html",
+    "url_rotation_note": "Final Gaps Wave (G7): النص الرسمي (97 مادة نافذة، حلّ محل م/55) منشور في جريدة أم القرى www.uqn.gov.sa/details?p=28707 (exact CI-reachable) مع حفظ مرجع BOE المستقبلي في boe_reference_url.",
+    "official_portals": ["https://www.uqn.gov.sa/details?p=28707", "https://laws.boe.gov.sa"],
+    "sector_feed": "https://laws.moj.gov.sa/ar",
+    "review_priority": "high",
+    "monitor": {"enabled": true, "signals": ["uqn_gazette", "boe_law_details"]}
+  },
+  "aml_law": {
+    "corpus": {
+      "files": [
+        "aml-law.json"
+      ],
+      "article_count": 52,
+      "fetched_at": "2026-12-14T04:40:11.797467+00:00",
+      "source_sha256": {
+        "aml-law": "f92feb1fea3920ea64a942f17e05c6c5bb9603d4b8d98f3bf6f169fc508ac6ea"
+      }
+    },
+    "name": "نظام مكافحة غسل الأموال",
+    "decree": "م/20 (وتعديلاته حتى م/223 لعام 1447هـ — يحل محل م/31 لعام 1433هـ)",
+    "date": "1439/02/05هـ",
+    "url": "https://laws.moj.gov.sa/legislation/Pks9qcrIXuX5Lae5DxuqhA",
+    "moj_api_url": "https://laws-gateway.moj.gov.sa/apis/legislations/v1/statute/get-Statute-gateway-Detail?Serial=Pks9qcrIXuX5Lae5DxuqhA",
+    "citation": "Saudi Anti-Money Laundering Law (Royal Decree M/20 1439H, consolidated through M/223 1447H)",
+    "source_file": "saudi_legal_mcp/data/sources/aml-law.md",
+    "url_confidence": "exact",
+    "change_detection_profile": "moj_gateway_json",
+    "official_portals": ["https://laws.moj.gov.sa/legislation/Pks9qcrIXuX5Lae5DxuqhA", "https://laws.moj.gov.sa/ar"],
+    "sector_feed": "https://laws.moj.gov.sa/ar",
+    "review_priority": "high",
+    "monitor": {"enabled": true, "signals": ["moj_gateway_json", "uqn_gazette"]}
   }
 }

@@ -39,7 +39,7 @@ jobs:
             --max-retries 3 \
             --no-progress \
             --accept 200,429 \
-            "sources/**/*.md" "skills/**/*.md"
+            "saudi_legal_mcp/data/sources/**/*.md" "saudi_legal_mcp/data/skills/**/*.md"
         continue-on-error: true  # link failures are informational, not blocking
 
       - name: Summary

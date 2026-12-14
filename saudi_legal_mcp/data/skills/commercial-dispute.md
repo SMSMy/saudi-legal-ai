@@ -376,8 +376,8 @@ What AI cannot assess in this context:
 | نظام الشركات | م/132 لعام 1443هـ | نزاعات المساهمين والشركاء | `sources/companies-law.md` (`corpus`) | [boe.gov.sa](https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/a8376aea-1bc3-49d4-9027-aed900b555af/1) |
 | نظام التحكيم | م/34 لعام 1433هـ | شروط التحكيم والإجراءات | `sources/arbitration-law.md` (`corpus`) | [boe.gov.sa](https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/5535039e-13da-43f6-8f53-a9a700f26485/1) |
 | نظام الإفلاس | م/50 لعام 1439هـ | إعادة الهيكلة والتصفية | `sources/bankruptcy-law.md` (`corpus`) | [boe.gov.sa](https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/68204119-84f1-4789-8fad-a9ec014c3788/1) |
-| نظام الوكالة التجارية | م/11 لعام 1382هـ | نزاعات الوكلاء التجاريين — **فجوة موثقة (`known_gap` في Catalog — لا نص محلي)** | — | [boe.gov.sa](https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/b19a8aa6-7b50-43f0-ab8c-a9a700f1a446/1) |
-| نظام المنافسة | م/75 لعام 1440هـ | الممارسات المخلّة بالمنافسة (ملخص بوابة فقط — لا متن حرفي) | `sources/competition-law.md` | [boe.gov.sa](https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/e3605c0d-ef87-4cff-b5da-aa3f0102bbb4/1) |
+| نظام الوكالات التجارية | مرسوم ملكي رقم 11 لعام 1382هـ وتعديلاته | شرط الجنسية السعودية والقيد الإلزامي (`commercial-agency-law/art-1`, `commercial-agency-law/art-3`)؛ المواد 4–6 معدّلة (`base_not_operative`) | `sources/commercial-agency-law.md` (`corpus`) | [boe.gov.sa](https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/b19a8aa6-7b50-43f0-ab8c-a9a700f1a446/1) |
+| نظام المنافسة | م/75 لعام 1440هـ | الممارسات المخلّة بالمنافسة والتركز الاقتصادي (`competition-law/art-5`, `competition-law/art-6`, `competition-law/art-7`, `competition-law/art-19`) | `sources/competition-law.md` (`corpus`) | [boe.gov.sa](https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/e3605c0d-ef87-4cff-b5da-aa3f0102bbb4/1) |
 **صيغ الاستشهاد:** راجع `sources/regulation-index.md` للصيغ الرسمية المعتمدة.
 
 **المصادر الرسمية:** هيئة الخبراء بمجلس الوزراء (boe.gov.sa) — الجريدة الرسمية (أم القرى) (uqn.gov.sa) — منصة ناجز القضائية (najiz.sa) — الهيئة السعودية للتحكيم التجاري (scca.org.sa)
