@@ -352,6 +352,78 @@ SOURCES = {
         "min_articles": 12,
         "max_articles": 22,
     },
+    "vat-law": {
+        "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/f98f4238-0289-4891-8a22-a9a700f1f538/1",
+        "kind": "boe",
+        "title_ar": "نظام ضريبة القيمة المضافة",
+        "instrument": "المرسوم الملكي م/113 بتاريخ 2/11/1438هـ وتعديلاته (بما فيها الأمر الملكي أ/638 بتاريخ 15/10/1441هـ)",
+        "publisher": "هيئة الخبراء بمجلس الوزراء",
+        "min_articles": 45,
+        "max_articles": 60,
+    },
+    "rett-law": {
+        "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/eef585a5-c63a-4906-a951-b208009b3eff/1",
+        "kind": "boe",
+        "title_ar": "نظام ضريبة التصرفات العقارية",
+        "instrument": "المرسوم الملكي م/84 بتاريخ 19/3/1446هـ (22/09/2024م)",
+        "publisher": "هيئة الخبراء بمجلس الوزراء",
+        "min_articles": 15,
+        "max_articles": 28,
+    },
+    "copyright-law": {
+        "url": "https://www.uqn.gov.sa/details?p=28845",
+        "kind": "uqn",
+        "title_ar": "نظام حقوق المؤلف",
+        "instrument": "نظام حقوق المؤلف الجديد (جريدة أم القرى p=28845، نشر 1447/08/25هـ الموافق 2026-02-13م — يحل محل م/41 لعام 1424هـ)",
+        "publisher": "جريدة أم القرى",
+        "published_at": "2026-02-13",
+        "published_hijri": "1447-08-25",
+        "effective_note": "يُعمل بالنظام بعد 180 يومًا من تاريخ نشره (المادة 61) ويحل محل م/41 لعام 1424هـ (المادة 59).",
+        "min_articles": 55,
+        "max_articles": 68,
+    },
+    "trademarks-law": {
+        "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/b2d0decd-a691-45b9-9af0-a9a700f1e86f/1",
+        "kind": "boe",
+        "title_ar": "قانون (نظام) العلامات التجارية لدول مجلس التعاون لدول الخليج العربية",
+        "instrument": "المرسوم الملكي م/51 بتاريخ 26/7/1435هـ وتعديلاته",
+        "publisher": "هيئة الخبراء بمجلس الوزراء",
+        "min_articles": 45,
+        "max_articles": 60,
+    },
+    "patents-law-1425": {
+        "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/6cfde53b-e803-49be-b2c6-a9a700f1c434/1",
+        "kind": "boe",
+        "title_ar": "نظام براءات الاختراع والتصميمات التخطيطية للدارات المتكاملة والأصناف النباتية والنماذج الصناعية",
+        "instrument": "المرسوم الملكي م/27 بتاريخ 29/5/1425هـ وتعديلاته (ساري خلال الفترة الانتقالية قبل نفاذ أنظمة 1448هـ)",
+        "publisher": "هيئة الخبراء بمجلس الوزراء",
+        "min_articles": 58,
+        "max_articles": 75,
+    },
+    "patents-utility-models-law": {
+        "url": "https://www.uqn.gov.sa/decisions-and-regulations/4002498",
+        "kind": "uqn",
+        "title_ar": "نظام براءات الاختراع ونماذج المنفعة",
+        "instrument": "جريدة أم القرى — معرف 4002498 (نشر 1448/06/17هـ الموافق 2026-11-27م)",
+        "publisher": "جريدة أم القرى",
+        "published_at": "2026-11-27",
+        "published_hijri": "1448-06-17",
+        "effective_note": "يُعمل بالنظام بعد مضي 180 يومًا من تاريخ نشره في الجريدة الرسمية (المادة 69).",
+        "min_articles": 62,
+        "max_articles": 75,
+    },
+    "plant-varieties-law": {
+        "url": "https://www.uqn.gov.sa/decisions-and-regulations/4002500",
+        "kind": "uqn",
+        "title_ar": "نظام الأصناف النباتية الجديدة",
+        "instrument": "جريدة أم القرى — معرف 4002500 (نشر 1448/06/17هـ الموافق 2026-11-27م)",
+        "publisher": "جريدة أم القرى",
+        "published_at": "2026-11-27",
+        "published_hijri": "1448-06-17",
+        "effective_note": "يُعمل بالنظام بعد مضي 180 يومًا من تاريخ نشره في الجريدة الرسمية (المادة 59).",
+        "min_articles": 52,
+        "max_articles": 65,
+    },
     "designs-law": {
         "url": "https://www.uqn.gov.sa/decisions-and-regulations/4002502",
         "kind": "uqn",
@@ -510,7 +582,10 @@ def fetch(url: str, timeout: int = 90) -> bytes:
 
 
 def _is_article_heading(text: str) -> bool:
-    return clean_text(text).startswith("المادة")
+    cleaned = clean_text(text)
+    return cleaned.startswith("المادة") or bool(
+        re.match(r"^مادة\s*\(\s*[0-9٠-٩]", cleaned)
+    )
 
 
 def _first_article_heading(item: Tag) -> Optional[str]:
@@ -635,7 +710,7 @@ def _instrument_history(history: Optional[str]) -> list[dict]:
         return []
     found: list[dict] = []
     pattern = re.compile(
-        r"(?:المرسوم الملكي|مرسوم ملكي|قرار)[^()]{0,40}?(?:رقم\s*)?"
+        r"(?:المرسوم الملكي|مرسوم ملكي|الأمر الملكي|أمر ملكي|قرار)[^()]{0,40}?(?:رقم\s*)?"
         r"\(\s*([^)]+?)\s*\)[^()]{0,40}?"
         r"(?:وتاريخ|الصادر بتاريخ|بتاريخ)\s*"
         r"([0-9]{1,4}\s*/\s*[0-9]{1,2}\s*/\s*[0-9]{1,4})(?:\s*هـ?)?"
@@ -655,10 +730,20 @@ def _instrument_history(history: Optional[str]) -> list[dict]:
 
 def _parse_boe_heading_number(title: str) -> Optional[str]:
     """Parse a BOE article heading into a canonical article string, supporting
-    standard Arabic ordinals AND `مكرر` suffixes (e.g. `المادة الثامنة والخمسون
-    مكرر :` -> `'58 مكرر'`)."""
+    standard Arabic ordinals, GCC parenthesized numbers (`مادة (1) تعريفات:` -> `'1'`),
+    and `مكرر` suffixes (e.g. `المادة الثامنة والخمسون مكرر :` -> `'58 مكرر'`)."""
     head = clean_text(title.split(":")[0]).strip(" :،-.")
     for candidate in (head, clean_text(title).strip(" :،-.")):
+        m_gcc = re.match(
+            r"^(?:ال)?مادة\s*\(\s*([0-9٠-٩]{1,4})(?:\s+مكرر(?:\s*\(?\s*([0-9٠-٩]{1,2})\s*\)?)?)?\s*\)",
+            candidate,
+        )
+        if m_gcc:
+            base = m_gcc.group(1).translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789"))
+            if "مكرر" in m_gcc.group(0):
+                sub = (m_gcc.group(2) or "").translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789"))
+                return f"{base} مكرر {sub}" if sub else f"{base} مكرر"
+            return base
         m_mkr = re.search(r"\s+مكرر(?:\s*\(?\s*([0-9٠-٩]{1,2})\s*\)?)?$", candidate)
         if m_mkr:
             base_part = candidate[:m_mkr.start()].strip()

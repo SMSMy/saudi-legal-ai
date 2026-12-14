@@ -83,6 +83,8 @@ VALID_REGULATIONS: set[str] = {
     "commercial-courts-exec-reg", # ← Litigation Wave (MOJ Decision 8344 1441H)
     "companies-law",
     "competition-law",           # ← previously unregistered (file existed)
+    "copyright-law",             # ← Wave W-S2 (UQN p=28845, new 1447H/2026 Copyright Law)
+    "designs-law",               # ← Wave W-S2 (UQN 4002502, new 1448H/2026 Designs Law — D-032)
     "e-commerce-law",
     "enforcement-exec-reg",      # ← Litigation Wave (MOJ Decision 617 1448H)
     "enforcement-law",           # ← Wave G1 (BOE m/237 1447H)
@@ -91,7 +93,7 @@ VALID_REGULATIONS: set[str] = {
     "gosi-exec-reg",             # ← Wave G4 (UQN Decision 230/Taminat 1445H)
     "gosi-law",                  # ← Wave G4 (BOE m/273 1445H — new entrants)
     "gosi-law-1421",             # ← Wave G4 (BOE m/33 1421H — existing contributors)
-    "intellectual-property-law", # ← previously unregistered (file existed)
+    "intellectual-property-law", # ← SAIP IP cluster navigation hub (reference_resource, D-019)
     "judicial-costs-exec-reg",   # ← Litigation Wave (BOE Cabinet Dec 519 1443H)
     "judicial-costs-law",        # ← Litigation Wave (BOE m/16 1443H)
     "labor-exec-reg",            # ← Wave G3 (HRSD Decision 115921 1446H / 2025 PDF)
@@ -101,7 +103,10 @@ VALID_REGULATIONS: set[str] = {
     "non-saudi-property-law",    # ← Wave G6 (BOE m/14 1447H — replaces m/15 1421H)
     "off-plan-sales-law",        # ← Wave G6 (BOE m/44 1445H — Wafi)
     "open-data-judicial-sources",
+    "patents-law-1425",          # ← Wave W-S2 (BOE m/27 1425H — active during transition)
+    "patents-utility-models-law",# ← Wave W-S2 (UQN 4002498, new 1448H/2026 — D-032)
     "pdpl",
+    "plant-varieties-law",       # ← Wave W-S2 (UQN 4002500, new 1448H/2026 — D-032)
     "pleadings-exec-reg",        # ← Litigation Wave (MOJ Decision 39933/512)
     "pleadings-law",             # ← Wave G2 (BOE m/1 1435H)
     "real-estate-arbitration-reac",
@@ -109,11 +114,14 @@ VALID_REGULATIONS: set[str] = {
     "real-estate-registration-exec-reg", # ← Wave G6 (MOJ REGA Dec 20/1/T/22)
     "real-estate-registration-law",      # ← Wave G6 (BOE m/91 1443H / m/123 1447H)
     "regulation-index",
+    "rett-law",                  # ← Wave G5 (BOE m/84 1446H — Real Estate Transaction Tax)
     "saned-law",                 # ← Wave G4 (BOE m/18 1435H — SANED)
     "saudi-laws",
     "sports-law-saff",
+    "trademarks-law",            # ← Wave W-S2 (BOE m/51 1435H — GCC Trademarks Law)
     "unit-ownership-exec-reg",   # ← Wave G6 (MOJ Ministerial Dec 168 1441H)
     "unit-ownership-law",        # ← Wave G6 (BOE m/85 1441H)
+    "vat-law",                   # ← Wave G5 (BOE m/113 1438H / A/638 1441H — VAT Law)
     "whistleblower-protection",
     "zatca-e-invoicing",         # ← previously unregistered (file existed)
 }

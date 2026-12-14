@@ -279,11 +279,11 @@
     "monitor": {"enabled": true, "signals": ["sector_gac", "moj_laws_portal", "uqn_gazette", "istitlaa"]}
   },
   "ip_copyright_law": {
-    "name": "نظام حماية حقوق المؤلف (عنقود الملكية الفكرية — SAIP)",
-    "decree": "م/41 لعام 1424هـ (حقوق المؤلف ضمن العنقود)",
-    "date": "1424هـ",
+    "name": "دليل التنقل في عنقود الملكية الفكرية — بوابة الهيئة السعودية للملكية الفكرية (SAIP)",
+    "decree": "مرجع تنقل لعنقود SAIP (م/6 لعام 1439هـ — الأنظمة الستة مفككة ومراقبة بشكل مستقل)",
+    "date": "1439هـ",
     "url": "https://www.saip.gov.sa",
-    "citation": "Saudi Copyright Law (Royal Decree M/41 1424H)",
+    "citation": "SAIP Intellectual Property Cluster Navigation Hub (D-019 — split into 6 verbatim laws)",
     "source_file": "saudi_legal_mcp/data/sources/intellectual-property-law.md",
     "url_confidence": "portal",
     "official_portals": ["https://www.saip.gov.sa", "https://www.boe.gov.sa", "https://laws.boe.gov.sa"],
@@ -858,5 +858,205 @@
     "sector_feed": "https://www.rega.gov.sa",
     "review_priority": "high",
     "monitor": {"enabled": true, "signals": ["boe_law_details", "moj_laws_portal", "uqn_gazette"]}
+  },
+  "vat_law": {
+    "corpus": {
+      "files": [
+        "vat-law.json"
+      ],
+      "article_count": 53,
+      "fetched_at": "2026-12-14T04:03:27.282269+00:00",
+      "source_sha256": {
+        "vat-law": "9287e938021216a01767c12919e3abbc1d553c20f1131388921cb20c3a880754"
+      }
+    },
+    "name": "نظام ضريبة القيمة المضافة",
+    "decree": "م/113 (وتعديلاته بما فيها أ/638 بنسبة 15% و م/52)",
+    "date": "1438/11/02هـ",
+    "url": "https://laws.moj.gov.sa/ar",
+    "boe_reference_url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/f98f4238-0289-4891-8a22-a9a700f1f538/1",
+    "citation": "Saudi Value Added Tax (VAT) Law (Royal Decree M/113 1438H, amended by Royal Order A/638 1441H)",
+    "source_file": "saudi_legal_mcp/data/sources/vat-law.md",
+    "url_confidence": "portal",
+    "change_detection_profile": "boe_law_details",
+    "url_rotation_note": "Wave G5: 53 مادة (51 نافذة ومادتان معدّلتان 2 و49 بوسم base_not_operative لحماية نسبة 15%). رابط BOE محفوظ في boe_reference_url والهدف المراقب بوابة العدل (portal).",
+    "official_portals": ["https://laws.boe.gov.sa", "https://zatca.gov.sa", "https://laws.moj.gov.sa/ar"],
+    "sector_feed": "https://zatca.gov.sa",
+    "review_priority": "high",
+    "monitor": {"enabled": true, "signals": ["boe_law_details", "moj_laws_portal", "uqn_gazette"]}
+  },
+  "rett_law": {
+    "corpus": {
+      "files": [
+        "rett-law.json"
+      ],
+      "article_count": 20,
+      "fetched_at": "2026-12-14T04:02:45.694536+00:00",
+      "source_sha256": {
+        "rett-law": "d05b5057435948b01cb59128559ed46432e8f6490e4ef7066537526618cbba78"
+      }
+    },
+    "name": "نظام ضريبة التصرفات العقارية",
+    "decree": "م/84",
+    "date": "1446/03/19هـ",
+    "url": "https://laws.moj.gov.sa/ar",
+    "boe_reference_url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/eef585a5-c63a-4906-a951-b208009b3eff/1",
+    "citation": "Saudi Real Estate Transaction Tax (RETT) Law (Royal Decree M/84 1446H / 2024)",
+    "source_file": "saudi_legal_mcp/data/sources/rett-law.md",
+    "url_confidence": "portal",
+    "change_detection_profile": "boe_law_details",
+    "url_rotation_note": "Wave G5: 20 مادة نافذة (نسبة 5% على التصرف العقاري). رابط BOE محفوظ في boe_reference_url والهدف المراقب بوابة العدل (portal).",
+    "official_portals": ["https://laws.boe.gov.sa", "https://zatca.gov.sa", "https://laws.moj.gov.sa/ar"],
+    "sector_feed": "https://zatca.gov.sa",
+    "review_priority": "high",
+    "monitor": {"enabled": true, "signals": ["boe_law_details", "moj_laws_portal", "uqn_gazette"]}
+  },
+  "copyright_law": {
+    "corpus": {
+      "files": [
+        "copyright-law.json"
+      ],
+      "article_count": 61,
+      "fetched_at": "2026-12-14T04:02:46.371821+00:00",
+      "source_sha256": {
+        "copyright-law": "6f68562f06d9627e311b6b947bf26de16b01382a5d244758c7bdab72e5e2bd3a"
+      }
+    },
+    "name": "نظام حقوق المؤلف (الجديد 1447هـ)",
+    "decree": "جريدة أم القرى p=28845 (يحل محل م/41 لعام 1424هـ)",
+    "date": "1447/08/25هـ",
+    "gazette_url": "https://www.uqn.gov.sa/details?p=28845",
+    "citation": "Saudi Copyright Law (New 1447H / 2026, UQN p=28845 — supersedes M/41 1424H)",
+    "source_file": "saudi_legal_mcp/data/sources/copyright-law.md",
+    "change_detection_profile": "uqn_gazette_html",
+    "url_rotation_note": "Wave W-S2 (D-019): النص الرسمي الجديد (61 مادة نافذة، حلّ محل م/41 بموجب المادة 59) منشور في أم القرى www.uqn.gov.sa/details?p=28845 (exact CI-reachable).",
+    "official_portals": ["https://www.uqn.gov.sa/details?p=28845", "https://www.saip.gov.sa"],
+    "sector_feed": "https://www.saip.gov.sa",
+    "review_priority": "high",
+    "monitor": {"enabled": true, "signals": ["uqn_gazette", "sector_saip"]}
+  },
+  "trademarks_law": {
+    "corpus": {
+      "files": [
+        "trademarks-law.json"
+      ],
+      "article_count": 52,
+      "fetched_at": "2026-12-14T04:03:28.243440+00:00",
+      "source_sha256": {
+        "trademarks-law": "54e494015503bbddae77fa17234814e1fc1619520bd004973a5d3b234f8d7b72"
+      }
+    },
+    "name": "قانون (نظام) العلامات التجارية لدول مجلس التعاون لدول الخليج العربية",
+    "decree": "م/51 (وتعديله م/49 لعام 1442هـ)",
+    "date": "1435/07/26هـ",
+    "url": "https://laws.moj.gov.sa/ar",
+    "boe_reference_url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/b2d0decd-a691-45b9-9af0-a9a700f1e86f/1",
+    "citation": "GCC Trademarks Law in Saudi Arabia (Royal Decree M/51 1435H, amended by M/49 1442H)",
+    "source_file": "saudi_legal_mcp/data/sources/trademarks-law.md",
+    "url_confidence": "portal",
+    "change_detection_profile": "boe_law_details",
+    "url_rotation_note": "Wave W-S2 (D-019): 52 مادة (51 نافذة والمادة 1 معدّلة بـ م/49 بوسم base_not_operative). رابط BOE محفوظ في boe_reference_url والهدف المراقب بوابة العدل (portal).",
+    "official_portals": ["https://laws.boe.gov.sa", "https://www.saip.gov.sa", "https://laws.moj.gov.sa/ar"],
+    "sector_feed": "https://www.saip.gov.sa",
+    "review_priority": "high",
+    "monitor": {"enabled": true, "signals": ["boe_law_details", "moj_laws_portal", "sector_saip", "uqn_gazette"]}
+  },
+  "patents_law_1425": {
+    "corpus": {
+      "files": [
+        "patents-law-1425.json"
+      ],
+      "article_count": 65,
+      "fetched_at": "2026-12-14T04:03:29.144708+00:00",
+      "source_sha256": {
+        "patents-law-1425": "09b1e7f4eb6867be42f91f20aaeef7f388eb2ceb67cca93675018262d2ea4466"
+      }
+    },
+    "name": "نظام براءات الاختراع والتصميمات التخطيطية للدارات المتكاملة والأصناف النباتية والنماذج الصناعية",
+    "decree": "م/27 (ساري خلال الفترة الانتقالية)",
+    "date": "1425/05/29هـ",
+    "url": "https://laws.moj.gov.sa/ar",
+    "boe_reference_url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/6cfde53b-e803-49be-b2c6-a9a700f1c434/1",
+    "citation": "Saudi Patents, Layout-Designs, Plant Varieties and Industrial Models Law (Royal Decree M/27 1425H — transitional)",
+    "source_file": "saudi_legal_mcp/data/sources/patents-law-1425.md",
+    "url_confidence": "portal",
+    "change_detection_profile": "boe_law_details",
+    "url_rotation_note": "Wave W-S2 (D-019): 65 مادة (61 نافذة و4 معدّلة بوسم base_not_operative) — سارٍ لحين نفاذ أنظمة 1448هـ الثلاثة بعد 180 يومًا. رابط BOE محفوظ في boe_reference_url والهدف المراقب بوابة العدل (portal).",
+    "official_portals": ["https://laws.boe.gov.sa", "https://www.saip.gov.sa", "https://laws.moj.gov.sa/ar"],
+    "sector_feed": "https://www.saip.gov.sa",
+    "review_priority": "high",
+    "monitor": {"enabled": true, "signals": ["boe_law_details", "moj_laws_portal", "sector_saip", "uqn_gazette"]}
+  },
+  "patents_utility_models_law": {
+    "corpus": {
+      "files": [
+        "patents-utility-models-law.json"
+      ],
+      "article_count": 69,
+      "fetched_at": "2026-12-14T04:03:30.007839+00:00",
+      "source_sha256": {
+        "patents-utility-models-law": "15bcceab7b032920138437d72285ef1fe7f54a33046133937ca78108598b3cd3"
+      }
+    },
+    "name": "نظام براءات الاختراع ونماذج المنفعة (الجديد 1448هـ)",
+    "decree": "جريدة أم القرى 4002498 (نفاذ مؤجل +180 يومًا)",
+    "date": "1448/06/17هـ",
+    "gazette_url": "https://www.uqn.gov.sa/decisions-and-regulations/4002498",
+    "citation": "Saudi Patents and Utility Models Law (New 1448H / 2026, UQN 4002498 — D-032)",
+    "source_file": "saudi_legal_mcp/data/sources/patents-utility-models-law.md",
+    "change_detection_profile": "uqn_gazette_html",
+    "url_rotation_note": "Wave W-S2 (D-032): منشور في أم القرى 4002498 بتاريخ 2026-11-27م (69 مادة، نفاذ مؤجل +180 يومًا، exact CI-reachable).",
+    "official_portals": ["https://www.uqn.gov.sa/decisions-and-regulations/4002498", "https://www.saip.gov.sa"],
+    "sector_feed": "https://www.saip.gov.sa",
+    "review_priority": "high",
+    "monitor": {"enabled": true, "signals": ["uqn_gazette", "sector_saip"]}
+  },
+  "designs_law": {
+    "corpus": {
+      "files": [
+        "designs-law.json"
+      ],
+      "article_count": 48,
+      "fetched_at": "2026-12-14T04:03:30.735944+00:00",
+      "source_sha256": {
+        "designs-law": "abfb90ba5aeecbbb5446250e8cad2a057873c10c263c27f266aef8cb631a5637"
+      }
+    },
+    "name": "نظام التصاميم (الجديد 1448هـ)",
+    "decree": "جريدة أم القرى 4002502 (نفاذ مؤجل +180 يومًا)",
+    "date": "1448/06/17هـ",
+    "gazette_url": "https://www.uqn.gov.sa/decisions-and-regulations/4002502",
+    "citation": "Saudi Designs Law (New 1448H / 2026, UQN 4002502 — D-032)",
+    "source_file": "saudi_legal_mcp/data/sources/designs-law.md",
+    "change_detection_profile": "uqn_gazette_html",
+    "url_rotation_note": "Wave W-S2 (D-032): منشور في أم القرى 4002502 بتاريخ 2026-11-27م (48 مادة، نفاذ مؤجل +180 يومًا، exact CI-reachable).",
+    "official_portals": ["https://www.uqn.gov.sa/decisions-and-regulations/4002502", "https://www.saip.gov.sa"],
+    "sector_feed": "https://www.saip.gov.sa",
+    "review_priority": "high",
+    "monitor": {"enabled": true, "signals": ["uqn_gazette", "sector_saip"]}
+  },
+  "plant_varieties_law": {
+    "corpus": {
+      "files": [
+        "plant-varieties-law.json"
+      ],
+      "article_count": 59,
+      "fetched_at": "2026-12-14T04:03:31.769610+00:00",
+      "source_sha256": {
+        "plant-varieties-law": "58cb2aa60adc1aca0478d6cc6bc44158288850f00ad6f9400e7aa1c3469727c4"
+      }
+    },
+    "name": "نظام الأصناف النباتية الجديدة (الجديد 1448هـ)",
+    "decree": "جريدة أم القرى 4002500 (نفاذ مؤجل +180 يومًا)",
+    "date": "1448/06/17هـ",
+    "gazette_url": "https://www.uqn.gov.sa/decisions-and-regulations/4002500",
+    "citation": "Saudi New Plant Varieties Law (New 1448H / 2026, UQN 4002500 — D-032)",
+    "source_file": "saudi_legal_mcp/data/sources/plant-varieties-law.md",
+    "change_detection_profile": "uqn_gazette_html",
+    "url_rotation_note": "Wave W-S2 (D-032): منشور في أم القرى 4002500 بتاريخ 2026-11-27م (59 مادة، نفاذ مؤجل +180 يومًا، exact CI-reachable).",
+    "official_portals": ["https://www.uqn.gov.sa/decisions-and-regulations/4002500", "https://www.saip.gov.sa"],
+    "sector_feed": "https://www.saip.gov.sa",
+    "review_priority": "high",
+    "monitor": {"enabled": true, "signals": ["uqn_gazette", "sector_saip"]}
   }
 }

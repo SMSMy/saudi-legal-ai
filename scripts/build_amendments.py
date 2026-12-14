@@ -45,6 +45,7 @@ STEMS = (
     "enforcement-law", "pleadings-law",
     "gosi-law-1421", "saned-law",
     "real-estate-registration-law",
+    "vat-law", "trademarks-law", "patents-law-1425",
 )
 
 # Display-only typo corrections: (old, new).  Never touches text/sha256.
@@ -75,11 +76,11 @@ def _extract_instrument(segment: str, fallback: list[dict]) -> tuple[str, str]:
     # All instruments found are recorded in the op note when >1.
     pairs: list[tuple[str, str]] = []
     for m in re.finditer(
-        r"(?:المرسوم الملكي\s+(?:رقم\s*)?\(?\s*م\s*/\s*(\d+)\s*\)?|قرار مجلس الوزراء رقم\s*\(?\s*(\d+))",
+        r"(?:المرسوم الملكي\s+(?:رقم\s*)?\(?\s*م\s*/\s*(\d+)\s*\)?|الأمر الملكي\s+(?:رقم\s*)?\(?\s*أ\s*/\s*(\d+)\s*\)?|قرار مجلس الوزراء رقم\s*\(?\s*(\d+))",
         segment,
     ):
-        num = m.group(1) or m.group(2)
-        prefix = "م/" if m.group(1) else "ق/"
+        num = m.group(1) or m.group(2) or m.group(3)
+        prefix = "م/" if m.group(1) else ("أ/" if m.group(2) else "ق/")
         tail = segment[m.end():m.end() + 60]
         dm = re.search(r"تاريخ\s+(\d{1,4})\s*/\s*(\d{1,2})\s*/\s*(\d{1,4})\s*ه?", tail)
         date = ""

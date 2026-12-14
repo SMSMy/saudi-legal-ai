@@ -1,0 +1,14 @@
+{
+  "id": "trademarks-law",
+  "path": "sources/trademarks-law.md",
+  "sha256": "2419ef7d05ed2b41f530b8e4d60bfb05feb3590565078decf38259aaa9adae52",
+  "generated_at": "2026-12-14T04:09:20.334430+00:00",
+  "metadata_status": "needs_review",
+  "verification_status": "unverified",
+  "verified_by": null,
+  "verified_at": null,
+  "verification_scope": [],
+  "review_due_at": null,
+  "review_notes": null,
+  "approval_commit": null
+}

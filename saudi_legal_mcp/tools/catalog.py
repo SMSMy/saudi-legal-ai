@@ -431,8 +431,13 @@ def validate_catalog(
         if doc_id in ("fifa-rstp", "sports-law-saff") and auth in SAUDI_INSTRUMENT_AUTHORITIES:
             errors.append(f"{doc_id}: FIFA/SAFF must never be classified as {auth}")
 
-        # Anti-mixing guard 4: internal/reference/dataset entries are never saudi_law
-        if doc_id in ("regulation-index", "saudi-laws", "open-data-judicial-sources"):
+        # Anti-mixing guard 4: internal/reference/dataset entries (and D-019 IP hub) are never saudi_law
+        if doc_id in (
+            "regulation-index",
+            "saudi-laws",
+            "open-data-judicial-sources",
+            "intellectual-property-law",
+        ):
             if auth in SAUDI_INSTRUMENT_AUTHORITIES:
                 errors.append(f"{doc_id}: reference/index/dataset must not be {auth}")
 

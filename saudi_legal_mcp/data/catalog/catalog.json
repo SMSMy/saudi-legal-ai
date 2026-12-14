@@ -674,14 +674,14 @@
       "watch_registry_id": "ip_copyright_law",
       "corpus_stem": null,
       "summary_file": "sources/intellectual-property-law.md",
-      "title_ar": "نظام حماية حقوق المؤلف (عنقود الملكية الفكرية — مؤقت قبل التفكيك)",
-      "title_en": "Intellectual Property Cluster (Pending Split into 5 Instruments — D-019/D-032)",
-      "decree": "م/41 لعام 1424هـ (حقوق المؤلف ضمن العنقود)",
+      "title_ar": "دليل التنقل في عنقود أنظمة الملكية الفكرية (مرجع تنقل فقط — D-019)",
+      "title_en": "Saudi Intellectual Property Cluster Navigation Hub (Reference Only — D-019)",
+      "decree": "مرجع تنقل لعنقود SAIP (م/6 لعام 1439هـ) — فُكِّك إلى 6 صكوك نظامية حرفية مستقلة",
       "publisher": "الهيئة السعودية للملكية الفكرية (SAIP)",
       "jurisdiction": "SA",
-      "authority_type": "saudi_law",
+      "authority_type": "reference_resource",
       "content_status": "summary_portal_only",
-      "quote_policy": "summary_only",
+      "quote_policy": "navigation_only",
       "link_type": "portal",
       "monitoring_strength": "portal_only",
       "known_gap": false,
@@ -1667,28 +1667,350 @@
         "real-estate-contracts",
         "compliance-check"
       ]
+    },
+    {
+      "document_id": "vat-law",
+      "runtime_source_id": "vat-law",
+      "watch_registry_id": "vat_law",
+      "corpus_stem": "vat-law",
+      "summary_file": "sources/vat-law.md",
+      "title_ar": "نظام ضريبة القيمة المضافة",
+      "title_en": "Saudi Value Added Tax (VAT) Law",
+      "decree": "م/113 بتاريخ 1438/11/02هـ وتعديلاته (بما فيها الأمر الملكي أ/638 بتاريخ 1441/10/15هـ و م/52)",
+      "publisher": "هيئة الخبراء بمجلس الوزراء",
+      "jurisdiction": "SA",
+      "authority_type": "saudi_law",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "portal_only",
+      "change_detection_profile": "boe_law_details",
+      "law_status": "in_force",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "boe",
+          "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/f98f4238-0289-4891-8a22-a9a700f1f538/1"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "zatca",
+            "url": "https://zatca.gov.sa"
+          },
+          {
+            "source": "moj",
+            "url": "https://laws.moj.gov.sa/ar"
+          }
+        ]
+      },
+      "skill_links": [
+        "compliance-check",
+        "contract-review"
+      ]
+    },
+    {
+      "document_id": "rett-law",
+      "runtime_source_id": "rett-law",
+      "watch_registry_id": "rett_law",
+      "corpus_stem": "rett-law",
+      "summary_file": "sources/rett-law.md",
+      "title_ar": "نظام ضريبة التصرفات العقارية",
+      "title_en": "Saudi Real Estate Transaction Tax (RETT) Law",
+      "decree": "م/84 بتاريخ 1446/03/19هـ (22/09/2024م)",
+      "publisher": "هيئة الخبراء بمجلس الوزراء",
+      "jurisdiction": "SA",
+      "authority_type": "saudi_law",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "portal_only",
+      "change_detection_profile": "boe_law_details",
+      "law_status": "in_force",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "boe",
+          "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/eef585a5-c63a-4906-a951-b208009b3eff/1"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "zatca",
+            "url": "https://zatca.gov.sa"
+          },
+          {
+            "source": "moj",
+            "url": "https://laws.moj.gov.sa/ar"
+          }
+        ]
+      },
+      "skill_links": [
+        "compliance-check",
+        "real-estate-contracts"
+      ]
+    },
+    {
+      "document_id": "copyright-law",
+      "runtime_source_id": "copyright-law",
+      "watch_registry_id": "copyright_law",
+      "corpus_stem": "copyright-law",
+      "summary_file": "sources/copyright-law.md",
+      "title_ar": "نظام حقوق المؤلف (الجديد 1447هـ)",
+      "title_en": "Saudi Copyright Law (New 1447H / 2026)",
+      "decree": "جريدة أم القرى p=28845 بتاريخ 1447/08/25هـ (2026-02-13م) — يحل محل م/41 لعام 1424هـ",
+      "publisher": "جريدة أم القرى / الهيئة السعودية للملكية الفكرية",
+      "jurisdiction": "SA",
+      "authority_type": "saudi_law",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "metadata_exact",
+      "change_detection_profile": "uqn_gazette_html",
+      "law_status": "in_force",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "uqn",
+          "url": "https://www.uqn.gov.sa/details?p=28845"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": "https://www.uqn.gov.sa/details?p=28845"
+        },
+        "cross_links": [
+          {
+            "source": "saip",
+            "url": "https://www.saip.gov.sa"
+          }
+        ]
+      },
+      "skill_links": [
+        "intellectual-property-law",
+        "contract-review"
+      ]
+    },
+    {
+      "document_id": "trademarks-law",
+      "runtime_source_id": "trademarks-law",
+      "watch_registry_id": "trademarks_law",
+      "corpus_stem": "trademarks-law",
+      "summary_file": "sources/trademarks-law.md",
+      "title_ar": "قانون (نظام) العلامات التجارية لدول مجلس التعاون لدول الخليج العربية",
+      "title_en": "GCC Trademarks Law (Saudi Arabia)",
+      "decree": "م/51 بتاريخ 1435/07/26هـ وتعديله م/49 بتاريخ 1442/06/01هـ",
+      "publisher": "هيئة الخبراء بمجلس الوزراء",
+      "jurisdiction": "SA",
+      "authority_type": "saudi_law",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "portal_only",
+      "change_detection_profile": "boe_law_details",
+      "law_status": "in_force",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "boe",
+          "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/b2d0decd-a691-45b9-9af0-a9a700f1e86f/1"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "saip",
+            "url": "https://www.saip.gov.sa"
+          },
+          {
+            "source": "moj",
+            "url": "https://laws.moj.gov.sa/ar"
+          }
+        ]
+      },
+      "skill_links": [
+        "intellectual-property-law",
+        "commercial-dispute"
+      ]
+    },
+    {
+      "document_id": "patents-law-1425",
+      "runtime_source_id": "patents-law-1425",
+      "watch_registry_id": "patents_law_1425",
+      "corpus_stem": "patents-law-1425",
+      "summary_file": "sources/patents-law-1425.md",
+      "title_ar": "نظام براءات الاختراع والتصميمات التخطيطية للدارات المتكاملة والأصناف النباتية والنماذج الصناعية",
+      "title_en": "Saudi Patents, Layout-Designs, Plant Varieties and Industrial Models Law (1425H — Transitional)",
+      "decree": "م/27 بتاريخ 1425/05/29هـ وتعديلاته (ساري خلال الفترة الانتقالية)",
+      "publisher": "هيئة الخبراء بمجلس الوزراء",
+      "jurisdiction": "SA",
+      "authority_type": "saudi_law",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "portal_only",
+      "change_detection_profile": "boe_law_details",
+      "law_status": "in_force",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "boe",
+          "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/6cfde53b-e803-49be-b2c6-a9a700f1c434/1"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "saip",
+            "url": "https://www.saip.gov.sa"
+          },
+          {
+            "source": "moj",
+            "url": "https://laws.moj.gov.sa/ar"
+          }
+        ]
+      },
+      "skill_links": [
+        "intellectual-property-law"
+      ]
+    },
+    {
+      "document_id": "patents-utility-models-law",
+      "runtime_source_id": "patents-utility-models-law",
+      "watch_registry_id": "patents_utility_models_law",
+      "corpus_stem": "patents-utility-models-law",
+      "summary_file": "sources/patents-utility-models-law.md",
+      "title_ar": "نظام براءات الاختراع ونماذج المنفعة (الجديد 1448هـ)",
+      "title_en": "Saudi Patents and Utility Models Law (New 1448H / 2026 — D-032)",
+      "decree": "جريدة أم القرى 4002498 بتاريخ 1448/06/17هـ (2026-11-27م — نفاذ مؤجل +180 يومًا)",
+      "publisher": "جريدة أم القرى / الهيئة السعودية للملكية الفكرية",
+      "jurisdiction": "SA",
+      "authority_type": "saudi_law",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "metadata_exact",
+      "change_detection_profile": "uqn_gazette_html",
+      "law_status": "published_deferred",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "uqn",
+          "url": "https://www.uqn.gov.sa/decisions-and-regulations/4002498"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": "https://www.uqn.gov.sa/decisions-and-regulations/4002498"
+        },
+        "cross_links": [
+          {
+            "source": "saip",
+            "url": "https://www.saip.gov.sa"
+          }
+        ]
+      },
+      "skill_links": [
+        "intellectual-property-law"
+      ]
+    },
+    {
+      "document_id": "designs-law",
+      "runtime_source_id": "designs-law",
+      "watch_registry_id": "designs_law",
+      "corpus_stem": "designs-law",
+      "summary_file": "sources/designs-law.md",
+      "title_ar": "نظام التصاميم (الجديد 1448هـ)",
+      "title_en": "Saudi Designs Law (New 1448H / 2026 — D-032)",
+      "decree": "جريدة أم القرى 4002502 بتاريخ 1448/06/17هـ (2026-11-27م — نفاذ مؤجل +180 يومًا)",
+      "publisher": "جريدة أم القرى / الهيئة السعودية للملكية الفكرية",
+      "jurisdiction": "SA",
+      "authority_type": "saudi_law",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "metadata_exact",
+      "change_detection_profile": "uqn_gazette_html",
+      "law_status": "published_deferred",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "uqn",
+          "url": "https://www.uqn.gov.sa/decisions-and-regulations/4002502"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": "https://www.uqn.gov.sa/decisions-and-regulations/4002502"
+        },
+        "cross_links": [
+          {
+            "source": "saip",
+            "url": "https://www.saip.gov.sa"
+          }
+        ]
+      },
+      "skill_links": [
+        "intellectual-property-law"
+      ]
+    },
+    {
+      "document_id": "plant-varieties-law",
+      "runtime_source_id": "plant-varieties-law",
+      "watch_registry_id": "plant_varieties_law",
+      "corpus_stem": "plant-varieties-law",
+      "summary_file": "sources/plant-varieties-law.md",
+      "title_ar": "نظام الأصناف النباتية الجديدة (الجديد 1448هـ)",
+      "title_en": "Saudi New Plant Varieties Law (New 1448H / 2026 — D-032)",
+      "decree": "جريدة أم القرى 4002500 بتاريخ 1448/06/17هـ (2026-11-27م — نفاذ مؤجل +180 يومًا)",
+      "publisher": "جريدة أم القرى / الهيئة السعودية للملكية الفكرية",
+      "jurisdiction": "SA",
+      "authority_type": "saudi_law",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "metadata_exact",
+      "change_detection_profile": "uqn_gazette_html",
+      "law_status": "published_deferred",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "uqn",
+          "url": "https://www.uqn.gov.sa/decisions-and-regulations/4002500"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": "https://www.uqn.gov.sa/decisions-and-regulations/4002500"
+        },
+        "cross_links": [
+          {
+            "source": "saip",
+            "url": "https://www.saip.gov.sa"
+          }
+        ]
+      },
+      "skill_links": [
+        "intellectual-property-law"
+      ]
     }
   ],
   "skill_gaps": [
     {
-      "gap_id": "vat-law",
-      "title_ar": "نظام ضريبة القيمة المضافة ولائحته التنفيذية",
+      "gap_id": "vat-exec-regulations",
+      "title_ar": "اللائحة التنفيذية لنظام ضريبة القيمة المضافة",
       "skills": [
         "compliance-check"
       ],
       "wave": "G5",
-      "status": "pending_ingest",
-      "note": "فحوص VAT في مهارة الامتثال لا تستند إلى نص حرفي بعد."
-    },
-    {
-      "gap_id": "designs-law",
-      "title_ar": "نظام التصاميم (أم القرى 4002502)",
-      "skills": [
-        "intellectual-property-law"
-      ],
-      "wave": "G7",
-      "status": "uqn_registered_pending_ingest",
-      "note": "مسجّل بموجب D-032 (نُشر في أم القرى 27-11-2026)؛ غير موجود في BOE بعد وينتظر السحب الكامل."
+      "status": "zatca_pdf_bidi_blocked",
+      "note": "نظام ضريبة القيمة المضافة (vat-law، م/113) مسحوب حرفيًا، لكن ملف PDF الموحد للائحة التنفيذية لدى ZATCA (160 صفحة) يعاني من انعكاس ترميز RTL في طبقة النص، لذا لم يُسحب كنص حرفي بانتظار مصدر HTML/JSON رسمي سليم."
     },
     {
       "gap_id": "sports-law",

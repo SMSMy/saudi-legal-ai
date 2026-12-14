@@ -336,9 +336,10 @@ def test_g3_g4_gaps_closed_and_upgraded_skills_verify_citations():
         assert not (verbatim & gaps), skill_id
         assert {"labor-exec-reg", "gosi-law", "gosi-exec-reg", "gosi-law-1421", "saned-law"} <= verbatim
 
-    # Compliance check still honestly keeps VAT as an open gap (Wave G5).
+    # Compliance check closed vat-law in Wave G5 while honestly keeping the
+    # ZATCA VAT implementing regulations PDF bidi limitation as an open gap.
     comp_gaps = set(domain_coverage("compliance-check")["coverage"]["known_gaps"])
-    assert "vat-law" in comp_gaps
+    assert "vat-exec-regulations" in comp_gaps
 
     # Every explicit `source/art-N` cited in upgraded labor & compliance skills exists in corpus.
     for skill_id in ("labor-law-analysis", "compliance-check"):

@@ -1,0 +1,14 @@
+{
+  "id": "plant-varieties-law",
+  "path": "sources/plant-varieties-law.md",
+  "sha256": "d02dcb10a965e207b2aa46f1deda17c31d9c1fc216a9c3f07638424319a40eb1",
+  "generated_at": "2026-12-14T04:09:20.282191+00:00",
+  "metadata_status": "needs_review",
+  "verification_status": "unverified",
+  "verified_by": null,
+  "verified_at": null,
+  "verification_scope": [],
+  "review_due_at": null,
+  "review_notes": null,
+  "approval_commit": null
+}

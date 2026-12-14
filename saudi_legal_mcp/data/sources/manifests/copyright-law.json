@@ -1,0 +1,14 @@
+{
+  "id": "copyright-law",
+  "path": "sources/copyright-law.md",
+  "sha256": "8f8052f3e130390c85c398c389f2188501ba7f40dc556b7b9f9746ca9561284b",
+  "generated_at": "2026-12-14T04:09:20.187586+00:00",
+  "metadata_status": "needs_review",
+  "verification_status": "unverified",
+  "verified_by": null,
+  "verified_at": null,
+  "verification_scope": [],
+  "review_due_at": null,
+  "review_notes": null,
+  "approval_commit": null
+}

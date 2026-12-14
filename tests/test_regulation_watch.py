@@ -264,7 +264,7 @@ def test_real_registry_offline_run_reports_five_flags_without_actionable():
     repo = Path(__file__).parent.parent
     registry = rw.load_registry(repo / "evals" / "source-registry.json")
     results = rw.run_checks(registry, {"entries": {}}, offline=True)
-    assert len(results) == 40
+    assert len(results) == 48
     s = rw.summarize(results)
     assert s["actionable"] == []
     assert len(s["flagged"]) == 5
@@ -302,6 +302,10 @@ VERIFIED_BOE_REFERENCES = {
     "real_estate_brokerage_law": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/f1bfd1f1-0c50-468e-b9a5-aeee008e493a/1",
     "off_plan_sales_law": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/99613e6a-6b85-423c-87af-b0ec00b4633e/1",
     "non_saudi_property_law": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/a1bdadb5-c518-48bb-a1d0-b33000e66fd1/1",
+    "vat_law": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/f98f4238-0289-4891-8a22-a9a700f1f538/1",
+    "rett_law": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/eef585a5-c63a-4906-a951-b208009b3eff/1",
+    "trademarks_law": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/b2d0decd-a691-45b9-9af0-a9a700f1e86f/1",
+    "patents_law_1425": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/6cfde53b-e803-49be-b2c6-a9a700f1c434/1",
 }
 
 VERIFIED_GAZETTE_URLS = {
@@ -309,6 +313,10 @@ VERIFIED_GAZETTE_URLS = {
     "pdpl_exec_regs": "https://uqn.gov.sa/details?p=23595",
     "gosi_law": "https://www.uqn.gov.sa/details?p=25239",
     "gosi_exec_reg": "https://www.uqn.gov.sa/details?p=25240",
+    "copyright_law": "https://www.uqn.gov.sa/details?p=28845",
+    "patents_utility_models_law": "https://www.uqn.gov.sa/decisions-and-regulations/4002498",
+    "designs_law": "https://www.uqn.gov.sa/decisions-and-regulations/4002502",
+    "plant_varieties_law": "https://www.uqn.gov.sa/decisions-and-regulations/4002500",
 }
 
 # #14 coverage model: BOE LawDetails pages are geo-blocked from GitHub runners
@@ -327,6 +335,7 @@ HONEST_PORTAL_PRIMARIES = {
     "labor_inspection_reg", "gosi_law_1421", "saned_law",
     "real_estate_registration_law", "unit_ownership_law",
     "real_estate_brokerage_law", "off_plan_sales_law", "non_saudi_property_law",
+    "vat_law", "rett_law", "trademarks_law", "patents_law_1425",
 }
 
 # Rulebooks tracked on a documents index rather than one named document.

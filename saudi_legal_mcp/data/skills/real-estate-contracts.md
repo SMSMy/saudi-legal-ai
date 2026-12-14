@@ -374,6 +374,7 @@ What AI cannot assess in this context:
 | نظام الوساطة العقارية | م/130 لعام 1443هـ | الترخيص، التسجيل الإلكتروني، عمولة 2.5%، العقوبات | `sources/real-estate-brokerage-law.md` (`corpus/real-estate-brokerage-law.json`) |
 | نظام بيع وتأجير مشروعات عقارية على الخارطة (وافي) | م/44 لعام 1445هـ | قيد المطورين، حساب الضمان، حماية المشتري والمستأجر | `sources/off-plan-sales-law.md` (`corpus/off-plan-sales-law.json`) |
 | نظام تملك غير السعوديين للعقار | م/14 لعام 1447هـ (يحل محل م/15 لعام 1421هـ) | النطاق الجغرافي، الشركات والصناديق، رسم 5%، العقوبات | `sources/non-saudi-property-law.md` (`corpus/non-saudi-property-law.json`) |
+| نظام ضريبة التصرفات العقارية | م/84 لعام 1446هـ | ضريبة 5%، الإعفاءات، منع الصورية وحظر التوثيق قبل السداد (`rett-law/art-2`, `rett-law/art-19`) | `sources/rett-law.md` (`corpus/rett-law.json`) |
 | نظام الشركات | م/132 لعام 1443هـ | عقارات الشركات والتصرف فيها | `sources/companies-law.md` |
 | المركز السعودي للتحكيم العقاري (REAC) | reac.rega.gov.sa | مرجع مؤسسي لتحكيم النزاعات العقارية (ليس نظامًا سعوديًا) | `sources/real-estate-arbitration-reac.md` |
 | تنظيمات منصة إيجار / نظام رسوم الأراضي البيضاء والعقارات الشاغرة | م/4 وتعديل م/244 لعام 1446هـ / لوائح REGA | لا يوجد متن حرفي محلي بعد — تحقق من `laws.boe.gov.sa` و`ejar.sa` | — |

@@ -1,0 +1,14 @@
+{
+  "id": "rett-law",
+  "path": "sources/rett-law.md",
+  "sha256": "868c68ac5a13521e23db099de09fef92c209ccd131502341b5b4a4e747cedc1f",
+  "generated_at": "2026-12-14T04:09:20.323628+00:00",
+  "metadata_status": "needs_review",
+  "verification_status": "unverified",
+  "verified_by": null,
+  "verified_at": null,
+  "verification_scope": [],
+  "review_due_at": null,
+  "review_notes": null,
+  "approval_commit": null
+}

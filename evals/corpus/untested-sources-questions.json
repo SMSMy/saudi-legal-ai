@@ -322,5 +322,77 @@
     "expected_answer_contains": ["5", "الهيئة"],
     "should_abstain": false,
     "difficulty": "factual"
+  },
+  {
+    "id": "vat-001",
+    "question": "ما غرامة عدم التقدم بطلب التسجيل في نظام ضريبة القيمة المضافة خلال المدد المحددة في اللائحة؟",
+    "expected_source_id": "vat-law",
+    "expected_section_hint": "غرامة عدم التسجيل",
+    "expected_answer_contains": ["عشرة آلاف", "التسجيل"],
+    "should_abstain": false,
+    "difficulty": "factual"
+  },
+  {
+    "id": "rett-001",
+    "question": "ما نسبة ضريبة التصرفات العقارية المفروضة على التصرف العقاري في نظام ضريبة التصرفات العقارية؟",
+    "expected_source_id": "rett-law",
+    "expected_section_hint": "نسبة الضريبة",
+    "expected_answer_contains": ["5%", "خمسة بالمائة"],
+    "should_abstain": false,
+    "difficulty": "factual"
+  },
+  {
+    "id": "copy-001",
+    "question": "ما مدة حماية حقوق المؤلف المالية في المصنف بعد وفاة المؤلف في نظام حقوق المؤلف الجديد؟",
+    "expected_source_id": "copyright-law",
+    "expected_section_hint": "مدد الحماية المالية",
+    "expected_answer_contains": ["خمسين", "وفاته"],
+    "should_abstain": false,
+    "difficulty": "factual"
+  },
+  {
+    "id": "tm-001",
+    "question": "ما مدة الحماية المترتبة على تسجيل العلامة التجارية وما مهلة الاعتراض بعد النشر في نظام العلامات التجارية الخليجي؟",
+    "expected_source_id": "trademarks-law",
+    "expected_section_hint": "مدة الحماية",
+    "expected_answer_contains": ["سنوات", "التجديد"],
+    "should_abstain": false,
+    "difficulty": "factual"
+  },
+  {
+    "id": "pat1425-001",
+    "question": "ما مدة حماية براءة الاختراع وشهادة النموذج الصناعي في نظام براءات الاختراع الصادر بالمرسوم م/27 لعام 1425هـ؟",
+    "expected_source_id": "patents-law-1425",
+    "expected_section_hint": "مدد الحماية",
+    "expected_answer_contains": ["عشرون سنة", "عشر سنوات"],
+    "should_abstain": false,
+    "difficulty": "factual"
+  },
+  {
+    "id": "patnew-001",
+    "question": "ما مدة حماية براءة الاختراع وشهادة نموذج المنفعة في نظام براءات الاختراع ونماذج المنفعة الجديد؟",
+    "expected_source_id": "patents-utility-models-law",
+    "expected_section_hint": "مدد الحماية",
+    "expected_answer_contains": ["عشرون", "عشر"],
+    "should_abstain": false,
+    "difficulty": "factual"
+  },
+  {
+    "id": "des-001",
+    "question": "ما مدة حماية شهادة التصميم في نظام التصاميم الجديد؟",
+    "expected_source_id": "designs-law",
+    "expected_section_hint": "مدة حماية شهادة التصميم",
+    "expected_answer_contains": ["خمس عشرة سنة", "إيداع الطلب"],
+    "should_abstain": false,
+    "difficulty": "factual"
+  },
+  {
+    "id": "plant-001",
+    "question": "ما مدة حماية البراءة النباتية للأصناف العادية وللأشجار والأعناب في نظام الأصناف النباتية الجديدة؟",
+    "expected_source_id": "plant-varieties-law",
+    "expected_section_hint": "مدة حماية البراءة النباتية",
+    "expected_answer_contains": ["عشرون", "الأشجار"],
+    "should_abstain": false,
+    "difficulty": "factual"
   }
 ]

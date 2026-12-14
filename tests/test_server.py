@@ -87,6 +87,8 @@ def test_list_legal_domains_reports_provenance_distribution_not_verified_count()
         "commercial-courts",
         "commercial-courts-exec-reg",
         "companies-law",
+        "copyright-law",
+        "designs-law",
         "e-commerce-law",
         "enforcement-exec-reg",
         "enforcement-law",
@@ -101,15 +103,21 @@ def test_list_legal_domains_reports_provenance_distribution_not_verified_count()
         "labor-law",
         "non-saudi-property-law",
         "off-plan-sales-law",
+        "patents-law-1425",
+        "patents-utility-models-law",
         "pdpl",
+        "plant-varieties-law",
         "pleadings-exec-reg",
         "pleadings-law",
         "real-estate-brokerage-law",
         "real-estate-registration-exec-reg",
         "real-estate-registration-law",
+        "rett-law",
         "saned-law",
+        "trademarks-law",
         "unit-ownership-exec-reg",
         "unit-ownership-law",
+        "vat-law",
         "whistleblower-protection",
     ]
     coverage = result["corpus_coverage"]
@@ -127,6 +135,14 @@ def test_list_legal_domains_reports_provenance_distribution_not_verified_count()
     assert coverage["real-estate-brokerage-law"]["article_count"] == 24
     assert coverage["off-plan-sales-law"]["article_count"] == 30
     assert coverage["non-saudi-property-law"]["article_count"] == 15
+    assert coverage["vat-law"]["article_count"] == 53
+    assert coverage["rett-law"]["article_count"] == 20
+    assert coverage["copyright-law"]["article_count"] == 61
+    assert coverage["trademarks-law"]["article_count"] == 52
+    assert coverage["patents-law-1425"]["article_count"] == 65
+    assert coverage["patents-utility-models-law"]["article_count"] == 69
+    assert coverage["designs-law"]["article_count"] == 48
+    assert coverage["plant-varieties-law"]["article_count"] == 59
     assert coverage["civil-transactions-law"]["article_count"] == 721
     assert coverage["pdpl"]["article_count"] == 43 + 38
     assert coverage["commercial-courts"]["article_count"] == 94
@@ -161,6 +177,14 @@ def test_list_legal_domains_reports_provenance_distribution_not_verified_count()
     assert files["real-estate-brokerage-law"]["article_count"] == 24
     assert files["off-plan-sales-law"]["article_count"] == 30
     assert files["non-saudi-property-law"]["article_count"] == 15
+    assert files["vat-law"]["article_count"] == 53
+    assert files["rett-law"]["article_count"] == 20
+    assert files["copyright-law"]["article_count"] == 61
+    assert files["trademarks-law"]["article_count"] == 52
+    assert files["patents-law-1425"]["article_count"] == 65
+    assert files["patents-utility-models-law"]["article_count"] == 69
+    assert files["designs-law"]["article_count"] == 48
+    assert files["plant-varieties-law"]["article_count"] == 59
     assert files["civil-transactions-law"]["article_count"] == 721
     assert files["commercial-courts"]["article_count"] == 94
     assert files["commercial-courts-exec-reg"]["article_count"] == 281
@@ -176,16 +200,16 @@ def test_list_legal_domains_reports_provenance_distribution_not_verified_count()
     assert files["pleadings-exec-reg"]["article_count"] == 639
     assert files["judicial-costs-law"]["article_count"] == 23
     assert files["judicial-costs-exec-reg"]["article_count"] == 17
-    # New corpora carry no per-article deep links (honest document-level
-    # provenance): article_level count must stay exactly the labor-law three.
-    assert result["article_level_articles"] == 3
+    # Honest document-level provenance: article_level count is exactly the 3
+    # BOE Viewer links in labor-law (Arts 233-235) + 1 in vat-law (Art 49).
+    assert result["article_level_articles"] == 4
 
     labor = result["provenance_by_source"]["labor-law"]
     assert labor["dominant_provenance_level"] == "fetched_official"
     assert labor["provenance_levels"]["article_level"] == coverage["labor-law"]["article_url_count"]
     assert labor["provenance_levels"]["fetched_official"] > labor["provenance_levels"]["article_level"]
     assert "provenance_level" not in labor
-    assert result["article_level_articles"] == 3
+    assert result["article_level_articles"] == 4
 
 
 def test_server_search_tool_returns_verbatim_corpus_quote():

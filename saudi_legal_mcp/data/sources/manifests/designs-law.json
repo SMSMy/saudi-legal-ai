@@ -1,0 +1,14 @@
+{
+  "id": "designs-law",
+  "path": "sources/designs-law.md",
+  "sha256": "1165430abecdb9cef2d62cb859c2aae29d14c9e32660068d3c2a4f95a4ed68c6",
+  "generated_at": "2026-12-14T04:09:20.189349+00:00",
+  "metadata_status": "needs_review",
+  "verification_status": "unverified",
+  "verified_by": null,
+  "verified_at": null,
+  "verification_scope": [],
+  "review_due_at": null,
+  "review_notes": null,
+  "approval_commit": null
+}
