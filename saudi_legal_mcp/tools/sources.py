@@ -98,15 +98,22 @@ VALID_REGULATIONS: set[str] = {
     "labor-inspection-reg",      # ← Wave G3 (BOE Cabinet Dec 264 1428H)
     "labor-law",
     "legal-profession-law",
+    "non-saudi-property-law",    # ← Wave G6 (BOE m/14 1447H — replaces m/15 1421H)
+    "off-plan-sales-law",        # ← Wave G6 (BOE m/44 1445H — Wafi)
     "open-data-judicial-sources",
     "pdpl",
     "pleadings-exec-reg",        # ← Litigation Wave (MOJ Decision 39933/512)
     "pleadings-law",             # ← Wave G2 (BOE m/1 1435H)
     "real-estate-arbitration-reac",
+    "real-estate-brokerage-law",         # ← Wave G6 (BOE m/130 1443H)
+    "real-estate-registration-exec-reg", # ← Wave G6 (MOJ REGA Dec 20/1/T/22)
+    "real-estate-registration-law",      # ← Wave G6 (BOE m/91 1443H / m/123 1447H)
     "regulation-index",
     "saned-law",                 # ← Wave G4 (BOE m/18 1435H — SANED)
     "saudi-laws",
     "sports-law-saff",
+    "unit-ownership-exec-reg",   # ← Wave G6 (MOJ Ministerial Dec 168 1441H)
+    "unit-ownership-law",        # ← Wave G6 (BOE m/85 1441H)
     "whistleblower-protection",
     "zatca-e-invoicing",         # ← previously unregistered (file existed)
 }

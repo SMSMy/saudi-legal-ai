@@ -1386,6 +1386,287 @@
         "compliance-check",
         "statement-of-claim"
       ]
+    },
+    {
+      "document_id": "real-estate-registration-law",
+      "runtime_source_id": "real-estate-registration-law",
+      "watch_registry_id": "real_estate_registration_law",
+      "corpus_stem": "real-estate-registration-law",
+      "summary_file": "sources/real-estate-registration-law.md",
+      "title_ar": "نظام التسجيل العيني للعقار",
+      "title_en": "Saudi Real Estate Registration Law",
+      "decree": "م/91 بتاريخ 1443/09/19هـ وتعديلاته (حتى م/123 بتاريخ 1447/06/10هـ)",
+      "publisher": "هيئة الخبراء بمجلس الوزراء",
+      "jurisdiction": "SA",
+      "authority_type": "saudi_law",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "portal_only",
+      "change_detection_profile": "boe_law_details",
+      "law_status": "in_force",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "boe",
+          "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/c9756bfb-ff81-4226-a820-ae8200dc074c/1"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "moj",
+            "url": "https://laws.moj.gov.sa/ar"
+          }
+        ]
+      },
+      "skill_links": [
+        "real-estate-contracts",
+        "contract-review",
+        "compliance-check"
+      ]
+    },
+    {
+      "document_id": "real-estate-registration-exec-reg",
+      "runtime_source_id": "real-estate-registration-exec-reg",
+      "watch_registry_id": "real_estate_registration_exec_reg",
+      "corpus_stem": "real-estate-registration-exec-reg",
+      "summary_file": "sources/real-estate-registration-exec-reg.md",
+      "title_ar": "اللائحة التنفيذية لنظام التسجيل العيني للعقار",
+      "title_en": "Implementing Regulations of the Real Estate Registration Law",
+      "decree": "قرار مجلس إدارة الهيئة العامة للعقار رقم (20/1/ت/22) بتاريخ 1444/01/27هـ",
+      "publisher": "وزارة العدل / الهيئة العامة للعقار",
+      "jurisdiction": "SA",
+      "authority_type": "implementing_regulation",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "article_content_watch",
+      "change_detection_profile": "moj_gateway_json",
+      "law_status": "in_force",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "moj",
+          "url": "https://laws.moj.gov.sa/legislation/BYdqpHdqmwrPxK4Ztzcuyw"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "moj_api",
+            "url": "https://laws-gateway.moj.gov.sa/apis/legislations/v1/statute/get-Statute-gateway-Detail?Serial=BYdqpHdqmwrPxK4Ztzcuyw"
+          }
+        ]
+      },
+      "skill_links": [
+        "real-estate-contracts",
+        "compliance-check"
+      ]
+    },
+    {
+      "document_id": "unit-ownership-law",
+      "runtime_source_id": "unit-ownership-law",
+      "watch_registry_id": "unit_ownership_law",
+      "corpus_stem": "unit-ownership-law",
+      "summary_file": "sources/unit-ownership-law.md",
+      "title_ar": "نظام ملكية الوحدات العقارية وفرزها وإدارتها",
+      "title_en": "Saudi Real Estate Unit Ownership, Subdivision and Management Law",
+      "decree": "م/85 بتاريخ 1441/07/02هـ",
+      "publisher": "هيئة الخبراء بمجلس الوزراء",
+      "jurisdiction": "SA",
+      "authority_type": "saudi_law",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "portal_only",
+      "change_detection_profile": "boe_law_details",
+      "law_status": "in_force",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "boe",
+          "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/d19fbfe8-6517-4e8b-b06a-b09000cefe1b/1"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "moj",
+            "url": "https://laws.moj.gov.sa/ar"
+          }
+        ]
+      },
+      "skill_links": [
+        "real-estate-contracts",
+        "contract-review"
+      ]
+    },
+    {
+      "document_id": "unit-ownership-exec-reg",
+      "runtime_source_id": "unit-ownership-exec-reg",
+      "watch_registry_id": "unit_ownership_exec_reg",
+      "corpus_stem": "unit-ownership-exec-reg",
+      "summary_file": "sources/unit-ownership-exec-reg.md",
+      "title_ar": "اللائحة التنفيذية لنظام ملكية الوحدات العقارية وفرزها وإدارتها",
+      "title_en": "Implementing Regulations of the Unit Ownership, Subdivision and Management Law",
+      "decree": "قرار وزير الشؤون البلدية والقروية والإسكان رقم (168) بتاريخ 1441/10/22هـ وتعديلاته",
+      "publisher": "وزارة العدل / الهيئة العامة للعقار",
+      "jurisdiction": "SA",
+      "authority_type": "implementing_regulation",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "article_content_watch",
+      "change_detection_profile": "moj_gateway_json",
+      "law_status": "in_force",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "moj",
+          "url": "https://laws.moj.gov.sa/legislation/WI7DvWXdAUlTbxUcmor2cQ"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "moj_api",
+            "url": "https://laws-gateway.moj.gov.sa/apis/legislations/v1/statute/get-Statute-gateway-Detail?Serial=WI7DvWXdAUlTbxUcmor2cQ"
+          }
+        ]
+      },
+      "skill_links": [
+        "real-estate-contracts"
+      ]
+    },
+    {
+      "document_id": "real-estate-brokerage-law",
+      "runtime_source_id": "real-estate-brokerage-law",
+      "watch_registry_id": "real_estate_brokerage_law",
+      "corpus_stem": "real-estate-brokerage-law",
+      "summary_file": "sources/real-estate-brokerage-law.md",
+      "title_ar": "نظام الوساطة العقارية",
+      "title_en": "Saudi Real Estate Brokerage Law",
+      "decree": "م/130 بتاريخ 1443/11/30هـ",
+      "publisher": "هيئة الخبراء بمجلس الوزراء",
+      "jurisdiction": "SA",
+      "authority_type": "saudi_law",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "portal_only",
+      "change_detection_profile": "boe_law_details",
+      "law_status": "in_force",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "boe",
+          "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/f1bfd1f1-0c50-468e-b9a5-aeee008e493a/1"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "moj",
+            "url": "https://laws.moj.gov.sa/ar"
+          }
+        ]
+      },
+      "skill_links": [
+        "real-estate-contracts",
+        "compliance-check",
+        "contract-review"
+      ]
+    },
+    {
+      "document_id": "off-plan-sales-law",
+      "runtime_source_id": "off-plan-sales-law",
+      "watch_registry_id": "off_plan_sales_law",
+      "corpus_stem": "off-plan-sales-law",
+      "summary_file": "sources/off-plan-sales-law.md",
+      "title_ar": "نظام بيع وتأجير مشروعات عقارية على الخارطة",
+      "title_en": "Saudi Off-Plan Real Estate Sales and Leasing Law",
+      "decree": "م/44 بتاريخ 1445/03/10هـ",
+      "publisher": "هيئة الخبراء بمجلس الوزراء",
+      "jurisdiction": "SA",
+      "authority_type": "saudi_law",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "portal_only",
+      "change_detection_profile": "boe_law_details",
+      "law_status": "in_force",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "boe",
+          "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/99613e6a-6b85-423c-87af-b0ec00b4633e/1"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "moj",
+            "url": "https://laws.moj.gov.sa/ar"
+          }
+        ]
+      },
+      "skill_links": [
+        "real-estate-contracts",
+        "compliance-check"
+      ]
+    },
+    {
+      "document_id": "non-saudi-property-law",
+      "runtime_source_id": "non-saudi-property-law",
+      "watch_registry_id": "non_saudi_property_law",
+      "corpus_stem": "non-saudi-property-law",
+      "summary_file": "sources/non-saudi-property-law.md",
+      "title_ar": "نظام تملك غير السعوديين للعقار",
+      "title_en": "Saudi Law of Real Estate Ownership by Non-Saudis (1447H)",
+      "decree": "م/14 بتاريخ 1447/01/19هـ (يحل محل م/15 لعام 1421هـ)",
+      "publisher": "هيئة الخبراء بمجلس الوزراء",
+      "jurisdiction": "SA",
+      "authority_type": "saudi_law",
+      "content_status": "official_verbatim_local",
+      "quote_policy": "allow_verbatim",
+      "link_type": "law_document_url",
+      "monitoring_strength": "portal_only",
+      "change_detection_profile": "boe_law_details",
+      "law_status": "in_force",
+      "known_gap": false,
+      "layers": {
+        "canonical_text": {
+          "source": "boe",
+          "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/a1bdadb5-c518-48bb-a1d0-b33000e66fd1/1"
+        },
+        "gazette": {
+          "source": "uqn",
+          "url": null
+        },
+        "cross_links": [
+          {
+            "source": "moj",
+            "url": "https://laws.moj.gov.sa/ar"
+          }
+        ]
+      },
+      "skill_links": [
+        "real-estate-contracts",
+        "compliance-check"
+      ]
     }
   ],
   "skill_gaps": [
@@ -1398,36 +1679,6 @@
       "wave": "G5",
       "status": "pending_ingest",
       "note": "فحوص VAT في مهارة الامتثال لا تستند إلى نص حرفي بعد."
-    },
-    {
-      "gap_id": "real-estate-registration-law",
-      "title_ar": "نظام التسجيل العيني للعقار (م/91)",
-      "skills": [
-        "real-estate-contracts"
-      ],
-      "wave": "G6",
-      "status": "verified_boe_pending_ingest",
-      "note": "متحقق في BOE (GUID c9756bfb-ff81-4226-a820-ae8200dc074c)؛ ينتظر السحب."
-    },
-    {
-      "gap_id": "unit-ownership-law",
-      "title_ar": "نظام ملكية الوحدات العقارية وفرزها وإدارتها (م/85)",
-      "skills": [
-        "real-estate-contracts"
-      ],
-      "wave": "G6",
-      "status": "verified_boe_pending_ingest",
-      "note": "متحقق في BOE (GUID d19fbfe8-6517-4e8b-b06a-b09000cefe1b)؛ ينتظر السحب."
-    },
-    {
-      "gap_id": "real-estate-brokerage-law",
-      "title_ar": "نظام الوساطة العقارية (م/130)",
-      "skills": [
-        "real-estate-contracts"
-      ],
-      "wave": "G6",
-      "status": "verified_boe_pending_ingest",
-      "note": "متحقق في BOE (GUID f1bfd1f1-0c50-468e-b9a5-aeee008e493a، 24 مادة)؛ ينتظر السحب."
     },
     {
       "gap_id": "designs-law",

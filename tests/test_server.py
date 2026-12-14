@@ -99,10 +99,17 @@ def test_list_legal_domains_reports_provenance_distribution_not_verified_count()
         "labor-exec-reg",
         "labor-inspection-reg",
         "labor-law",
+        "non-saudi-property-law",
+        "off-plan-sales-law",
         "pdpl",
         "pleadings-exec-reg",
         "pleadings-law",
+        "real-estate-brokerage-law",
+        "real-estate-registration-exec-reg",
+        "real-estate-registration-law",
         "saned-law",
+        "unit-ownership-exec-reg",
+        "unit-ownership-law",
         "whistleblower-protection",
     ]
     coverage = result["corpus_coverage"]
@@ -113,6 +120,13 @@ def test_list_legal_domains_reports_provenance_distribution_not_verified_count()
     assert coverage["gosi-exec-reg"]["article_count"] == 107
     assert coverage["gosi-law-1421"]["article_count"] == 71
     assert coverage["saned-law"]["article_count"] == 29
+    assert coverage["real-estate-registration-law"]["article_count"] == 40
+    assert coverage["real-estate-registration-exec-reg"]["article_count"] == 51
+    assert coverage["unit-ownership-law"]["article_count"] == 33
+    assert coverage["unit-ownership-exec-reg"]["article_count"] == 41
+    assert coverage["real-estate-brokerage-law"]["article_count"] == 24
+    assert coverage["off-plan-sales-law"]["article_count"] == 30
+    assert coverage["non-saudi-property-law"]["article_count"] == 15
     assert coverage["civil-transactions-law"]["article_count"] == 721
     assert coverage["pdpl"]["article_count"] == 43 + 38
     assert coverage["commercial-courts"]["article_count"] == 94
@@ -140,6 +154,13 @@ def test_list_legal_domains_reports_provenance_distribution_not_verified_count()
     assert files["gosi-exec-reg"]["article_count"] == 107
     assert files["gosi-law-1421"]["article_count"] == 71
     assert files["saned-law"]["article_count"] == 29
+    assert files["real-estate-registration-law"]["article_count"] == 40
+    assert files["real-estate-registration-exec-reg"]["article_count"] == 51
+    assert files["unit-ownership-law"]["article_count"] == 33
+    assert files["unit-ownership-exec-reg"]["article_count"] == 41
+    assert files["real-estate-brokerage-law"]["article_count"] == 24
+    assert files["off-plan-sales-law"]["article_count"] == 30
+    assert files["non-saudi-property-law"]["article_count"] == 15
     assert files["civil-transactions-law"]["article_count"] == 721
     assert files["commercial-courts"]["article_count"] == 94
     assert files["commercial-courts-exec-reg"]["article_count"] == 281

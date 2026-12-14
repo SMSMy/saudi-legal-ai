@@ -259,5 +259,68 @@
     "expected_answer_contains": ["90", "سعودي"],
     "should_abstain": false,
     "difficulty": "factual"
+  },
+  {
+    "id": "rereg-001",
+    "question": "هل يجب التأشير بعقود الإيجار التي مدتها عشر سنوات فأكثر في السجل العقاري وفق نظام التسجيل العيني للعقار؟",
+    "expected_source_id": "real-estate-registration-law",
+    "expected_section_hint": "عقود الإيجار",
+    "expected_answer_contains": ["عشر", "التأشير"],
+    "should_abstain": false,
+    "difficulty": "factual"
+  },
+  {
+    "id": "reregex-001",
+    "question": "هل يجوز لصاحب حق الشفعة طلب التأشير بإعلان رغبته في الأخذ بالشفعة في السجل العقاري وفق اللائحة التنفيذية؟",
+    "expected_source_id": "real-estate-registration-exec-reg",
+    "expected_section_hint": "التأشير بالشفعة",
+    "expected_answer_contains": ["الشفعة", "التأشير"],
+    "should_abstain": false,
+    "difficulty": "factual"
+  },
+  {
+    "id": "uown-001",
+    "question": "متى يجب تأسيس جمعية ملاك في العقار المشترك وفق نظام ملكية الوحدات العقارية وفرزها وإدارتها؟",
+    "expected_source_id": "unit-ownership-law",
+    "expected_section_hint": "جمعية الملاك",
+    "expected_answer_contains": ["ثلاثة", "جمعية"],
+    "should_abstain": false,
+    "difficulty": "factual"
+  },
+  {
+    "id": "uownex-001",
+    "question": "ما المهلة النظامية للتقدم بطلب تسجيل جمعية الملاك لدى الهيئة من تاريخ التأسيس وفق اللائحة التنفيذية لملكية الوحدات؟",
+    "expected_source_id": "unit-ownership-exec-reg",
+    "expected_section_hint": "تسجيل جمعية الملاك",
+    "expected_answer_contains": ["ثلاثين", "جمعية الملاك"],
+    "should_abstain": false,
+    "difficulty": "factual"
+  },
+  {
+    "id": "brok-001",
+    "question": "ما نسبة عمولة الوساطة العقارية في البيع وإيجار السنة الأولى في نظام الوساطة العقارية؟",
+    "expected_source_id": "real-estate-brokerage-law",
+    "expected_section_hint": "عمولة الوساطة العقارية",
+    "expected_answer_contains": ["2.5%", "السنة الأولى"],
+    "should_abstain": false,
+    "difficulty": "factual"
+  },
+  {
+    "id": "offplan-001",
+    "question": "ما سقف الصرف من حساب الضمان للمصاريف الإدارية والتسويقية في نظام بيع وتأجير مشروعات عقارية على الخارطة؟",
+    "expected_source_id": "off-plan-sales-law",
+    "expected_section_hint": "حساب الضمان",
+    "expected_answer_contains": ["20%", "حساب الضمان"],
+    "should_abstain": false,
+    "difficulty": "factual"
+  },
+  {
+    "id": "nonsaudi-001",
+    "question": "ما الحد الأقصى للرسم المفروض على تصرف غير السعودي بالحقوق العينية في نظام تملك غير السعوديين للعقار الجديد؟",
+    "expected_source_id": "non-saudi-property-law",
+    "expected_section_hint": "رسم التصرف",
+    "expected_answer_contains": ["5", "الهيئة"],
+    "should_abstain": false,
+    "difficulty": "factual"
   }
 ]

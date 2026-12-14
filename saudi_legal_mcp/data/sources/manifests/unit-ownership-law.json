@@ -1,0 +1,14 @@
+{
+  "id": "unit-ownership-law",
+  "path": "sources/unit-ownership-law.md",
+  "sha256": "8984d2484c764d17567acb77464f65f151f2b06250e4bccee50482412eb01af8",
+  "generated_at": "2026-12-14T02:46:32.550688+00:00",
+  "metadata_status": "needs_review",
+  "verification_status": "unverified",
+  "verified_by": null,
+  "verified_at": null,
+  "verification_scope": [],
+  "review_due_at": null,
+  "review_notes": null,
+  "approval_commit": null
+}

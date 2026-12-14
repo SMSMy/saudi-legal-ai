@@ -264,7 +264,7 @@ def test_real_registry_offline_run_reports_five_flags_without_actionable():
     repo = Path(__file__).parent.parent
     registry = rw.load_registry(repo / "evals" / "source-registry.json")
     results = rw.run_checks(registry, {"entries": {}}, offline=True)
-    assert len(results) == 33
+    assert len(results) == 40
     s = rw.summarize(results)
     assert s["actionable"] == []
     assert len(s["flagged"]) == 5
@@ -297,6 +297,11 @@ VERIFIED_BOE_REFERENCES = {
     "gosi_law": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/eaee8a20-3a54-4aaf-b0d9-b1ad00998962/1",
     "gosi_law_1421": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/8ff3cd90-e466-4bf9-a071-a9a700f2a70d/1",
     "saned_law": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/c331efa7-58ec-48c9-b70e-a9a700f2ba82/1",
+    "real_estate_registration_law": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/c9756bfb-ff81-4226-a820-ae8200dc074c/1",
+    "unit_ownership_law": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/d19fbfe8-6517-4e8b-b06a-b09000cefe1b/1",
+    "real_estate_brokerage_law": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/f1bfd1f1-0c50-468e-b9a5-aeee008e493a/1",
+    "off_plan_sales_law": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/99613e6a-6b85-423c-87af-b0ec00b4633e/1",
+    "non_saudi_property_law": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/a1bdadb5-c518-48bb-a1d0-b33000e66fd1/1",
 }
 
 VERIFIED_GAZETTE_URLS = {
@@ -320,6 +325,8 @@ HONEST_PORTAL_PRIMARIES = {
     "commercial_agency_law", "ip_copyright_law", "legal_profession_law",
     "enforcement_law", "pleadings_law",
     "labor_inspection_reg", "gosi_law_1421", "saned_law",
+    "real_estate_registration_law", "unit_ownership_law",
+    "real_estate_brokerage_law", "off_plan_sales_law", "non_saudi_property_law",
 }
 
 # Rulebooks tracked on a documents index rather than one named document.

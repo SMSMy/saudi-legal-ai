@@ -1,0 +1,14 @@
+{
+  "id": "off-plan-sales-law",
+  "path": "sources/off-plan-sales-law.md",
+  "sha256": "938ba56fcdc6624b96c600acd59e2a2d224ffe69a0f525005b425aedf8f4ed83",
+  "generated_at": "2026-12-14T02:46:32.510478+00:00",
+  "metadata_status": "needs_review",
+  "verification_status": "unverified",
+  "verified_by": null,
+  "verified_at": null,
+  "verification_scope": [],
+  "review_due_at": null,
+  "review_notes": null,
+  "approval_commit": null
+}

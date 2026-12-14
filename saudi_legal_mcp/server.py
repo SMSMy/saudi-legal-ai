@@ -159,11 +159,15 @@ def get_regulation_source(
                          intellectual-property-law, judicial-costs-exec-reg,
                          judicial-costs-law, labor-exec-reg,
                          labor-inspection-reg, labor-law, legal-profession-law,
+                         non-saudi-property-law, off-plan-sales-law,
                          open-data-judicial-sources, pdpl, pleadings-exec-reg,
                          pleadings-law, real-estate-arbitration-reac,
-                         regulation-index, saned-law, saudi-laws,
-                         sports-law-saff, whistleblower-protection,
-                         zatca-e-invoicing
+                         real-estate-brokerage-law,
+                         real-estate-registration-exec-reg,
+                         real-estate-registration-law, regulation-index,
+                         saned-law, saudi-laws, sports-law-saff,
+                         unit-ownership-exec-reg, unit-ownership-law,
+                         whistleblower-protection, zatca-e-invoicing
         section:         Optional section heading to extract (e.g. "المادة 74").
         include_content: If True, returns full text (capped at 6000 chars).
                          Default False returns metadata only.

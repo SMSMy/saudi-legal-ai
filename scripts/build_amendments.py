@@ -44,6 +44,7 @@ STEMS = (
     "evidence-law", "bankruptcy-law", "whistleblower-protection",
     "enforcement-law", "pleadings-law",
     "gosi-law-1421", "saned-law",
+    "real-estate-registration-law",
 )
 
 # Display-only typo corrections: (old, new).  Never touches text/sha256.

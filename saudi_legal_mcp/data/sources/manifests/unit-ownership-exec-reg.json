@@ -1,0 +1,14 @@
+{
+  "id": "unit-ownership-exec-reg",
+  "path": "sources/unit-ownership-exec-reg.md",
+  "sha256": "fa7356f39aaa42ebb14cc1636a1e9e2013b311bb7a22bc3d03a5a7e877adb636",
+  "generated_at": "2026-12-14T02:46:32.549150+00:00",
+  "metadata_status": "needs_review",
+  "verification_status": "unverified",
+  "verified_by": null,
+  "verified_at": null,
+  "verification_scope": [],
+  "review_due_at": null,
+  "review_notes": null,
+  "approval_commit": null
+}

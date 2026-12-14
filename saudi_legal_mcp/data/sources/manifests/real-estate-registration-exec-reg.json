@@ -1,0 +1,14 @@
+{
+  "id": "real-estate-registration-exec-reg",
+  "path": "sources/real-estate-registration-exec-reg.md",
+  "sha256": "a7d1b1ec1dea4a528c7bb76ec0016c2fd7894ac38e9b36ee53a644f9e03f76d6",
+  "generated_at": "2026-12-14T02:46:32.534506+00:00",
+  "metadata_status": "needs_review",
+  "verification_status": "unverified",
+  "verified_by": null,
+  "verified_at": null,
+  "verification_scope": [],
+  "review_due_at": null,
+  "review_notes": null,
+  "approval_commit": null
+}

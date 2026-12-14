@@ -1,0 +1,14 @@
+{
+  "id": "real-estate-registration-law",
+  "path": "sources/real-estate-registration-law.md",
+  "sha256": "767483fa56ef9e3d11f1e1eb5d1ea0436f96d488c3e9394bb497ec842bd12b02",
+  "generated_at": "2026-12-14T02:46:32.535950+00:00",
+  "metadata_status": "needs_review",
+  "verification_status": "unverified",
+  "verified_by": null,
+  "verified_at": null,
+  "verification_scope": [],
+  "review_due_at": null,
+  "review_notes": null,
+  "approval_commit": null
+}

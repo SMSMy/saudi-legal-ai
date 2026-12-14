@@ -678,5 +678,185 @@
     "sector_feed": "https://www.gosi.gov.sa",
     "review_priority": "medium",
     "monitor": {"enabled": true, "signals": ["boe_law_details", "moj_laws_portal", "uqn_gazette"]}
+  },
+  "real_estate_registration_law": {
+    "corpus": {
+      "files": [
+        "real-estate-registration-law.json"
+      ],
+      "article_count": 40,
+      "fetched_at": "2026-12-14T02:43:12.129662+00:00",
+      "source_sha256": {
+        "real-estate-registration-law": "15558e3ad2f63b4ff99233fc9dab00ae991375215109c8f82d270c18f81c23d7"
+      }
+    },
+    "name": "نظام التسجيل العيني للعقار",
+    "decree": "م/91 (وتعديل م/123 لعام 1447هـ)",
+    "date": "1443/09/19هـ",
+    "url": "https://laws.moj.gov.sa/ar",
+    "boe_reference_url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/c9756bfb-ff81-4226-a820-ae8200dc074c/1",
+    "citation": "Saudi Real Estate Registration Law (Royal Decree M/91 1443H, amended by M/123 1447H)",
+    "source_file": "saudi_legal_mcp/data/sources/real-estate-registration-law.md",
+    "url_confidence": "portal",
+    "change_detection_profile": "boe_law_details",
+    "url_rotation_note": "Wave G6: 40 مادة منها 3 معدّلة (6، 9، 11) بموجب م/123 بتاريخ 1447/6/10هـ. رابط BOE محفوظ في boe_reference_url والهدف المراقب بوابة العدل (portal).",
+    "official_portals": ["https://laws.boe.gov.sa", "https://www.rega.gov.sa", "https://laws.moj.gov.sa/ar"],
+    "sector_feed": "https://www.rega.gov.sa",
+    "review_priority": "high",
+    "monitor": {"enabled": true, "signals": ["boe_law_details", "moj_laws_portal", "uqn_gazette"]}
+  },
+  "real_estate_registration_exec_reg": {
+    "corpus": {
+      "files": [
+        "real-estate-registration-exec-reg.json"
+      ],
+      "article_count": 51,
+      "fetched_at": "2026-12-14T02:43:13.352871+00:00",
+      "source_sha256": {
+        "real-estate-registration-exec-reg": "e26177d616da0e8ca5fa0d3b244f43491cb2f3b4735bdfb8c6e43131d54020a7"
+      }
+    },
+    "name": "اللائحة التنفيذية لنظام التسجيل العيني للعقار",
+    "decree": "قرار مجلس إدارة الهيئة العامة للعقار رقم 20/1/ت/22",
+    "date": "1444/01/27هـ",
+    "url": "https://laws.moj.gov.sa/legislation/BYdqpHdqmwrPxK4Ztzcuyw",
+    "moj_api_url": "https://laws-gateway.moj.gov.sa/apis/legislations/v1/statute/get-Statute-gateway-Detail?Serial=BYdqpHdqmwrPxK4Ztzcuyw",
+    "citation": "Real Estate Registration Law Implementing Regulations (REGA Decision 20/1/T/22, 1444H)",
+    "source_file": "saudi_legal_mcp/data/sources/real-estate-registration-exec-reg.md",
+    "url_confidence": "exact",
+    "change_detection_profile": "moj_gateway_json",
+    "official_portals": ["https://laws.moj.gov.sa/legislation/BYdqpHdqmwrPxK4Ztzcuyw", "https://www.rega.gov.sa", "https://laws.moj.gov.sa/ar"],
+    "sector_feed": "https://laws.moj.gov.sa/ar",
+    "review_priority": "high",
+    "monitor": {"enabled": true, "signals": ["moj_gateway_json", "uqn_gazette", "istitlaa"]}
+  },
+  "unit_ownership_law": {
+    "corpus": {
+      "files": [
+        "unit-ownership-law.json"
+      ],
+      "article_count": 33,
+      "fetched_at": "2026-12-14T02:43:14.632394+00:00",
+      "source_sha256": {
+        "unit-ownership-law": "b8d970aa18262813bcf6bee73c9ebce06113020b8aa248f17fb943806feb3723"
+      }
+    },
+    "name": "نظام ملكية الوحدات العقارية وفرزها وإدارتها",
+    "decree": "م/85",
+    "date": "1441/07/02هـ",
+    "url": "https://laws.moj.gov.sa/ar",
+    "boe_reference_url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/d19fbfe8-6517-4e8b-b06a-b09000cefe1b/1",
+    "citation": "Saudi Unit Ownership, Subdivision and Management Law (Royal Decree M/85 1441H)",
+    "source_file": "saudi_legal_mcp/data/sources/unit-ownership-law.md",
+    "url_confidence": "portal",
+    "change_detection_profile": "boe_law_details",
+    "url_rotation_note": "Wave G6: 33 مادة نافذة. رابط BOE محفوظ في boe_reference_url والهدف المراقب بوابة العدل (portal).",
+    "official_portals": ["https://laws.boe.gov.sa", "https://www.rega.gov.sa", "https://laws.moj.gov.sa/ar"],
+    "sector_feed": "https://www.rega.gov.sa",
+    "review_priority": "medium",
+    "monitor": {"enabled": true, "signals": ["boe_law_details", "moj_laws_portal", "uqn_gazette"]}
+  },
+  "unit_ownership_exec_reg": {
+    "corpus": {
+      "files": [
+        "unit-ownership-exec-reg.json"
+      ],
+      "article_count": 41,
+      "fetched_at": "2026-12-14T02:43:16.101305+00:00",
+      "source_sha256": {
+        "unit-ownership-exec-reg": "7642a6f4232c7b692edae32fcbee519dfa456df924d6a831c1f6440202f45f97"
+      }
+    },
+    "name": "اللائحة التنفيذية لنظام ملكية الوحدات العقارية وفرزها وإدارتها",
+    "decree": "قرار وزير الشؤون البلدية والقروية والإسكان رقم 168",
+    "date": "1441/10/22هـ",
+    "url": "https://laws.moj.gov.sa/legislation/WI7DvWXdAUlTbxUcmor2cQ",
+    "moj_api_url": "https://laws-gateway.moj.gov.sa/apis/legislations/v1/statute/get-Statute-gateway-Detail?Serial=WI7DvWXdAUlTbxUcmor2cQ",
+    "citation": "Unit Ownership Law Implementing Regulations (Ministerial Decision 168, 1441H)",
+    "source_file": "saudi_legal_mcp/data/sources/unit-ownership-exec-reg.md",
+    "url_confidence": "exact",
+    "change_detection_profile": "moj_gateway_json",
+    "official_portals": ["https://laws.moj.gov.sa/legislation/WI7DvWXdAUlTbxUcmor2cQ", "https://www.rega.gov.sa", "https://laws.moj.gov.sa/ar"],
+    "sector_feed": "https://laws.moj.gov.sa/ar",
+    "review_priority": "medium",
+    "monitor": {"enabled": true, "signals": ["moj_gateway_json", "uqn_gazette", "istitlaa"]}
+  },
+  "real_estate_brokerage_law": {
+    "corpus": {
+      "files": [
+        "real-estate-brokerage-law.json"
+      ],
+      "article_count": 24,
+      "fetched_at": "2026-12-14T02:43:17.096968+00:00",
+      "source_sha256": {
+        "real-estate-brokerage-law": "a08fa0b9e6a21381dd5c76fc498892c5982094579deab2d867deaa2063105fc2"
+      }
+    },
+    "name": "نظام الوساطة العقارية",
+    "decree": "م/130",
+    "date": "1443/11/30هـ",
+    "url": "https://laws.moj.gov.sa/ar",
+    "boe_reference_url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/f1bfd1f1-0c50-468e-b9a5-aeee008e493a/1",
+    "citation": "Saudi Real Estate Brokerage Law (Royal Decree M/130 1443H)",
+    "source_file": "saudi_legal_mcp/data/sources/real-estate-brokerage-law.md",
+    "url_confidence": "portal",
+    "change_detection_profile": "boe_law_details",
+    "url_rotation_note": "Wave G6: 24 مادة نافذة. رابط BOE محفوظ في boe_reference_url والهدف المراقب بوابة العدل (portal).",
+    "official_portals": ["https://laws.boe.gov.sa", "https://www.rega.gov.sa", "https://laws.moj.gov.sa/ar"],
+    "sector_feed": "https://www.rega.gov.sa",
+    "review_priority": "high",
+    "monitor": {"enabled": true, "signals": ["boe_law_details", "moj_laws_portal", "uqn_gazette"]}
+  },
+  "off_plan_sales_law": {
+    "corpus": {
+      "files": [
+        "off-plan-sales-law.json"
+      ],
+      "article_count": 30,
+      "fetched_at": "2026-12-14T02:43:18.373281+00:00",
+      "source_sha256": {
+        "off-plan-sales-law": "efb3b436c6089c83c0cd6898fd305705c620227c1ed56f99e5ce215604249a24"
+      }
+    },
+    "name": "نظام بيع وتأجير مشروعات عقارية على الخارطة",
+    "decree": "م/44",
+    "date": "1445/03/10هـ",
+    "url": "https://laws.moj.gov.sa/ar",
+    "boe_reference_url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/99613e6a-6b85-423c-87af-b0ec00b4633e/1",
+    "citation": "Saudi Off-Plan Real Estate Sales and Leasing Law (Royal Decree M/44 1445H)",
+    "source_file": "saudi_legal_mcp/data/sources/off-plan-sales-law.md",
+    "url_confidence": "portal",
+    "change_detection_profile": "boe_law_details",
+    "url_rotation_note": "Wave G6: 30 مادة نافذة (وافي). رابط BOE محفوظ في boe_reference_url والهدف المراقب بوابة العدل (portal).",
+    "official_portals": ["https://laws.boe.gov.sa", "https://www.rega.gov.sa", "https://laws.moj.gov.sa/ar"],
+    "sector_feed": "https://www.rega.gov.sa",
+    "review_priority": "high",
+    "monitor": {"enabled": true, "signals": ["boe_law_details", "moj_laws_portal", "uqn_gazette"]}
+  },
+  "non_saudi_property_law": {
+    "corpus": {
+      "files": [
+        "non-saudi-property-law.json"
+      ],
+      "article_count": 15,
+      "fetched_at": "2026-12-14T02:43:19.379314+00:00",
+      "source_sha256": {
+        "non-saudi-property-law": "24d432f51cba93b57fe4828b6d1e08fd16a4db640c0e18ed223a03fe84297b7f"
+      }
+    },
+    "name": "نظام تملك غير السعوديين للعقار",
+    "decree": "م/14 (يحل محل م/15 لعام 1421هـ)",
+    "date": "1447/01/19هـ",
+    "url": "https://laws.moj.gov.sa/ar",
+    "boe_reference_url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/a1bdadb5-c518-48bb-a1d0-b33000e66fd1/1",
+    "citation": "Saudi Law of Real Estate Ownership by Non-Saudis (Royal Decree M/14 1447H — supersedes M/15 1421H)",
+    "source_file": "saudi_legal_mcp/data/sources/non-saudi-property-law.md",
+    "url_confidence": "portal",
+    "change_detection_profile": "boe_law_details",
+    "url_rotation_note": "Wave G6: النظام الجديد الصادر بالمرسوم م/14 بتاريخ 1447/1/19هـ (يحل محل م/15 لعام 1421هـ — 15 مادة نافذة). رابط BOE محفوظ في boe_reference_url والهدف المراقب بوابة العدل (portal).",
+    "official_portals": ["https://laws.boe.gov.sa", "https://www.rega.gov.sa", "https://laws.moj.gov.sa/ar"],
+    "sector_feed": "https://www.rega.gov.sa",
+    "review_priority": "high",
+    "monitor": {"enabled": true, "signals": ["boe_law_details", "moj_laws_portal", "uqn_gazette"]}
   }
 }

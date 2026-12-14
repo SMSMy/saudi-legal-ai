@@ -73,14 +73,32 @@ CORPUS_FILES: dict[str, tuple[str, ...]] = {
     "gosi-exec-reg": ("gosi-exec-reg",),
     "gosi-law-1421": ("gosi-law-1421",),
     "saned-law": ("saned-law",),
+    "real-estate-registration-law": ("real-estate-registration-law",),
+    "real-estate-registration-exec-reg": ("real-estate-registration-exec-reg",),
+    "unit-ownership-law": ("unit-ownership-law",),
+    "unit-ownership-exec-reg": ("unit-ownership-exec-reg",),
+    "real-estate-brokerage-law": ("real-estate-brokerage-law",),
+    "off-plan-sales-law": ("off-plan-sales-law",),
+    "non-saudi-property-law": ("non-saudi-property-law",),
 }
 
+_EXPLICIT_ART_ID_PART = (
+    r"[0-9٠-٩]{1,4}"
+    r"(?:\s*/\s*[0-9٠-٩]{1,4})?"
+    r"(?:\s+مكرر(?:\s*\(\s*[0-9٠-٩]{1,2}(?![0-9٠-٩])\s*\)|\s+[0-9٠-٩]{1,2}(?![0-9٠-٩]))?)?"
+)
 _EXPLICIT_ART_NUM_RE = re.compile(
     r"(?:^|(?<=[\s(«\"وبفك]))(?:"
-    r"(?:المادة|للمادة|مادة)\s*(?:رقم\s*)?\(?\s*([0-9٠-٩]{1,4}(?:\s*/\s*[0-9٠-٩]{1,4})?(?:\s+مكرر(?:\s*\(?\s*[0-9٠-٩]{1,2}(?![0-9٠-٩])\s*\)?)?)?)\s*\)?"
+    rf"(?:المادة|للمادة|مادة)\s*(?:رقم\s*)?\(?\s*({_EXPLICIT_ART_ID_PART})\s*\)?"
     r"|(?:اللائحة|لائحة|الفقرة|فقرة)\s*(?:رقم\s*)?\(?\s*([0-9٠-٩]{1,4}\s*/\s*[0-9٠-٩]{1,4})\s*\)?"
     r")"
 )
+_EXPLICIT_MULTI_ART_RE = re.compile(
+    r"(?:^|(?<=[\s(«\"وبفك]))(?:المادتان|المادتين|للمادتين|المواد)\s*(?:رقم\s*)?"
+    rf"((?:[`(]?\s*{_EXPLICIT_ART_ID_PART}\s*[`)]?(?:\s*(?:[،,]\s*و|[،,و]|[–—-])\s*[`(]?\s*{_EXPLICIT_ART_ID_PART}\s*[`)]?)+))"
+)
+_EXPLICIT_SINGLE_ID_RE = re.compile(rf"({_EXPLICIT_ART_ID_PART})")
+_EXPLICIT_RANGE_RE = re.compile(r"(\d{1,4})\s*[–—-]\s*(\d{1,4})")
 _EXPLICIT_ART_PREFIX_RE = re.compile(
     r"(?:^|(?<=[\s(«\"وبفك]))(?:المادة|للمادة|مادة)\s+"
 )
@@ -116,6 +134,18 @@ def _explicit_article_numbers(query: str) -> set[str]:
         val = _normalize_article_id_token(raw_val)
         if val:
             found.add(val)
+
+    for match in _EXPLICIT_MULTI_ART_RE.finditer(text):
+        chunk = match.group(1).translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789"))
+        for rmatch in _EXPLICIT_RANGE_RE.finditer(chunk):
+            start, end = int(rmatch.group(1)), int(rmatch.group(2))
+            if 0 < end - start <= 10:
+                for n in range(start, end + 1):
+                    found.add(str(n))
+        for imatch in _EXPLICIT_SINGLE_ID_RE.finditer(chunk):
+            val = _normalize_article_id_token(imatch.group(1))
+            if val:
+                found.add(val)
 
     for match in _EXPLICIT_ART_PREFIX_RE.finditer(text):
         tail = text[match.end():match.end() + 100]

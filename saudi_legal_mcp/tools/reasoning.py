@@ -81,10 +81,65 @@ _BRIEF_MAX_CHARS = 4000
 # scores 0.45 (civil golden query) and must NOT arbitrate.
 _ANCHOR_MIN_CONFIDENCE = 0.5
 
-_ARABIC_NUMBER_HINT_RE = re.compile(
-    r"المادة\s*(?:رقم\s*)?\(?\s*([0-9\u0660-\u0669]{1,4}(?:\s*/\s*[0-9\u0660-\u0669]{1,4})?(?:\s+مكرر(?:\s*\(?\s*[0-9\u0660-\u0669]{1,2}(?![0-9\u0660-\u0669])\s*\)?)?)?)\s*\)?"
+_ARABIC_ART_ID_PART = (
+    r"[0-9\u0660-\u0669]{1,4}"
+    r"(?:\s*/\s*[0-9\u0660-\u0669]{1,4})?"
+    r"(?:\s+مكرر(?:\s*\(\s*[0-9\u0660-\u0669]{1,2}(?![0-9\u0660-\u0669])\s*\)|\s+[0-9\u0660-\u0669]{1,2}(?![0-9\u0660-\u0669]))?)?"
 )
+_ARABIC_NUMBER_HINT_RE = re.compile(
+    rf"المادة\s*(?:رقم\s*)?\(?\s*({_ARABIC_ART_ID_PART})\s*\)?"
+)
+_ARABIC_MULTI_HINT_RE = re.compile(
+    rf"(?:المادتان|المادتين|المواد)\s*(?:رقم\s*)?"
+    rf"((?:[`(]?\s*{_ARABIC_ART_ID_PART}\s*[`)]?(?:\s*(?:[،,]\s*و|[،,و]|[–—-])\s*[`(]?\s*{_ARABIC_ART_ID_PART}\s*[`)]?)+))"
+)
+_ARABIC_SINGLE_ID_RE = re.compile(rf"({_ARABIC_ART_ID_PART})")
+_ARABIC_RANGE_RE = re.compile(r"(\d{1,4})\s*[–—-]\s*(\d{1,4})")
 _ARABIC_WORD_HINT_RE = re.compile(r"المادة\s+([^\n|،.:]{2,40})")
+
+
+def _canonicalize_art_hint(raw: str) -> str:
+    val = raw.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789"))
+    val = re.sub(r"\s*/\s*", "/", val)
+    val = re.sub(r"مكرر\s*\(\s*(\d+)\s*\)", r"مكرر \1", val)
+    return re.sub(r"\s+", " ", val).strip()
+
+
+def _extract_ordered_article_numbers(text: str) -> list[str]:
+    """Extract ordered, deduplicated article numbers from Arabic summary text.
+
+    Supports singular (`المادة 14`, `المادة 1/66`, `المادة 22 مكرر`),
+    dual (`المادتان 18 و19`, `المادتين 2 و3`), plural lists (`المواد 15 مكرر،
+    16 مكرر 1، 16 مكرر 2` and `المواد 1، 2، و3`), short plural ranges
+    (`المواد 13–15`, `المواد 109–122`, span <= 25), and Arabic ordinal words
+    (`المادة الرابعة عشرة`).
+    """
+    found: list[str] = []
+    seen: set[str] = set()
+
+    def _add(val: str) -> None:
+        clean = _canonicalize_art_hint(val)
+        if clean and clean not in seen:
+            seen.add(clean)
+            found.append(clean)
+
+    body = text or ""
+    for match in _ARABIC_NUMBER_HINT_RE.finditer(body):
+        _add(match.group(1))
+    for match in _ARABIC_MULTI_HINT_RE.finditer(body):
+        chunk = match.group(1).translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789"))
+        for rmatch in _ARABIC_RANGE_RE.finditer(chunk):
+            start, end = int(rmatch.group(1)), int(rmatch.group(2))
+            if 0 < end - start <= 25:
+                for n in range(start, end + 1):
+                    _add(str(n))
+        for imatch in _ARABIC_SINGLE_ID_RE.finditer(chunk):
+            _add(imatch.group(1))
+    for match in _ARABIC_WORD_HINT_RE.finditer(body):
+        number = parse_arabic_article_number(match.group(1))
+        if number is not None:
+            _add(str(number))
+    return found
 
 
 def _split_into_sections(text: str) -> list[dict]:
@@ -281,26 +336,9 @@ def _extract_article_hints(query: str, source_id: str) -> list[str]:
     hints: list[str] = []
     for section in summary.get("matched_sections", []):
         haystack = f"{section.get('heading', '')}\n{section.get('body', '')}"
-        for match in _ARABIC_NUMBER_HINT_RE.finditer(haystack):
-            value = re.sub(
-                r"\s+",
-                " ",
-                re.sub(
-                    r"مكرر\s*\(\s*(\d+)\s*\)",
-                    r"مكرر \1",
-                    re.sub(
-                        r"\s*/\s*",
-                        "/",
-                        match.group(1).translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")),
-                    ),
-                ),
-            ).strip()
+        for value in _extract_ordered_article_numbers(haystack):
             if value not in hints:
                 hints.append(value)
-        for match in _ARABIC_WORD_HINT_RE.finditer(haystack):
-            number = parse_arabic_article_number(match.group(1))
-            if number and str(number) not in hints:
-                hints.append(str(number))
     return hints[:3]
 
 
@@ -331,33 +369,12 @@ def _summary_top_section(query: str, source_id: str) -> tuple[dict, float]:
 
 
 def _article_numbers_in_text(text: str) -> set[str]:
-    """Article numbers referenced in a piece of summary text (both hint styles).
+    """Article numbers referenced in a piece of summary text (all hint styles).
 
     Mirrors the extraction in _extract_article_hints, restricted here to one
     section so a stray number in a lower-ranked section cannot anchor quotes.
     """
-    found: set[str] = set()
-    for match in _ARABIC_NUMBER_HINT_RE.finditer(text or ""):
-        value = re.sub(
-            r"\s+",
-            " ",
-            re.sub(
-                r"مكرر\s*\(\s*(\d+)\s*\)",
-                r"مكرر \1",
-                re.sub(
-                    r"\s*/\s*",
-                    "/",
-                    match.group(1).translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")),
-                ),
-            ),
-        ).strip()
-        if value:
-            found.add(value)
-    for match in _ARABIC_WORD_HINT_RE.finditer(text or ""):
-        number = parse_arabic_article_number(match.group(1))
-        if number is not None:
-            found.add(str(number))
-    return found
+    return set(_extract_ordered_article_numbers(text))
 
 
 def search_legal_provision(
