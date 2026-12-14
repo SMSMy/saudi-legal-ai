@@ -1,6 +1,6 @@
 # المنظومة القانونية السعودية للذكاء الاصطناعي 🇸🇦 — Saudi Legal AI MCP retrieval server
 
-[![Version](https://img.shields.io/badge/version-0.5.1-blue.svg)](https://github.com/SMSMy/saudi-legal-ai/releases)
+[![Version](https://img.shields.io/badge/version-0.6.0-blue.svg)](https://github.com/SMSMy/saudi-legal-ai/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![MCP](https://img.shields.io/badge/MCP-stdio-blue.svg)](https://modelcontextprotocol.io)
 
@@ -8,7 +8,7 @@
 > For preliminary research only — not legal advice. Must be reviewed by a licensed Saudi legal professional.
 
 > **ترقيم الإصدار / Versioning:** رقم semver في `pyproject.toml` هو المرجع الرسمي الوحيد
-> (حاليًا `0.5.1`؛ `0.5.0` و`0.4.0` إصداران سابقان وأدلتهما محفوظة في `releases/`).
+> (حاليًا `0.6.0`؛ `0.5.1` و`0.5.0` و`0.4.0` إصدارات سابقة وأدلتها محفوظة في `releases/`).
 > أرقام `v0.4.x` في رسائل الـcommits علامات تغيير داخلية، **ليست إصدارات**.
 
 ---
@@ -24,16 +24,16 @@
 > network calls in the request path.
 
 **ما يميزها:**
-- ✅ **اقتباس رسمي** من `corpus/` مع رابط وتاريخ سحب، لا ملخص يُقدَّم كنص نظامي
-- ✅ **إسناد صريح**: `portal` / `law_document_url` / `direct_article_url` — والملخص اليدوي `hand_written_summary`
-- ✅ سيرفر استرجاع خالص — أي نموذج يعمل، والمفاتيح خارج النواة
-- ✅ لا Docker، لا Anthropic، لا مفاتيح خارجية
+- ✅ **اقتباس رسمي حرفي** من **46 ملف متن (4,584 مادة رسمية)** في `corpus/` مع رابط وتاريخ سحب و`sha256` وعزل تلقائي للمواد الملغاة والمعدّلة، لا ملخص يُقدَّم كنص نظامي
+- ✅ **إسناد وسجل موحّد (`catalog.json`)**: فصل صريح بين الصكوك السعودية الحرفية (`46`) والملخص الوحيد (`zatca-e-invoicing`) والقواعد الرياضية (`fifa-rstp` / `sports-law-saff`) والمراجع، مع **9 من 10 مهارات بلا فجوات**
+- ✅ **بحث محلي فائق السرعة (FTS5/BM25)** بمتوسط `P95 ≈ 12ms < 50ms`، مع عقد `agent_retrieval_mode` يعمل ذاتيًا دون متصفح ويزوّد الوكيل ذي المتصفح بروابط التحقق الرسمية عند المواد المعدّلة أو الملغاة
+- ✅ سيرفر استرجاع خالص — أي نموذج يعمل، والمفاتيح خارج النواة، بلا Docker ولا مفاتيح خارجية
 
 **What it does:**
-- ✅ **Official quotes** from `corpus/` with a link and fetch date — not a summary dressed as statute
-- ✅ **Honest provenance**: `portal` / `law_document_url` / `direct_article_url`; hand-written text is `hand_written_summary`
-- ✅ Pure retrieval — any model works; keys stay outside the core
-- ✅ No Docker, no Anthropic, no external keys
+- ✅ **Official verbatim quotes** from **46 corpus files (4,584 official articles)** in `corpus/` with official URL, fetch timestamp, `sha256`, and automatic fail-closed isolation of canceled/amended articles — not a summary dressed as statute
+- ✅ **Unified catalog & honest provenance (`catalog.json`)**: strict separation across Saudi legislation (`46` verbatim, `1` summary-only), private sports rulebooks (`2`), and reference indices (`5`), with **9 of 10 domains at zero gaps**
+- ✅ **Fast local FTS5/BM25 retrieval** (`P95 ≈ 12ms < 50ms`) plus `agent_retrieval_mode` (fully self-contained offline, while supplying official verification URLs when a browser-capable agent needs to inspect amended/canceled articles)
+- ✅ Pure retrieval — any model works; no Docker, no Anthropic SDK, no external keys
 
 ---
 
@@ -106,8 +106,8 @@ python scripts/verify_release.py
 |---------|-----------|
 | `generate_manifests.py --check` | تعديل مصدر بدون تحديث الـmanifest (sha256 غير متطابق → exit 1 برسالة إرشادية دقيقة) |
 | `validate_manifests.py` | manifests ناقصة/يتيمة/ذات حقول قانونية بلا مراجعة بشرية |
-| `pytest tests/ -q` | 179 اختباراً — منها حراسة تسجيل الأدوات، تغطية كل مصدر بأسئلة eval، قبول الموجة 1/2، وبوابات السلامة |
-| مقارنة الـeval بالـbaseline المعياري | انحدار `citation_precision`/`source_recall` بأكثر من 1% → تحذير صريح |
+| `pytest tests/ -q` | **323 اختبارًا** — تشمل حراسة تسجيل الأدوات، بوابات الصدق وعزل المواد الملغاة/المعدّلة، فصل القواعد الخاصة عن التشريع السعودي، الفهرسة المحلية FTS5، تغطية المصادر بأسئلة eval، وحقن الأوامر |
+| حالات Phase A الذهبية + مقارنة الـeval | التحقق السلوكي من عزل المواد المعدّلة (`stale-wins`)، وتقييم **104 أسئلة** (انحدار `citation_precision`/`source_recall` بأكثر من 1% → تنبيه/فشل صريح) |
 
 **Evidence bundle:** `generate_release_evidence.py` ينتج `releases/<version>-evidence.json` —
 مصدر الحقيقة المعلن لأي إصدار، وكل رقم فيه مسحوب من تشغيل فعلي
@@ -119,17 +119,18 @@ python scripts/verify_release.py
 
 | المجلد | المحتوى |
 |--------|---------|
-| `skills/` | 9 مهارات قانونية — كل ملف يبدأ بتنبيه أنه **دليل تفكير لا نص نظامي** |
-| `sources/` | 20 ملخصاً نظامياً مكتوباً يدوياً (`hand_written_summary`) — كل عنوان محتوى يحمل **رابط وثيقة** (`law_document_url`) في جسمه المباشر، والبوابة وحدها لا تكفي (يتحقق آلياً باختبار سلبي). الاستثناء الوحيد: 9 مصادر `portal-only` بلا LawDetails مستقر موثق، موسومة بملصق بوابة صريح |
-| `corpus/` | **النص الحرفي**: نظام العمل 245 مادة، المدنية 721، PDPL 43، لائحتها 38 — مع `fetched_at` و`sha256` ومستوى إسناد |
-| `sources/manifests/` | 20 manifest JSON لكل مصدر (sha256، verification_status، مواعيد المراجعة الدورية) |
-| `datasets/` | مجموعة مخاطر تعاقدية + جدول مصادر + تعريفات المجال |
-| `examples/` | 14 مثال تفاعلي مع كل الأدوات |
+| `skills/` | **10 مهارات قانونية** (تضم `statement-of-claim` لصحيفة الدعوى القضائية — وتُضاف أمثلة الصحائف المجهّلة في التحديث القادم) — **9 من أصل 10 مهارات بلا فجوات**؛ كل ملف يبدأ بتنبيه أنه **دليل تفكير لا نص نظامي** |
+| `catalog/` | سجل موحّد (`catalog.json`) بـ **54 مدخلًا** يفصل بين الصكوك السعودية الحرفية (`46`)، والملخص الوحيد (`zatca-e-invoicing`)، والقواعد الرياضية (`fifa-rstp`، `sports-law-saff`)، والمراجع (`5`)؛ مع فجوة تقنية وحيدة موثّقة (`vat-exec-regulations` لفساد ترميز RTL في ملفات PDF ZATCA) |
+| `corpus/` | **46 ملف متن رسمي (45 مصدرًا تشغيلًا / 4,584 مادة)** مسحوبة حرفيًا من BOE وMOJ وUQN وHRSD (تشمل المعاملات المدنية 721، العمل 245 ولوائحه، التأمينات وساند، الإثبات، المرافعات ولائحتها، المحاكم التجارية ولائحتها، التنفيذ الجديد 1447هـ ولائحته 1448هـ، التكاليف القضائية، الشركات، الإفلاس، التحكيم، العقار الكامل، الضريبة VAT/RETT، الملكية الفكرية الخماسية 1447–1448هـ، المحاماة ولائحتها، الرياضة 1447هـ، المنافسة، مكافحة غسل الأموال، الوكالات التجارية، التعاملات الإلكترونية، وحماية البيانات وحماية المبلغين) — مع `fetched_at` و`sha256` وعزل الملغى والمعدّل وفهرس محلي FTS5/BM25 |
+| `sources/` | **53 ملخصًا/مرجعًا مصاحبًا** (`hand_written_summary`) تحمل روابط الوثائق الرسمية في جسمها المباشر |
+| `sources/manifests/` | **53 manifest JSON** (`20 field_tested`، `33 unverified`، و`0 verified` لحين المراجعة المهنية — لا ترقية صامتة) |
+| `datasets/` | مجموعة مخاطر تعاقدية + فهارس ومفاهيم مرجعية + تعريفات المجال |
+| `examples/` | 14 مثالًا تفاعليًا مع الأدوات + مسار `examples/statement-of-claim/` المجهّز لنماذج صحائف الدعوى في التحديث القادم |
 | `prompts/` | نصوص التوجيه (الإجابة الآمنة، الصياغة المقيدة، الكشف عن المخاطر) |
-| `scripts/` | generate_manifests.py (مع --check) · validate_manifests.py · verify_release.py · generate_release_evidence.py · **ingest_laws.py** · **check_boe_guids.py** · **check_source_links.py** (فحص حي للروابط الوثائقية الجديدة) · **embed_document_links.py** · **audit_section_links.py** · probe_moj_api.py · والبقية |
-| `tests/` | 179 اختباراً آلياً (بدون API خارجي) — تشمل حراسة تسجيل الأدوات، قبول الموجة 1/2، بوابات السلامة، release gate، و`tests/adversarial/` (حقن الأوامر) |
-| `evals/` | corpus 65 سؤالاً عبر الـ20 مصدراً + eval_runner.py — آخر أرقام: precision=97.2%، recall=90.3% |
-| `releases/` | evidence bundles (`0.4.0-evidence.json`) — المصدر المعلن للحقائق لكل إصدار |
+| `scripts/` | `verify_release.py` · `generate_release_evidence.py` · `generate_manifests.py` · `validate_manifests.py` · `ingest_laws.py` (BOE / MOJ / UQN / HRSD PDF) · `build_amendments.py` · `watch_uqn_rss.py` · `check_regulation_updates.py` · `measure_retrieval_perf.py` · والبقية |
+| `tests/` | **323 اختبارًا آليًا** (بدون API خارجي) — تشمل بوابات السلامة والصدق، عزل الملغى/المعدّل، FTS5، كشف التغييرات، تغطية الموجات، و`tests/adversarial/` (حقن الأوامر ومنع استيراد HTTP/LLM) |
+| `evals/` | **104 أسئلة تقييم** (`precision = 98.3%`, `recall = 92.5%`) + سجل المراقبة `source-registry.json` (**51 مصدرًا**) وملفات قدرات كشف التغييرات الخمسة (`change_detection.py`) |
+| `releases/` | evidence bundles (`0.6.0-evidence.json`، `0.5.1`، `0.5.0`، `0.4.0`) — المصدر المعلن للحقائق لكل إصدار |
 | `memory/` | دروس الجلسات الحرجة — ما تعلمه المشروع من اكتشافات الاستخدام الفعلي |
 
 ---
@@ -152,7 +153,7 @@ python scripts/verify_release.py
 
 - ✅ **بدون أي مفتاح API** — السيرفر لا يتصل بأي خدمة خارجية
 - ✅ **بيانات محلية** — كل الملفات نصية مقروءة محلياً، والاقتباس من `corpus/`
-- ✅ **مصادر رسمية** — نصوص `corpus/` مسحوبة من boe.gov.sa و uqn.gov.sa بتاريخ ظاهر
+- ✅ **مصادر رسمية** — نصوص `corpus/` مسحوبة من `laws.boe.gov.sa` و`laws.moj.gov.sa` و`uqn.gov.sa` و`hrsd.gov.sa` بتاريخ سحب ظاهر و`sha256` لكل مادة
 - ✅ **مُثبَت ضد حقن الأوامر** — `tests/adversarial/`: لا SDK نموذج ولا HTTP client في الحزمة (فحص بنيوي)، ونص تعليمات محقون في مصدر يُعاد كنص عادي مع بقاء الـdisclaimer الإلزامي (إثبات سلوكي)
 - ⚠️ **ليس استشارة قانونية** — للمراجعة الأولية فقط
 
@@ -220,9 +221,9 @@ release gate.
 
 ## 📄 الرخص | License
 
-MIT License — للاستخدام الحر مع نسب المصدر والاحتفاظ بإخلاء المسؤولية القانوني.
+MIT License ([LICENSE](LICENSE)) للكود والمهارات — للاستخدام الحر مع نسب المصدر والاحتفاظ بإخلاء المسؤولية القانوني. وتخضع متون الأنظمة الرسمية المنقولة من المصادر الحكومية لضوابط [DATA-LICENSE](DATA-LICENSE).
 
-MIT License — free to use with attribution and retention of legal disclaimer.
+MIT License ([LICENSE](LICENSE)) for code and skills — free to use with attribution and retention of legal disclaimer. Official statutory texts in `corpus/` are governed by [DATA-LICENSE](DATA-LICENSE).
 
 ---
 
@@ -237,9 +238,9 @@ MIT License — free to use with attribution and retention of legal disclaimer.
 |---|---|---|
 | طريقة الاستخدام | نسخ ملف المهارة ولصقه في Claude/ChatGPT/Gemini | سيرفر MCP محلي (stdio) يعمل مع أي عميل: OpenClaw وClaude Desktop وCursor وغيرها |
 | خادم MCP | Docker + 3 أدوات + `.env` | Python مباشر + **9 أدوات**، بلا Docker وبلا مفاتيح |
-| النص النظامي | ملخصات مرجعية فقط | **متن حرفي** (`corpus/`: 245 + 721 + 43 + 38) مع `sha256` وتاريخ سحب |
-| الإسناد | روابط عامة | تصنيف صريح: `portal` / `law_document_url` / `direct_article_url` |
-| الضمان | — | بوابة إصدار + 179 اختبارًا + 65 سؤال eval (precision 97.2% / recall 90.3%) |
+| النص النظامي | ملخصات مرجعية فقط | **46 ملف متن حرفي (4,584 مادة رسمية)** في `corpus/` مع `sha256` وعزل الملغى/المعدّل وفهرس FTS5/BM25 (`P95 ≈ 12ms`) |
+| الإسناد | روابط عامة | سجل موحّد `catalog.json` + تصنيف صريح: `portal` / `law_document_url` / `direct_article_url` + 5 ملفات كشف تغييرات |
+| الضمان | — | بوابة إصدار + **323 اختبارًا** + **104 أسئلة eval** (`precision 98.3%` / `recall 92.5%`) + 10 مهارات (9/10 بلا فجوات) |
 
 إن كنت تريد اللصق اليدوي في المحادثة فالأصلي يكفيك;
 وإن كنت تريد استرجاعًا موثّقًا عبر MCP فهذا المستودع.

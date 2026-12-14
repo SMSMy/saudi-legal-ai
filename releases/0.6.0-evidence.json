@@ -1,0 +1,30 @@
+{
+  "release": "0.6.0",
+  "git_commit": "95be57a98eca8c10b96d99a28cd6af393b64742c",
+  "generated_at": "2026-12-14T07:28:14.953842+00:00",
+  "sources_by_verification_status": {
+    "unverified": 33,
+    "field_tested": 20,
+    "verified": 0,
+    "review_due": 0,
+    "outdated": 0,
+    "disputed": 0
+  },
+  "skills_verification_status": "not_applicable (reasoning guides — see legal_response_policy.md)",
+  "tests": {
+    "passed": 323,
+    "failed": 0
+  },
+  "evaluation": {
+    "corpus_questions": 104,
+    "citation_precision": 0.9827,
+    "source_recall": 0.9248,
+    "abstention_accuracy": null,
+    "response_time_ms_avg": 1.7352
+  },
+  "policy_gates": {
+    "match_confidence_threshold": 0.7,
+    "placeholder_dominated_abstention": true,
+    "all_claims_require_evidence_or_insufficient_evidence": true
+  }
+}
