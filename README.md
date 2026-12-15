@@ -26,13 +26,15 @@
 **ما يميزها:**
 - ✅ **اقتباس رسمي حرفي مع فصل صارم للنفاذ والتعديل**: **46 ملف متن (4,587 مادة رسمية)**: **4,127** مادة نافذة قابلة للاقتباس الآن (تشمل 6 أنظمة بنسخها الرسمية الموحّدة من وزارة العدل وسدايا)، و**176** مادة لثلاثة أنظمة ملكية فكرية منشورة مؤجَّلة النفاذ حتى `2027-05-26` معزولة ببوابة نفاذ، و**121** مادة معدّلة في هيئة الخبراء تُعرض بسجل تعديلها الرسمي الكامل (موسومًا «ليس نصًا موحّدًا»)، و**163** مادة ملغاة معزولة تمامًا
 - ✅ **مصدر حقيقة واحد + سجل موحّد (`catalog.json`)**: الأنظمة ذات المتن الرسمي لا تعيد الملخصات اليدوية القديمة في `get_regulation_source` بل بطاقة تعريف وفهرسًا هيكليًا مُولَّدًا من `corpus/`؛ مع فصل واضح بين الصكوك السعودية الحرفية (`46`) والملخص الوحيد (`zatca-e-invoicing`) والقواعد الرياضية (`fifa-rstp` / `sports-law-saff`) والمراجع، وقواعد `paired_instruments` و`temporal_routing` و**9 من 10 مهارات بلا فجوات**
-- ✅ **بحث محلي فائق السرعة (FTS5/BM25)** مع كاش SQLite دائم على القرص بمفتاح `content_sha256` (`P95 ≈ 12ms < 50ms`)، وعقد `agent_retrieval_mode` يعمل ذاتيًا دون متصفح
+- ✅ **بحث محلي فائق السرعة (FTS5/BM25)** مع كاش SQLite دائم على القرص بمفتاح `content_sha256` (`P95 ≈ 9.3ms < 50ms`)، وعقد `agent_retrieval_mode` يعمل ذاتيًا دون متصفح
+- ✅ **تقييم ذهبي صارم محجوب (66 حالة على مسار `search_legal_provision`)**: دقة المادة الصحيحة **79.2% Top-1 / 91.7% Top-3**، إعادة صياغة غير معجمية **50.0% / 57.1%**، دقة الامتناع **92.9%**، القديم مقابل المعدّل **85.7%**، مع **0** تسربات لنصوص معدّلة/ملغاة أو مؤجّلة النفاذ و**100%** صدق استشهاد (انظر [evals/strict/README.md](evals/strict/README.md))
 - ✅ سيرفر استرجاع خالص لأي عميل MCP — أي نموذج يعمل، بلا Docker وبلا مفاتيح API، وبلا ادعاء بوجود قضاء/أحكام منشورة حتى بناء مسار أحكام موثّق
 
 **What it does:**
 - ✅ **Official verbatim quotes with operative/effective-date gates**: **46 corpus files (4,587 official articles)** — **4,127** currently in-force operative articles (including 6 MOJ/SDAIA officially consolidated statutes), **176** published-but-not-yet-effective IP articles gated until `2027-05-26`, **121** BOE amended articles transparently surfacing full non-consolidated amendment records, and **163** canceled articles isolated fail-closed
 - ✅ **Single source of truth & unified catalog (`catalog.json`)**: corpus-backed statutes return auto-generated official metadata/overviews in `get_regulation_source` (never stale hand-written summaries); strict separation across Saudi legislation (`46` verbatim, `1` summary-only), private sports rulebooks (`2`), and reference indices (`5`), plus catalog-driven `paired_instruments` and `temporal_routing` rules, with **9 of 10 domains at zero gaps**
-- ✅ **Fast local FTS5/BM25 retrieval** with persistent on-disk SQLite caching keyed by `content_sha256` (`P95 ≈ 12ms < 50ms`) and offline-first `agent_retrieval_mode`
+- ✅ **Fast local FTS5/BM25 retrieval** with persistent on-disk SQLite caching keyed by `content_sha256` (`P95 ≈ 9.3ms < 50ms`) and offline-first `agent_retrieval_mode`
+- ✅ **Strict held-out golden evaluation (66 cases on `search_legal_provision`)**: exact `article_id` **79.2% Top-1 / 91.7% Top-3**, non-lexical paraphrase **50.0% / 57.1%**, mandatory abstention **92.9%**, old-vs-amended **85.7%**, with **0** stale/canceled or deferred in-force leaks and **100%** citation honesty (see [evals/strict/README.md](evals/strict/README.md))
 - ✅ Pure retrieval for any MCP client — any model works; no Docker, no external SDKs or keys, and no fabricated judicial-precedent coverage until an official verified precedent source is added
 
 ---
@@ -109,7 +111,8 @@ python scripts/verify_release.py
 | `generate_manifests.py --check` | تعديل مصدر بدون تحديث الـmanifest (sha256 غير متطابق → exit 1 برسالة إرشادية دقيقة) |
 | `validate_manifests.py` | manifests ناقصة/يتيمة/ذات حقول قانونية بلا مراجعة بشرية |
 | `pytest tests/ -q` | اختبارات آلية شاملة — حراسة تسجيل الأدوات، مصدر الحقيقة الواحد، بوابة النفاذ المؤجّل، عزل المواد الملغاة/المعدّلة، كاش FTS5 الدائم، فصل القواعد الخاصة عن التشريع السعودي، وحقن الأوامر |
-| حالات Phase A الذهبية + تقييم الانحدار الأساسي (`evals/`) | التحقق السلوكي من عزل المواد المعدّلة (`stale-wins`)، إضافةً إلى تقييم انحدار أساسي على **104 أسئلة** بمسار الملخص (مطابقة كلمات مفتاحية: `precision = 98.3%`, `recall = 92.5%` — **ليس** تقييمًا صارمًا لأرقام المواد؛ ستضيف المرحلة 3 مجموعة محجوبة صارمة لـ `expected_article_id` والامتناع وأزواج القديم/المعدّل) |
+| `strict_eval_runner.py` (بوابة صارمة إلزامية) | التقييم الذهبي الصارم على مسار المتن الحرفي (**66 حالة محجوبة** في `evals/strict/cases.json`): يقيس `expected_article_id` (**79.2% Top-1 / 91.7% Top-3**)، صياغة غير معجمية (**50.0% / 57.1%**)، الامتناع الإلزامي (**92.9%**)، والقديم مقابل المعدّل (**85.7%**). يفشل الإصدار فورًا عند أي تسرب لنص معدّل/ملغى (`= 0`) أو مؤجّل النفاذ (`= 0`) أو إخلال بصدق الاستشهاد (`= 100%`) أو تراجع عن خط الأساس |
+| حالات Phase A الذهبية + تقييم الانحدار القديم (`eval_runner.py`) | حراسة سلوكية إضافية لـ`stale-wins` + فحص انحدار ثانوي قديم على **104 أسئلة** بمسار الملخص اليدوي (مطابقة كلمات مفتاحية فقط — ليس المقياس الرئيسي ولا يقيس رقم المادة) |
 
 **Evidence bundle:** `generate_release_evidence.py` ينتج `releases/<version>-evidence.json` —
 مصدر الحقيقة المعلن لأي إصدار، وكل رقم فيه مسحوب من تشغيل فعلي
@@ -131,7 +134,7 @@ python scripts/verify_release.py
 | `prompts/` | نصوص التوجيه (الإجابة الآمنة، الصياغة المقيدة، الكشف عن المخاطر) |
 | `scripts/` | `verify_release.py` · `generate_release_evidence.py` · `generate_manifests.py` · `validate_manifests.py` · `ingest_laws.py` (BOE / MOJ / UQN / HRSD PDF / SDAIA PDF) · `build_amendments.py` · `watch_uqn_rss.py` · `check_regulation_updates.py` · `measure_retrieval_perf.py` · والبقية |
 | `tests/` | اختبارات آلية شاملة (بدون API خارجي) — تشمل بوابات الصدق والنفاذ المؤجّل، مصدر الحقيقة الواحد، عزل الملغى/المعدّل، كاش FTS5، كشف التغييرات، تغطية الموجات، و`tests/adversarial/` (حقن الأوامر ومنع استيراد HTTP/LLM) |
-| `evals/` | تقييم انحدار أساسي على **104 أسئلة** بمسار الملخص (`precision = 98.3%`, `recall = 92.5%` — مقياس كلمات مفتاحية، لا يقيس رقم المادة ولا الامتناع؛ راجع خارطة الطريق للمرحلة 3) + سجل المراقبة `source-registry.json` (**51 مصدرًا**) وملفات قدرات كشف التغييرات (`change_detection.py`) |
+| `evals/` | **التقييم الذهبي الصارم الرئيسي** (`evals/strict/cases.json` + `evals/metrics/strict_eval_runner.py` — 66 حالة على `search_legal_provision`: إجمالي **83.3%**، دقة المادة **79.2% Top-1 / 91.7% Top-3**، إعادة صياغة غير معجمية **50.0% / 57.1%**، امتناع **92.9%**، قديم/معدّل **85.7%**، **0** تسربات، **100%** صدق استشهاد؛ التعريفات الكاملة في [evals/strict/README.md](evals/strict/README.md)) + فحص انحدار ثانوي قديم (`eval_runner.py`، 104 أسئلة كلمات مفتاحية بمسار الملخص) + سجل المراقبة `source-registry.json` (**51 مصدرًا**) |
 | `releases/` | evidence bundles (`0.6.0-evidence.json`، `0.5.1`، `0.5.0`، `0.4.0`) — المصدر المعلن للحقائق لكل إصدار |
 | `memory/` | دروس الجلسات الحرجة — ما تعلمه المشروع من اكتشافات الاستخدام الفعلي |
 
@@ -241,9 +244,9 @@ MIT License ([LICENSE](LICENSE)) for code and skills — free to use with attrib
 |---|---|---|
 | طريقة الاستخدام | نسخ ملف المهارة ولصقه في Claude/ChatGPT/Gemini | سيرفر MCP محلي (stdio) يعمل مع أي عميل: OpenClaw وClaude Desktop وCursor وغيرها |
 | خادم MCP | Docker + 3 أدوات + `.env` | Python مباشر + **9 أدوات**، بلا Docker وبلا مفاتيح |
-| النص النظامي | ملخصات مرجعية فقط | **46 ملف متن حرفي (4,587 مادة رسمية: 4,127 نافذة + 176 مؤجَّلة النفاذ + 121 معدّلة مع سجل BOE + 163 ملغاة)** في `corpus/` مع `sha256` وفهرس FTS5/BM25 بكاش دائم (`P95 ≈ 12ms`) |
+| النص النظامي | ملخصات مرجعية فقط | **46 ملف متن حرفي (4,587 مادة رسمية: 4,127 نافذة + 176 مؤجَّلة النفاذ + 121 معدّلة مع سجل BOE + 163 ملغاة)** في `corpus/` مع `sha256` وفهرس FTS5/BM25 بكاش دائم (`P95 ≈ 9.3ms`) |
 | الإسناد | روابط عامة | سجل موحّد `catalog.json` + مصدر حقيقة واحد + تصنيف صريح: `portal` / `law_document_url` / `direct_article_url` + كشف تغييرات متعدد المصادر |
-| الضمان | — | بوابة إصدار + اختبارات آلية شاملة + تقييم انحدار أساسي (104 أسئلة كلمات مفتاحية بمسار الملخص: `precision 98.3%` / `recall 92.5%`؛ وتقييم صارم للمادة والامتناع في المرحلة 3) + 10 مهارات (9/10 بلا فجوات) |
+| الضمان | — | بوابة إصدار صارمة + اختبارات آلية شاملة + تقييم ذهبي صارم على `search_legal_provision` (66 حالة: دقة المادة **91.7% Top-3**، امتناع **92.9%**، **0** تسربات، **100%** صدق استشهاد) + 10 مهارات (9/10 بلا فجوات) |
 
 إن كنت تريد اللصق اليدوي في المحادثة فالأصلي يكفيك;
 وإن كنت تريد استرجاعًا موثّقًا عبر MCP فهذا المستودع.

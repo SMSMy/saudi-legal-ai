@@ -1,20 +1,21 @@
 """
-generate_release_evidence.py — Legal Release Gate evidence bundle (v0.4.12).
+generate_release_evidence.py — Legal Release Gate evidence bundle (v0.7.0).
 
 Produces releases/<version>-evidence.json — the public 'source of truth'
 for a release.  EVERY number is pulled from an actual run:
 
-  - release:          parsed from pyproject.toml
-  - git_commit:       git rev-parse HEAD (subprocess)
-  - generated_at:     wall-clock ISO timestamp
+  - release:           parsed from pyproject.toml
+  - git_commit:        git rev-parse HEAD (subprocess)
+  - generated_at:      wall-clock ISO timestamp
   - sources_by_verification_status: counted from committed manifests
-  - skills:           fixed not_applicable policy string
-  - tests:            pytest -q output parsed (real run)
-  - evaluation:       eval_runner.run_eval() executed in-process
-  - policy_gates:     match_confidence_threshold imported from the live
-                      constant; placeholder_dominated_abstention and
-                      evidence policy VERIFIED BY BEHAVIOR (a real gate
-                      must demonstrably fire), not by assumption
+  - skills:            fixed not_applicable policy string
+  - tests:             pytest -q output parsed (real run)
+  - strict_evaluation: Phase 3 strict corpus-first golden eval executed in-process
+  - evaluation:        legacy 104q summary eval_runner.run_eval() in-process
+  - policy_gates:      match_confidence_threshold imported from live constant;
+                       placeholder_dominated_abstention, evidence policy,
+                       effective_date_gate_2027, and strict_eval_zero_leaks
+                       VERIFIED BY BEHAVIOR, not by assumption
 
 Usage:
   python scripts/generate_release_evidence.py [--out releases/<version>-evidence.json]
@@ -106,6 +107,40 @@ def _run_evaluation() -> dict:
     }
 
 
+def _run_strict_evaluation() -> dict:
+    from evals.metrics.strict_eval_runner import run_strict_eval
+
+    report = run_strict_eval()
+    counts = report["counts"]
+    metrics = report["metrics"]
+    return {
+        "cases_path": report["cases_path"],
+        "total_cases": counts["total_cases"],
+        "passed_cases": counts["passed_cases"],
+        "failed_cases": counts["failed_cases"],
+        "metrics": metrics,
+        "metric_definitions": report["metric_definitions"],
+    }
+
+
+def _verify_effective_date_gate_fires() -> bool:
+    """BEHAVIORAL proof: a deferred 2027-05-26 instrument queried with
+    require_in_force=True before its effective date must fail closed."""
+    from saudi_legal_mcp.tools.reasoning import search_legal_provision
+
+    result = search_legal_provision(
+        "ما مدة حماية شهادة التصميم؟",
+        "designs-law",
+        require_in_force=True,
+        as_of="2026-12-15",
+    )
+    return (
+        result.get("not_yet_effective") is True
+        and result.get("insufficient_evidence") is True
+        and result.get("quotes") == []
+    )
+
+
 def _verify_placeholder_gate_fires() -> bool:
     """BEHAVIORAL proof: an all-placeholder summary-only scenario must
     return insufficient_evidence=True.  'true' in the evidence file
@@ -143,6 +178,13 @@ def _read_confidence_threshold() -> float:
 
 
 def build_evidence() -> dict:
+    strict_eval = _run_strict_evaluation()
+    strict_m = strict_eval["metrics"]
+    strict_zero_leaks = (
+        strict_m["stale_text_leak_count"] == 0
+        and strict_m["deferred_in_force_leak_count"] == 0
+        and strict_m["citation_honesty_rate"] == 1.0
+    )
     return {
         "release": _read_release_version(),
         "git_commit": _read_git_commit(),
@@ -150,11 +192,14 @@ def build_evidence() -> dict:
         "sources_by_verification_status": _count_sources_by_status(),
         "skills_verification_status": _SKILLS_POLICY,
         "tests": _run_pytest(),
+        "strict_evaluation": strict_eval,
         "evaluation": _run_evaluation(),
         "policy_gates": {
             "match_confidence_threshold": _read_confidence_threshold(),
             "placeholder_dominated_abstention": _verify_placeholder_gate_fires(),
             "all_claims_require_evidence_or_insufficient_evidence": _verify_evidence_policy_enforced(),
+            "effective_date_gate_2027": _verify_effective_date_gate_fires(),
+            "strict_eval_zero_leaks_and_honest_citations": strict_zero_leaks,
         },
     }
 

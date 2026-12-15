@@ -1,5 +1,5 @@
 """
-verify_release.py — Legal Release Gate (v0.4.12).
+verify_release.py — Legal Release Gate (v0.7.0 Phase 3).
 
 Single command that runs the release checks in order and stops at the
 first failure:
@@ -7,9 +7,14 @@ first failure:
   1. generate_manifests.py --check   (stale manifests = hard failure)
   2. validate_manifests.py           (SHA/legal-field validation)
   3. pytest tests/ -q                (must stay green; count must not drop)
-  4. eval_runner.py                  (metrics compared against the last
-                                      canonical baseline — a drop beyond
-                                      the tolerance prints a clear warning)
+  3.5 Phase A golden cases           (stale-wins & ranking hard gate)
+  4. strict_eval_runner.py           (Phase 3 strict corpus-first golden eval:
+                                      expected_article_id, non-lexical paraphrase,
+                                      mandatory abstention, old-vs-amended;
+                                      0 leaks & 100% citation honesty + baseline
+                                      check = hard failure)
+  5. eval_runner.py                  (legacy 104q summary-path regression check
+                                      against canonical baseline — warning only)
 
 Usage:
   python scripts/verify_release.py
@@ -27,9 +32,9 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).parent.parent
 
-# Canonical baseline: the last versioned eval snapshot.  Do NOT point
-# this at per-run artifacts — see .gitignore's baseline rules.
+# Canonical baselines: versioned eval snapshots (see .gitignore's baseline rules).
 BASELINE_PATH = REPO_ROOT / "evals" / "metrics" / "results" / "baseline_v04_7_fullcover.json"
+STRICT_BASELINE_PATH = REPO_ROOT / "evals" / "metrics" / "results" / "strict_eval_baseline.json"
 
 # Relative drop (fraction) beyond which a clear warning is printed.
 # 0.01 = 1% — warning threshold, NOT a hard failure (the first three
@@ -264,8 +269,20 @@ def main() -> None:
     print("\n[golden] Running Phase A golden cases ...")
     _run_golden_cases()
 
-    # ── Gate 4: eval metrics vs canonical baseline ───────────────────────────
-    print("\n[eval] Running eval_runner.py ...")
+    # ── Gate 4: Phase 3 strict corpus-first golden eval (HARD GATE) ─────────
+    _run(
+        "strict golden eval",
+        [
+            py,
+            "evals/metrics/strict_eval_runner.py",
+            "--check-baseline",
+            str(STRICT_BASELINE_PATH),
+        ],
+        REPO_ROOT,
+    )
+
+    # ── Gate 5: legacy summary eval metrics vs canonical baseline ────────────
+    print("\n[eval] Running legacy eval_runner.py ...")
     eval_result = subprocess.run(
         [py, "evals/metrics/eval_runner.py"],
         cwd=REPO_ROOT,

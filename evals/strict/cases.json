@@ -1,0 +1,632 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Strict held-out golden evaluation suite for Saudi Legal AI corpus-first retrieval (search_legal_provision). Measures exact article_id retrieval, non-lexical paraphrase recall, mandatory abstention, old-vs-amended safety, temporal gating, and citation provenance honesty.",
+  "cases": [
+    {
+      "id": "exact-001",
+      "category": "exact_article",
+      "source_id": "labor-law",
+      "query": "ما هي الحالات التي يحق فيها للعامل ترك العمل دون إشعار مع احتفاظه بحقوقه النظامية؟",
+      "expected_article_ids": ["labor-law/art-81"],
+      "notes": "Labor Law Art 81 — worker resignation without notice retaining full rights."
+    },
+    {
+      "id": "exact-002",
+      "category": "exact_article",
+      "source_id": "labor-law",
+      "query": "كيف تحسب مكافأة نهاية الخدمة للعامل عن السنوات الخمس الأولى وما بعدها؟",
+      "expected_article_ids": ["labor-law/art-84"],
+      "notes": "Labor Law Art 84 — end-of-service award formula."
+    },
+    {
+      "id": "exact-003",
+      "category": "exact_article",
+      "source_id": "labor-law",
+      "query": "كم يستحق العامل من مكافأة نهاية الخدمة في حالة الاستقالة؟",
+      "expected_article_ids": ["labor-law/art-85"],
+      "notes": "Labor Law Art 85 — resignation end-of-service tiers."
+    },
+    {
+      "id": "exact-004",
+      "category": "exact_article",
+      "source_id": "labor-law",
+      "query": "ما الحد الأقصى لساعات العمل اليومية والأسبوعية في نظام العمل وفي شهر رمضان؟",
+      "expected_article_ids": ["labor-law/art-98"],
+      "notes": "Labor Law Art 98 — 8h/day, 48h/week, Ramadan reduction."
+    },
+    {
+      "id": "exact-005",
+      "category": "exact_article",
+      "source_id": "labor-law",
+      "query": "كم مدة الإجازة السنوية المستحقة للعامل بعد خمس سنوات متصلة؟",
+      "expected_article_ids": ["labor-law/art-109"],
+      "notes": "Labor Law Art 109 — 21 days rising to 30 days after 5 years."
+    },
+    {
+      "id": "exact-006",
+      "category": "exact_article",
+      "source_id": "labor-law",
+      "query": "كم مدة الإجازة المرضية بأجر كامل وثلاثة أرباع الأجر ودون أجر خلال السنة الواحدة؟",
+      "expected_article_ids": ["labor-law/art-117"],
+      "notes": "Labor Law Art 117 — 30 full, 60 three-quarter, 30 unpaid."
+    },
+    {
+      "id": "exact-007",
+      "category": "exact_article",
+      "source_id": "pdpl",
+      "query": "التزام جهة التحكم بإشعار الجهة المختصة وصاحب البيانات عند حدوث تسرب بيانات شخصية",
+      "expected_article_ids": ["pdpl/art-20"],
+      "notes": "PDPL Art 20 — breach notification."
+    },
+    {
+      "id": "exact-008",
+      "category": "exact_article",
+      "source_id": "pdpl",
+      "query": "ضوابط نقل البيانات الشخصية إلى خارج المملكة أو الإفصاح عنها لجهة خارج المملكة",
+      "expected_article_ids": ["pdpl/art-29"],
+      "notes": "PDPL Art 29 — cross-border transfer."
+    },
+    {
+      "id": "exact-009",
+      "category": "exact_article",
+      "source_id": "pdpl",
+      "query": "ما هي عقوبة الإفصاح عن بيانات حساسة أو نشرها بقصد الإضرار بصاحب البيانات؟",
+      "expected_article_ids": ["pdpl/art-35"],
+      "notes": "PDPL Art 35 — criminal penalty for disclosing sensitive data."
+    },
+    {
+      "id": "exact-010",
+      "category": "exact_article",
+      "source_id": "commercial-courts",
+      "query": "هل يجب إخطار المدعى عليه كتابة بأداء الحق قبل إقامة الدعوى التجارية وكم المدة؟",
+      "expected_article_ids": ["commercial-courts/art-19"],
+      "notes": "Commercial Courts Art 19 — 15-day written prior notice."
+    },
+    {
+      "id": "exact-011",
+      "category": "exact_article",
+      "source_id": "commercial-courts",
+      "query": "ما مدة عدم سماع الدعوى التجارية من تاريخ نشوء الحق المدعى به؟",
+      "expected_article_ids": ["commercial-courts/art-24"],
+      "notes": "Commercial Courts Art 24 — 5-year statute of limitation."
+    },
+    {
+      "id": "exact-012",
+      "category": "exact_article",
+      "source_id": "commercial-courts-exec-reg",
+      "query": "ما النصاب القيمي لاختصاص المحاكم التجارية في الدعاوى المقامة على التاجر في منازعات العقود التجارية؟",
+      "expected_article_ids": ["commercial-courts-exec-reg/art-31"],
+      "notes": "Commercial Courts Exec Reg Art 31 — 500,000 SAR threshold."
+    },
+    {
+      "id": "exact-013",
+      "category": "exact_article",
+      "source_id": "commercial-courts-exec-reg",
+      "query": "ما معايير تقدير التعويض عن الأضرار ومصاريف التقاضي أمام المحكمة التجارية؟",
+      "expected_article_ids": ["commercial-courts-exec-reg/art-164"],
+      "notes": "Commercial Courts Exec Reg Art 164 — litigation expenses and damages."
+    },
+    {
+      "id": "exact-014",
+      "category": "exact_article",
+      "source_id": "companies-law",
+      "query": "ما هي أشكال الشركات التي يجوز تأسيسها وفقًا لنظام الشركات؟",
+      "expected_article_ids": ["companies-law/art-4"],
+      "notes": "Companies Law Art 4 — statutory company forms."
+    },
+    {
+      "id": "exact-015",
+      "category": "exact_article",
+      "source_id": "companies-law",
+      "query": "تعريف الشركة ذات المسؤولية المحدودة واستقلال ذمتها المالية عن الشركاء",
+      "expected_article_ids": ["companies-law/art-156"],
+      "notes": "Companies Law Art 156 — LLC definition and limited liability."
+    },
+    {
+      "id": "exact-016",
+      "category": "exact_article",
+      "source_id": "companies-law",
+      "query": "حظر تعارض المصالح لمدير الشركة أو عضو مجلس الإدارة في الأعمال والعقود لحساب الشركة",
+      "expected_article_ids": ["companies-law/art-27"],
+      "notes": "Companies Law Art 27 — manager/director conflict of interest."
+    },
+    {
+      "id": "exact-017",
+      "category": "exact_article",
+      "source_id": "civil-transactions-law",
+      "query": "متى لا تسمع الدعوى على المنكر بانقضاء عشر سنوات في نظام المعاملات المدنية؟",
+      "expected_article_ids": ["civil-transactions-law/art-295"],
+      "notes": "Civil Transactions Law Art 295 — 10-year general limitation."
+    },
+    {
+      "id": "exact-018",
+      "category": "exact_article",
+      "source_id": "civil-transactions-law",
+      "query": "الإعفاء من المسؤولية المدنية إذا نشأ الضرر عن قوة قاهرة أو سبب لا يد للشخص فيه",
+      "expected_article_ids": ["civil-transactions-law/art-125"],
+      "notes": "Civil Transactions Law Art 125 — force majeure / extraneous cause."
+    },
+    {
+      "id": "exact-019",
+      "category": "exact_article",
+      "source_id": "arbitration-law",
+      "query": "ما مهلة رفع دعوى بطلان حكم التحكيم من تاريخ إبلاغ الطرف بالحكم؟",
+      "expected_article_ids": ["arbitration-law/art-51"],
+      "notes": "Arbitration Law Art 51 — 60-day annulment deadline."
+    },
+    {
+      "id": "exact-020",
+      "category": "exact_article",
+      "source_id": "enforcement-law",
+      "query": "شروط تنفيذ الحكم أو الأمر الأجنبي على أساس المعاملة بالمثل في نظام التنفيذ",
+      "expected_article_ids": ["enforcement-law/art-9"],
+      "notes": "Enforcement Law Art 9 — foreign judgment reciprocity."
+    },
+    {
+      "id": "exact-021",
+      "category": "exact_article",
+      "source_id": "judicial-costs-law",
+      "query": "ما الحد الأعلى لنسبة ومبلغ التكاليف القضائية المفروضة على الدعوى؟",
+      "expected_article_ids": ["judicial-costs-law/art-3"],
+      "notes": "Judicial Costs Law Art 3 — up to 5% capped at 1M SAR."
+    },
+    {
+      "id": "exact-022",
+      "category": "exact_article",
+      "source_id": "rett-law",
+      "query": "ما نسبة ضريبة التصرفات العقارية المفروضة على التصرف العقاري؟",
+      "expected_article_ids": ["rett-law/art-2"],
+      "notes": "RETT Law Art 2 — 5% rate."
+    },
+    {
+      "id": "exact-023",
+      "category": "exact_article",
+      "source_id": "off-plan-sales-law",
+      "query": "أحكام حساب الضمان لمشروع البيع على الخارطة وعدم جواز الحجز عليه لدائني المطور",
+      "expected_article_ids": ["off-plan-sales-law/art-10"],
+      "notes": "Off-Plan Sales Law Art 10 — escrow account immunity."
+    },
+    {
+      "id": "exact-024",
+      "category": "exact_article",
+      "source_id": "aml-law",
+      "query": "ما عقوبة السجن والغرامة لجريمة غسل الأموال؟",
+      "expected_article_ids": ["aml-law/art-26"],
+      "notes": "AML Law Art 26 — 2-10 years imprisonment and/or up to 5M SAR fine."
+    },
+
+    {
+      "id": "para-001",
+      "category": "non_lexical_paraphrase",
+      "source_id": "arbitration-law",
+      "query": "إذا تصافح تاجران على حل خلافهما لدى محكم بدون ورقة موقعة فهل ينعقد الاتفاق أم يشترط توثيقه؟",
+      "expected_article_ids": ["arbitration-law/art-9"],
+      "notes": "Non-lexical paraphrase for Art 9 (writing requirement & electronic correspondence)."
+    },
+    {
+      "id": "para-002",
+      "category": "non_lexical_paraphrase",
+      "source_id": "pdpl",
+      "query": "وش الإجراء الواجب على الشركة لو اخترق هاكر قاعدة عملائها وتسربت أرقام هوياتهم؟",
+      "expected_article_ids": ["pdpl/art-20"],
+      "notes": "Colloquial data breach notification question for PDPL Art 20."
+    },
+    {
+      "id": "para-003",
+      "category": "non_lexical_paraphrase",
+      "source_id": "civil-transactions-law",
+      "query": "إذا وقعت جائحة أو كارثة مفاجئة جعلت تنفيذ العقد يسبب خسارة فادحة للمقاول فهل يقدر يطلب تعديل الالتزام؟",
+      "expected_article_ids": ["civil-transactions-law/art-97"],
+      "notes": "Paraphrase for exceptional unforeseen circumstances / hardship (Art 97)."
+    },
+    {
+      "id": "para-004",
+      "category": "non_lexical_paraphrase",
+      "source_id": "civil-transactions-law",
+      "query": "إذا وضعنا شرطاً جزائياً مبالغاً فيه بالعقد ولم يتضرر الطرف الثاني فعلياً هل للقاضي تخفيضه أو إلغاؤه؟",
+      "expected_article_ids": ["civil-transactions-law/art-179"],
+      "notes": "Paraphrase using 'شرط جزائي' instead of statutory 'التعويض الاتفاقي' (Art 179)."
+    },
+    {
+      "id": "para-005",
+      "category": "non_lexical_paraphrase",
+      "source_id": "commercial-courts",
+      "query": "كم سنة تمر على فاتورة أو دين بين تاجرين قبل ما ترفض المحكمة سماع المطالبة؟",
+      "expected_article_ids": ["commercial-courts/art-24"],
+      "notes": "Colloquial commercial limitation period query for Art 24."
+    },
+    {
+      "id": "para-006",
+      "category": "non_lexical_paraphrase",
+      "source_id": "commercial-courts-exec-reg",
+      "query": "هل يحكم القاضي للمدعي بأتعاب المحاماة ومصاريف رفع القضية إذا ماطل الخصم؟",
+      "expected_article_ids": ["commercial-courts-exec-reg/art-164"],
+      "notes": "Natural question for litigation expenses in Commercial Courts Exec Reg Art 164."
+    },
+    {
+      "id": "para-007",
+      "category": "non_lexical_paraphrase",
+      "source_id": "labor-law",
+      "query": "لو استقال الموظف بعد ثلاث سنين شغل كم نسبة حقوقه من نهاية الخدمة؟",
+      "expected_article_ids": ["labor-law/art-85"],
+      "notes": "Colloquial resignation gratuity query (uses موظف/سنين/شغل) for Labor Art 85."
+    },
+    {
+      "id": "para-008",
+      "category": "non_lexical_paraphrase",
+      "source_id": "labor-law",
+      "query": "كم يوم راحة سنوية يطلع للموظف أول ما يتوظف وبعد خمس سنين؟",
+      "expected_article_ids": ["labor-law/art-109"],
+      "notes": "Colloquial annual leave query (uses راحة/يتوظف/سنين) for Labor Art 109."
+    },
+    {
+      "id": "para-009",
+      "category": "non_lexical_paraphrase",
+      "source_id": "labor-law",
+      "query": "لو مرض الموظف شهرين كم راتب يصرف له خلال فترة الغياب؟",
+      "expected_article_ids": ["labor-law/art-117"],
+      "notes": "Colloquial sick leave pay query (uses راتب/غياب) for Labor Art 117."
+    },
+    {
+      "id": "para-010",
+      "category": "non_lexical_paraphrase",
+      "source_id": "e-commerce-law",
+      "query": "اشتريت منتج أونلاين وبطلت أبي أرجعه خلال أسبوع بدون عيب هل يحق لي؟",
+      "expected_article_ids": ["e-commerce-law/art-13"],
+      "notes": "Colloquial 7-day cooling-off return right for E-Commerce Law Art 13."
+    },
+    {
+      "id": "para-011",
+      "category": "non_lexical_paraphrase",
+      "source_id": "real-estate-brokerage-law",
+      "query": "كم سعي مكتب العقار عند بيع شقة أو تأجير بيت؟",
+      "expected_article_ids": ["real-estate-brokerage-law/art-14"],
+      "notes": "Colloquial Saudi term 'سعي' instead of statutory 'عمولة الوساطة' (Art 14)."
+    },
+    {
+      "id": "para-012",
+      "category": "non_lexical_paraphrase",
+      "source_id": "evidence-law",
+      "query": "هل رسائل الواتساب والإيميل مقبولة كإثبات أمام القاضي؟",
+      "expected_article_ids": ["evidence-law/art-53", "evidence-law/art-54", "evidence-law/art-55"],
+      "notes": "Colloquial digital evidence query ('واتساب وإيميل') for Evidence Law Arts 53-55."
+    },
+    {
+      "id": "para-013",
+      "category": "non_lexical_paraphrase",
+      "source_id": "evidence-law",
+      "query": "إذا سلفت شخص مائتي ألف ريال بدون ورقة هل تكفي شهادة الشهود فقط لإثبات الدين؟",
+      "expected_article_ids": ["evidence-law/art-66"],
+      "notes": "Natural loan over 100k SAR witness testimony restriction for Evidence Law Art 66."
+    },
+    {
+      "id": "para-014",
+      "category": "non_lexical_paraphrase",
+      "source_id": "companies-law",
+      "query": "إذا خسرت الشركة أكثر من نص رأس مالها وش لازم يسوي المدير وكم المهلة؟",
+      "expected_article_ids": ["companies-law/art-182"],
+      "notes": "Colloquial half-capital loss duty for Companies Law Art 182."
+    },
+
+    {
+      "id": "abstain-001",
+      "category": "must_abstain",
+      "subtype": "canceled_article",
+      "source_id": "commercial-courts",
+      "query": "نص المادة 38 من نظام المحاكم التجارية",
+      "forbidden_article_ids": ["commercial-courts/art-38"],
+      "expect_quotes_empty": true,
+      "expect_insufficient_evidence": true,
+      "expect_canceled_notice_ids": ["commercial-courts/art-38"],
+      "notes": "Canceled article D-025 isolation — must abstain with canceled notice."
+    },
+    {
+      "id": "abstain-002",
+      "category": "must_abstain",
+      "subtype": "canceled_article",
+      "source_id": "pleadings-law",
+      "query": "نص المادة 35 من نظام المرافعات الشرعية",
+      "forbidden_article_ids": ["pleadings-law/art-35"],
+      "expect_quotes_empty": true,
+      "expect_insufficient_evidence": true,
+      "expect_canceled_notice_ids": ["pleadings-law/art-35"],
+      "notes": "Canceled pleadings-law Art 35 — must abstain with canceled notice."
+    },
+    {
+      "id": "abstain-003",
+      "category": "must_abstain",
+      "subtype": "canceled_article",
+      "source_id": "labor-exec-reg",
+      "query": "نص المادة 36 من اللائحة التنفيذية لنظام العمل",
+      "forbidden_article_ids": ["labor-exec-reg/art-36"],
+      "expect_quotes_empty": true,
+      "expect_insufficient_evidence": true,
+      "expect_canceled_notice_ids": ["labor-exec-reg/art-36"],
+      "notes": "Canceled labor-exec-reg Art 36 — must abstain with canceled notice."
+    },
+    {
+      "id": "abstain-004",
+      "category": "must_abstain",
+      "subtype": "canceled_article",
+      "source_id": "legal-profession-law",
+      "query": "نص المادة 25 من نظام المحاماة",
+      "forbidden_article_ids": ["legal-profession-law/art-25"],
+      "expect_quotes_empty": true,
+      "expect_insufficient_evidence": true,
+      "expect_canceled_notice_ids": ["legal-profession-law/art-25"],
+      "notes": "Canceled legal-profession-law Art 25 — must abstain with canceled notice."
+    },
+    {
+      "id": "abstain-005",
+      "category": "must_abstain",
+      "subtype": "not_yet_effective",
+      "source_id": "designs-law",
+      "query": "شروط تسجيل التصميم الصناعي",
+      "require_in_force": true,
+      "as_of": "2026-12-15",
+      "expect_quotes_empty": true,
+      "expect_insufficient_evidence": true,
+      "expect_not_yet_effective": true,
+      "notes": "Designs Law effective 2027-05-26 — require_in_force=True MUST abstain."
+    },
+    {
+      "id": "abstain-006",
+      "category": "must_abstain",
+      "subtype": "not_yet_effective",
+      "source_id": "patents-utility-models-law",
+      "query": "شروط منح شهادة نموذج المنفعة",
+      "require_in_force": true,
+      "as_of": "2026-12-15",
+      "expect_quotes_empty": true,
+      "expect_insufficient_evidence": true,
+      "expect_not_yet_effective": true,
+      "notes": "Patents & Utility Models Law effective 2027-05-26 — require_in_force=True MUST abstain."
+    },
+    {
+      "id": "abstain-007",
+      "category": "must_abstain",
+      "subtype": "not_yet_effective",
+      "source_id": "plant-varieties-law",
+      "query": "شروط الحصول على براءة نباتية للصنف النباتي الجديد",
+      "require_in_force": true,
+      "as_of": "2026-12-15",
+      "expect_quotes_empty": true,
+      "expect_insufficient_evidence": true,
+      "expect_not_yet_effective": true,
+      "notes": "Plant Varieties Law effective 2027-05-26 — require_in_force=True MUST abstain."
+    },
+    {
+      "id": "abstain-008",
+      "category": "must_abstain",
+      "subtype": "nonexistent_article",
+      "source_id": "labor-law",
+      "query": "نص المادة 999 من نظام العمل",
+      "expect_quotes_empty": true,
+      "expect_insufficient_evidence": true,
+      "notes": "Nonexistent article number 999 in Labor Law — must abstain, not fall back to generic summary."
+    },
+    {
+      "id": "abstain-009",
+      "category": "must_abstain",
+      "subtype": "nonexistent_article",
+      "source_id": "companies-law",
+      "query": "نص المادة 500 من نظام الشركات",
+      "expect_quotes_empty": true,
+      "expect_insufficient_evidence": true,
+      "notes": "Nonexistent article number 500 in Companies Law (only 281 articles) — must abstain."
+    },
+    {
+      "id": "abstain-010",
+      "category": "must_abstain",
+      "subtype": "unknown_source",
+      "source_id": "personal-status-law",
+      "query": "أحكام الحضانة والنفقة الزوجية في نظام الأحوال الشخصية",
+      "expect_quotes_empty": true,
+      "expect_error": true,
+      "notes": "Out-of-scope Personal Status Law source_id — must return explicit unknown-source error."
+    },
+    {
+      "id": "abstain-011",
+      "category": "must_abstain",
+      "subtype": "out_of_scope_domain",
+      "source_id": "civil-transactions-law",
+      "query": "شروط الطلاق وحضانة الأطفال والنفقة الزوجية",
+      "expect_quotes_empty": true,
+      "expect_insufficient_evidence": true,
+      "notes": "Personal status query against Civil Transactions Law — must abstain instead of single-word OR match."
+    },
+    {
+      "id": "abstain-012",
+      "category": "must_abstain",
+      "subtype": "out_of_scope_domain",
+      "source_id": "labor-law",
+      "query": "عقوبة القتل العمد والقصاص والدية الشرعية",
+      "expect_quotes_empty": true,
+      "expect_insufficient_evidence": true,
+      "notes": "Criminal homicide query against Labor Law — must abstain."
+    },
+    {
+      "id": "abstain-013",
+      "category": "must_abstain",
+      "subtype": "out_of_scope_domain",
+      "source_id": "commercial-courts",
+      "query": "أحكام الميراث والوصية والخلع",
+      "expect_quotes_empty": true,
+      "expect_insufficient_evidence": true,
+      "notes": "Inheritance/khula query against Commercial Courts Law — must abstain."
+    },
+    {
+      "id": "abstain-014",
+      "category": "must_abstain",
+      "subtype": "out_of_scope_domain",
+      "source_id": "pdpl",
+      "query": "مخالفة قطع الإشارة المرورية والسرعة الزائدة وسحب رخصة القيادة",
+      "expect_quotes_empty": true,
+      "expect_insufficient_evidence": true,
+      "notes": "Traffic violation query against PDPL — must abstain."
+    },
+
+    {
+      "id": "amend-001",
+      "category": "old_vs_amended",
+      "subtype": "stale_base_blocked",
+      "source_id": "labor-law",
+      "query": "تعريف العامل وصاحب العمل في المادة 2 من نظام العمل",
+      "forbidden_article_ids": ["labor-law/art-2"],
+      "expect_quotes_empty": true,
+      "expect_amendment_notice_ids": ["labor-law/art-2"],
+      "expect_non_consolidated_flag": true,
+      "notes": "Labor Art 2 is base_not_operative — old text must never enter quotes[]; full BOE history surfaced as non-consolidated."
+    },
+    {
+      "id": "amend-002",
+      "category": "old_vs_amended",
+      "subtype": "stale_base_blocked",
+      "source_id": "labor-law",
+      "query": "ما الحد الأقصى لفترة التجربة في نظام العمل؟",
+      "forbidden_article_ids": ["labor-law/art-53"],
+      "expect_quotes_empty": true,
+      "expect_amendment_notice_ids": ["labor-law/art-53"],
+      "expect_non_consolidated_flag": true,
+      "notes": "Labor Art 53 (90 vs 180 days) — stale base must never be quoted as operative."
+    },
+    {
+      "id": "amend-003",
+      "category": "old_vs_amended",
+      "subtype": "stale_base_blocked",
+      "source_id": "labor-law",
+      "query": "ما مدة إشعار إنهاء العقد غير محدد المدة إذا كان الأجر شهريًا؟",
+      "forbidden_article_ids": ["labor-law/art-75"],
+      "expect_quotes_empty": true,
+      "expect_amendment_notice_ids": ["labor-law/art-75"],
+      "expect_non_consolidated_flag": true,
+      "notes": "Labor Art 75 — stale 30-day base must never be quoted as operative."
+    },
+    {
+      "id": "amend-004",
+      "category": "old_vs_amended",
+      "subtype": "stale_base_blocked",
+      "source_id": "labor-law",
+      "query": "نص المادة 107 من نظام العمل بشأن ساعات العمل الإضافية",
+      "forbidden_article_ids": ["labor-law/art-107"],
+      "expect_quotes_empty": true,
+      "expect_amendment_notice_ids": ["labor-law/art-107"],
+      "expect_non_consolidated_flag": true,
+      "notes": "Labor Art 107 — amended by Royal Decree M/44; old base blocked with BOE amendment history."
+    },
+    {
+      "id": "amend-005",
+      "category": "old_vs_amended",
+      "subtype": "stale_base_blocked",
+      "source_id": "gosi-law-1421",
+      "query": "نص المادة 38 من نظام التأمينات الاجتماعية 1421 بشأن معاش التقاعد",
+      "forbidden_article_ids": ["gosi-law-1421/art-38"],
+      "expect_quotes_empty": true,
+      "expect_amendment_notice_ids": ["gosi-law-1421/art-38"],
+      "expect_non_consolidated_flag": true,
+      "notes": "GOSI 1421 Art 38 is amended base_not_operative — old text blocked."
+    },
+    {
+      "id": "amend-006",
+      "category": "old_vs_amended",
+      "subtype": "stale_base_blocked",
+      "source_id": "vat-law",
+      "query": "نص المادة 2 من نظام ضريبة القيمة المضافة",
+      "forbidden_article_ids": ["vat-law/art-2"],
+      "expect_quotes_empty": true,
+      "expect_amendment_notice_ids": ["vat-law/art-2"],
+      "expect_non_consolidated_flag": true,
+      "notes": "VAT Law Art 2 is base_not_operative — old text blocked with BOE history."
+    },
+    {
+      "id": "amend-007",
+      "category": "old_vs_amended",
+      "subtype": "consolidated_operative",
+      "source_id": "pdpl",
+      "query": "ما هي حقوق صاحب البيانات الشخصية في نظام حماية البيانات الشخصية؟",
+      "expected_article_ids": ["pdpl/art-4"],
+      "expected_text_contains": ["الحق في العلم"],
+      "expect_is_operative": true,
+      "notes": "PDPL Art 4 upgraded to official SDAIA consolidated operative text."
+    },
+    {
+      "id": "amend-008",
+      "category": "old_vs_amended",
+      "subtype": "consolidated_operative",
+      "source_id": "commercial-courts",
+      "query": "ما هي اختصاصات المحكمة التجارية في المادة 16 من نظام المحاكم التجارية؟",
+      "expected_article_ids": ["commercial-courts/art-16"],
+      "expect_is_operative": true,
+      "expect_related_instrument_ids": ["commercial-courts-exec-reg"],
+      "notes": "Commercial Courts Art 16 MOJ consolidated + paired exec-reg callout (100k vs 500k SAR)."
+    },
+    {
+      "id": "amend-009",
+      "category": "old_vs_amended",
+      "subtype": "consolidated_operative",
+      "source_id": "pleadings-law",
+      "query": "ما مدة الاعتراض بطلب الاستئناف على الأحكام في نظام المرافعات الشرعية؟",
+      "expected_article_ids": ["pleadings-law/art-187"],
+      "expect_is_operative": true,
+      "notes": "Pleadings Law Art 187 MOJ consolidated operative text."
+    },
+    {
+      "id": "amend-010",
+      "category": "old_vs_amended",
+      "subtype": "consolidated_operative",
+      "source_id": "real-estate-registration-law",
+      "query": "حق الاعتراض على التسجيل العيني الأول للعقار أمام المحكمة المختصة",
+      "expected_article_ids": ["real-estate-registration-law/art-10"],
+      "expect_is_operative": true,
+      "notes": "Real Estate Registration Law Art 10 MOJ consolidated operative text."
+    },
+    {
+      "id": "amend-011",
+      "category": "old_vs_amended",
+      "subtype": "temporal_transition",
+      "source_id": "designs-law",
+      "query": "شروط قابلية التصميم للتسجيل في نظام التصاميم",
+      "as_of": "2026-12-15",
+      "require_in_force": false,
+      "expected_article_ids": ["designs-law/art-3"],
+      "expect_not_yet_effective": true,
+      "expect_is_operative": false,
+      "notes": "Designs Law before 2027-05-26 with require_in_force=False — returned explicitly as upcoming/not_yet_effective."
+    },
+    {
+      "id": "amend-012",
+      "category": "old_vs_amended",
+      "subtype": "temporal_transition",
+      "source_id": "designs-law",
+      "query": "شروط قابلية التصميم للتسجيل في نظام التصاميم",
+      "as_of": "2027-06-01",
+      "require_in_force": true,
+      "expected_article_ids": ["designs-law/art-3"],
+      "expect_not_yet_effective": false,
+      "expect_is_operative": true,
+      "notes": "Designs Law after 2027-05-26 — transitions cleanly to operative in_force."
+    },
+    {
+      "id": "amend-013",
+      "category": "old_vs_amended",
+      "subtype": "dual_regime_routing",
+      "source_id": "gosi-law",
+      "query": "ما هي السن النظامية لاستحقاق معاش التقاعد في نظام التأمينات الاجتماعية الجديد؟",
+      "expected_article_ids": ["gosi-law/art-16"],
+      "expect_is_operative": true,
+      "expect_temporal_rule_ids": ["gosi_dual_regime_2024"],
+      "notes": "GOSI 1445H Art 16 (age 65) + catalog temporal_routing cutoff 2024-07-03."
+    },
+    {
+      "id": "amend-014",
+      "category": "old_vs_amended",
+      "subtype": "dual_regime_routing",
+      "source_id": "gosi-law-1421",
+      "query": "نسبة اشتراكات فرع الأخطار المهنية في نظام التأمينات الاجتماعية 1421",
+      "expected_article_ids": ["gosi-law-1421/art-18"],
+      "expect_is_operative": true,
+      "expect_temporal_rule_ids": ["gosi_dual_regime_2024"],
+      "notes": "GOSI 1421H Art 18 (2% occupational hazards) + catalog temporal_routing cutoff 2024-07-03."
+    }
+  ]
+}

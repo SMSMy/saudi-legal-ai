@@ -32,7 +32,13 @@ from saudi_legal_mcp.tools import get_repo_path
 from saudi_legal_mcp.tools.arabic import normalize_arabic, synonym_variants, tokenize_query
 from saudi_legal_mcp.tools.article_numbers import parse_arabic_article_number
 from saudi_legal_mcp.tools.catalog import instrument_effective_date
-from saudi_legal_mcp.tools.fts import clear_fts_cache, expand_query_term, get_fts_index
+from saudi_legal_mcp.tools.fts import (
+    clear_fts_cache,
+    count_token_term_hits,
+    expand_query_term,
+    get_fts_index,
+    normalize_for_fts,
+)
 from saudi_legal_mcp.tools.provenance import (
     DISCLAIMER,
     LINK_ARTICLE,
@@ -398,33 +404,30 @@ def _is_upcoming_article(article: dict, *, as_of: Optional[str] = None) -> bool:
     return instrument_effective_status(parent, as_of=as_of)["not_yet_effective"]
 
 
+_DEF_MARKERS = ("تعريف", "معنى", "مصطلح", "يقصد", "عرف", "مفهوم", "يقصدب")
+
+
+def _has_definition_intent(query: str) -> bool:
+    norm_query = normalize_arabic((query or "").lower())
+    return any(m in norm_query for m in _DEF_MARKERS)
+
+
 def _score_article(article: dict, query_terms: list[str]) -> int:
-    """Keyword score over label + text + chapter + amendment quoted text."""
+    """Token-boundary keyword score over label + text + chapter + amendment text.
+
+    Shares `count_token_term_hits` with `CorpusFTSIndex._term_hits` so
+    operative-vs-stale comparisons stay strictly apples-to-apples.
+    """
     amendment_text = article.get("amendment_history") or ""
-    haystack = normalize_arabic(
+    norm_body = normalize_for_fts(
         " ".join(
             str(article.get(key, ""))
             for key in ("article_label", "text", "chapter", "instrument")
-        ).lower()
+        )
         + " "
-        + str(amendment_text).lower()
+        + str(amendment_text)
     )
-    score = 0
-    for term in query_terms:
-        matched = False
-        for variant in expand_query_term(term):
-            if variant and variant in haystack:
-                matched = True
-                break
-            if len(variant) > 2 and variant.startswith("ال") and variant[2:] in haystack:
-                matched = True
-                break
-            if len(variant) >= 2 and ("ال" + variant) in haystack:
-                matched = True
-                break
-        if matched:
-            score += 1
-    return score
+    return count_token_term_hits(norm_body, query_terms)
 
 
 def _fts_index_for(source_id: str, *, as_of: Optional[str] = None):
@@ -477,11 +480,7 @@ def search_articles(
             hint_numbers.add(str(number).strip())
 
     explicit_numbers = _explicit_article_numbers(query)
-
-    # Definition intent: only then do Articles 1-2 keep full weight.
-    _DEF_MARKERS = ("تعريف", "معنى", "مصطلح", "يقصد", "عرف", "مفهوم", "يقصدب")
-    norm_query = normalize_arabic(query.lower())
-    definition_intent = any(m in norm_query for m in _DEF_MARKERS)
+    definition_intent = _has_definition_intent(query)
 
     index = _fts_index_for(source_id, as_of=as_of)
     results = index.query_operative(
@@ -518,7 +517,27 @@ def stale_matches(
     if not has_corpus(source_id):
         return []
     index = _fts_index_for(source_id, as_of=as_of)
-    return index.query_stale(query, limit=limit)
+    return index.query_stale(
+        query,
+        limit=limit,
+        definition_intent=_has_definition_intent(query),
+    )
+
+
+def stale_wins_tie(
+    query: str,
+    source_id: str,
+    operative_articles: list[dict],
+    stale_articles: list[dict],
+    *,
+    as_of: Optional[str] = None,
+) -> bool:
+    """Unified-IDF tie-breaker when stale_best == operative_best."""
+    if not has_corpus(source_id):
+        return False
+    return _fts_index_for(source_id, as_of=as_of).stale_beats_operative_by_idf(
+        query, operative_articles, stale_articles
+    )
 
 
 def _find_corpus(source_id: str, article: dict) -> Optional[dict]:

@@ -385,6 +385,54 @@ def _build_canceled_article_response(
     return _finalize_provision_response(canceled_res, source_id)
 
 
+def _build_article_not_found_response(
+    *,
+    source_id: str,
+    query: str,
+    requested_numbers: list[str],
+    total_articles: int,
+    env: dict,
+) -> dict:
+    """Fail closed when the user explicitly requests article number(s) that do
+    not exist anywhere in the local official corpus for `source_id`."""
+    nums_display = "، ".join(requested_numbers)
+    doc = env.get("source_document")
+    doc_line = (
+        f"\n\n**المصدر الرسمي:** [{doc['label']}]({doc['url']})"
+        if doc and doc.get("url")
+        else ""
+    )
+    not_found_res = {
+        "source_id": source_id,
+        "query": query,
+        "matched_sections": [],
+        "total_matched": 0,
+        "insufficient_evidence": True,
+        "placeholder_warning": None,
+        "placeholder_dominated": False,
+        "citation_note": None,
+        "excluded_low_confidence_count": 0,
+        "retrieval_scope": "article_not_found",
+        "requested_articles": requested_numbers,
+        "amendment_notices": [],
+        **env,
+        "answer_markdown": (
+            f"## تنبيه: رقم المادة غير موجود — {source_id}\n\n"
+            f"المادة المطلوبة ({nums_display}) غير موجودة في المتن الرسمي المحلي "
+            f"لمصدر `{source_id}` (إجمالي المواد المسحوبة: {total_articles} مادة). "
+            f"تحقّق من رقم المادة أو من الصك النظامي الصحيح قبل الاستشهاد."
+            f"{doc_line}\n\n**إخلاء المسؤولية:** {DISCLAIMER}"
+        ),
+        "agent_retrieval_mode": browser_optional_guidance(
+            source_id,
+            has_verbatim_quotes=False,
+            insufficient_evidence=True,
+            stale_fallback=False,
+        ),
+    }
+    return _finalize_provision_response(not_found_res, source_id)
+
+
 def _attach_explicit_notices(
     result: dict,
     *,

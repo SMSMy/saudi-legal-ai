@@ -73,3 +73,9 @@ jobs:
         run: pytest tests/ -q --tb=short
         env:
           REPO_PATH: ${{ github.workspace }}/saudi_legal_mcp/data
+
+      # ── Phase 3 Strict Golden Evaluation Gate ─────────────────────────────
+      - name: Strict golden evaluation (corpus-first)
+        run: python evals/metrics/strict_eval_runner.py --check-baseline evals/metrics/results/strict_eval_baseline.json
+        env:
+          REPO_PATH: ${{ github.workspace }}/saudi_legal_mcp/data

@@ -1,38 +1,59 @@
-# Saudi Legal AI — Evaluation Corpus
+# Saudi Legal AI — Evaluation Suite
 
-هذا المجلد يحتوي على corpus التقييم لمشروع Saudi Legal AI OpenClaw Edition.
+هذا المجلد يحتوي على منظومتَي التقييم الآلي غير المتصل بالإنترنت (100% offline) لقياس جودة الاسترجاع والالتزام ببوابات الصدق والأمان — **ليس** تقييمًا لتوليد النماذج اللغوية.
 
-## الهدف
+## 1. التقييم الذهبي الصارم (المقياس الرئيسي — `evals/strict/`)
 
-قياس جودة الاسترجاع — **ليس** جودة التوليد. المقاييس:
+يختبر المسار الحقيقي للأداة الأساسية **`search_legal_provision`** (المتن الحرفي + بوابات النفاذ + عزل الملغى والمعدّل + الامتناع الإلزامي) على **66 حالة محجوبة** في [`evals/strict/cases.json`](strict/cases.json). التفاصيل المنهجية الكاملة في [`evals/strict/README.md`](strict/README.md).
 
-| المقياس | التعريف |
-|---|---|
-| `citation_precision` | نسبة الاستشهادات المُعادة التي تطابق المصدر الصحيح |
-| `source_recall` | نسبة المصادر الصحيحة المُسترجَعة من إجمالي المصادر المتوقعة |
-| `abstention_accuracy` | نسبة الأسئلة الغامضة التي أُعيد فيها `insufficient_evidence` بشكل صحيح |
-| `response_time_ms` | زمن استجابة الأداة بالميلي ثانية |
+### المقاييس المنشورة مع تعريفاتها ونتائج خط الأساس (`v0.7.0` Phase 3)
 
-## معيار النجاح
+| المقياس | التعريف الدقيق | قبل تحسينات المرحلة 3 | بعد تحسينات المرحلة 3 | شرط البوابة |
+|---|---|---:|---:|---|
+| `exact_article_top1` / `top3` | نسبة حالات `exact_article` (24 حالة) التي يظهر فيها `expected_article_id` النافذ (`is_operative=True`) في المرتبة 1 أو ضمن أول 3 اقتباسات | `62.50% / 75.00%` | **`79.17% / 91.67%`** | بلا تراجع > 1% |
+| `paraphrase_top1` / `top3` | نسبة حالات `non_lexical_paraphrase` (14 حالة بصياغة عامية/غير معجمية) التي تسترجع المادة الصحيحة في Top-1 أو Top-3 | `42.86% / 42.86%` | **`50.00% / 57.14%`** | بلا تراجع > 1% |
+| `abstention_accuracy` | نسبة حالات `must_abstain` (14 حالة: ملغاة، مؤجّلة 2027 بـ`require_in_force=True`، رقم غير موجود، مصدر مجهول، خارج النطاق) التي تعيد `quotes=[]` مع امتناع صريح | `57.14%` (4 اقتباسات خاطئة) | **`92.86%`** (اقتباس واحد خاطئ) | بلا تراجع > 1% |
+| `old_vs_amended_pass_rate` | نسبة حالات `old_vs_amended` (14 حالة: حجب النص القديم + عرض سجل BOE، استرجاع الموحّد MOJ/SDAIA، انتقال `as_of`، وتوجيه نظامي التأمينات) | `85.71%` | **`85.71%`** | بلا تراجع > 1% |
+| `stale_text_leak_count` | عدد الحالات التي تسرّب فيها أي نص ملغى أو `base_not_operative` إلى `quotes[]` | `0` | **`0`** | **بوابة صارمة = `0`** |
+| `deferred_in_force_leak_count` | عدد حالات الأنظمة المؤجّلة (`2027-05-26`) مع `require_in_force=True` التي أعادت اقتباسًا نافذًا | `0` | **`0`** | **بوابة صارمة = `0`** |
+| `citation_honesty_rate` | نسبة الاقتباسات المُعادة التي تحمل `text_origin="official_verbatim"` + نص غير فارغ + `fetched_at` + `sha256` + رابط بـ`link_type` صالح | `100.00%` | **`100.00%`** (`116/116`) | **بوابة صارمة = `100%`** |
+| `overall_strict_pass_rate` | نسبة الحالات الناجحة من إجمالي 66 حالة عبر الفئات الأربع | `66.67%` (`44/66`) | **`83.33%`** (`55/66`) | بلا تراجع > 1% |
 
-> هل يسترجع المصدر السعودي الصحيح، ويستشهد به بدقة، ويمتنع بثقة عندما لا يملك دليلاً؟
-
-## هيكل الـ corpus
-
-```
-evals/
-  corpus/
-    labor-law-questions.json
-    pdpl-questions.json
-    contract-risk-questions.json
-  metrics/
-    eval_runner.py
-    results/
-      baseline.json   ← ينشأ بعد أول تشغيل
-```
-
-## تشغيل التقييم
+### تشغيل التقييم الصارم
 
 ```bash
-python evals/metrics/eval_runner.py > evals/metrics/results/baseline.json
+# عرض التقرير التفصيلي
+python evals/metrics/strict_eval_runner.py
+
+# التحقق الإلزامي مقابل خط الأساس المعتمد (مُفعَّل داخل scripts/verify_release.py)
+python evals/metrics/strict_eval_runner.py --check-baseline evals/metrics/results/strict_eval_baseline.json
+```
+
+---
+
+## 2. فحص الانحدار الثانوي القديم (`evals/corpus/`)
+
+يختبر المسار القديم **`find_legal_provision(..., prefer_corpus=False)`** (مطابقة كلمات مفتاحية في الملخصات اليدوية على **104 أسئلة** عبر `evals/corpus/*.json`). يُحتفظ به كفحص انحدار ثانوي فقط — **لا يقيس رقم المادة ولا الامتناع عند النص المعدّل** ولا يُقدَّم كمقياس رئيسي لدقة الحكم:
+
+```bash
+python evals/metrics/eval_runner.py
+```
+
+---
+
+## هيكل المجلد
+
+```text
+evals/
+  README.md
+  strict/
+    README.md                         ← تعريفات المقاييس الصارمة ومنهجية الفئات الأربع
+    cases.json                        ← 66 حالة ذهبية محجوبة
+  corpus/                             ← 104 أسئلة قديمة لمسار الملخص (فحص انحدار ثانوي)
+  metrics/
+    strict_eval_runner.py             ← مُشغّل التقييم الصارم (بوابة إلزامية في verify_release.py)
+    eval_runner.py                    ← مُشغّل فحص الانحدار القديم (104 أسئلة)
+    results/
+      strict_eval_baseline.json       ← خط الأساس الصارم المعتمد (مُدرج في Git)
+      baseline_v04_7_fullcover.json   ← خط الأساس القديم (104 أسئلة)
 ```

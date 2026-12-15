@@ -25,6 +25,7 @@ Design invariants:
 from __future__ import annotations
 
 import hashlib
+import math
 import os
 import re
 import sqlite3
@@ -41,7 +42,7 @@ from saudi_legal_mcp.tools.arabic import (
     tokenize_query,
 )
 
-FTS_CACHE_SCHEMA_VERSION = "2"
+FTS_CACHE_SCHEMA_VERSION = "3"
 _DISABLE_CACHE_VALUES = frozenset({"memory", "none", "off", "0", "false"})
 
 
@@ -92,9 +93,114 @@ def _cache_file_for_key(cache_dir: Path, cache_key: str) -> Path:
     return cache_dir / f"fts-{FTS_CACHE_SCHEMA_VERSION}-{digest}.sqlite3"
 
 _SAFE_PREFIXES = ("لل", "وال", "بال", "كال", "فال", "ال")
+_PROCLITIC_CHARS = ("و", "ل", "ب", "ف")
+_DOC_PROCLITICS = ("و", "ف", "ب", "ل", "ك")
 _WORD_RE = re.compile(r"[\u0621-\u064A]{2,}|[a-zA-Z0-9]{2,}")
 _SYNONYM_KEYS: frozenset[str] = frozenset(w for g in SYNONYM_GROUPS for w in g)
 _PRONOUN_SUFFIXES = ("ها", "هم", "هن", "كم", "نا", "ه", "ك")
+_DEFINITIONS_HEAD_MARKERS = (
+    "يقصد بالالفاظ",
+    "يقصد بالتعريفات",
+    "يقصد بالكلمات والعبارات",
+    "يقصد بالعبارات والمصطلحات",
+    "تدل العبارات الاتيه",
+    "تدل الكلمات والعبارات",
+    "المعاني المبينه",
+    "المعاني الموضحه",
+    "المعاني المذكوره",
+    "المعني الموضح",
+    "معانيها المشروحه",
+    "التعريفات الاتيه",
+    "المصطلحات الاتيه",
+)
+
+
+def is_definitions_article(article: dict) -> bool:
+    """True when an article is a statutory Definitions glossary (usually Art 1 or 2)."""
+    num = str(article.get("article", "")).strip()
+    if num not in ("1", "2"):
+        return False
+    head = normalize_arabic(str(article.get("text") or "")[:260].lower())
+    return any(marker in head for marker in _DEFINITIONS_HEAD_MARKERS)
+
+
+_DocTokenIndex = tuple[frozenset[str], dict[str, tuple[str, ...]]]
+_CompiledTerm = tuple[frozenset[str], tuple[str, ...]]
+
+
+def _build_doc_token_index(norm_body: str) -> _DocTokenIndex:
+    """Build (exact_forms, prefix4_buckets) for fast O(1)/O(bucket) token-boundary matching.
+
+    Document tokens >= 5 chars starting with an attached Arabic proclitic
+    (و/ف/ب/ل/ك) also index their proclitic-stripped form ("لفتره" -> "فتره").
+    Short tokens like "لديه" (len 4) are never stripped, preventing "ديه" from
+    matching inside "لديه".
+    """
+    exact_forms: set[str] = set()
+    prefix_lists: dict[str, list[str]] = {}
+    for tok in norm_body.split():
+        if tok not in exact_forms:
+            exact_forms.add(tok)
+            if len(tok) >= 4:
+                prefix_lists.setdefault(tok[:4], []).append(tok)
+        if len(tok) >= 5 and tok[0] in _DOC_PROCLITICS:
+            stripped = tok[1:]
+            if stripped not in exact_forms:
+                exact_forms.add(stripped)
+                if len(stripped) >= 4:
+                    prefix_lists.setdefault(stripped[:4], []).append(stripped)
+    return frozenset(exact_forms), {k: tuple(v) for k, v in prefix_lists.items()}
+
+
+def _compile_query_terms(query_terms: list[str]) -> list[_CompiledTerm]:
+    """Precompile expanded query terms once per query for fast matching.
+
+    Variants >= 4 chars match prefixes ("تقادم" -> "تقادمه") and ta-marbuta
+    construct-state inflection ("خدمه" -> "خدمت..." matching "خدمته").
+    """
+    compiled: list[_CompiledTerm] = []
+    for term in query_terms:
+        exact: set[str] = set()
+        prefixes: set[str] = set()
+        for variant in expand_query_term(term):
+            stripped = _strip_safe_prefix(variant)
+            for cand in ((variant, stripped) if stripped != variant else (variant,)):
+                if not cand:
+                    continue
+                exact.add(cand)
+                if len(cand) >= 4:
+                    prefixes.add(cand)
+                    if cand.endswith("ه"):
+                        cand_t = cand[:-1] + "ت"
+                        exact.add(cand_t)
+                        prefixes.add(cand_t)
+        compiled.append((frozenset(exact), tuple(prefixes)))
+    return compiled
+
+
+def _count_compiled_hits(doc_idx: _DocTokenIndex, compiled_terms: list[_CompiledTerm]) -> int:
+    """Count distinct precompiled query terms matching a preindexed document."""
+    exact_forms, by_prefix4 = doc_idx
+    if not exact_forms:
+        return 0
+    score = 0
+    for exact_set, prefixes in compiled_terms:
+        if exact_set and (exact_set & exact_forms):
+            score += 1
+            continue
+        for p in prefixes:
+            bucket = by_prefix4.get(p[:4])
+            if bucket and any(f.startswith(p) for f in bucket):
+                score += 1
+                break
+    return score
+
+
+def count_token_term_hits(norm_body: str, query_terms: list[str]) -> int:
+    """Count distinct query terms matching `norm_body` at Arabic token boundaries."""
+    if not norm_body or not query_terms:
+        return 0
+    return _count_compiled_hits(_build_doc_token_index(norm_body), _compile_query_terms(query_terms))
 
 
 def _strip_safe_prefix(word: str) -> str:
@@ -127,6 +233,17 @@ def expand_query_term(term: str) -> list[str]:
     if not norm:
         return []
     bases = {norm, _strip_safe_prefix(norm)}
+
+    # Query-side only: single-letter attached Arabic prepositions/conjunctions
+    # (لـ، بـ، فـ، و) when the remaining stem is >= 4 chars (e.g. "لساعات" -> "ساعات",
+    # "لاستحقاق" -> "استحقاق", "وتسربت" -> "تسربت"). Never discards the original.
+    for base in list(bases):
+        if len(base) >= 5 and base[0] in _PROCLITIC_CHARS:
+            stem = base[1:]
+            bases.add(stem)
+            stripped_stem = _strip_safe_prefix(stem)
+            if stripped_stem and len(stripped_stem) >= 3:
+                bases.add(stripped_stem)
 
     # Conservative suffix check strictly against documented synonym keys.
     for base in list(bases):
@@ -197,6 +314,10 @@ class CorpusFTSIndex:
         self.upcoming_by_number: dict[str, list[int]] = {}
         self.stale_rows: list[dict] = []
         self.stale_haystacks: list[str] = []
+        self.stale_norm_bodies: list[str] = []
+        self._op_tok_cache: dict[int, _DocTokenIndex] = {}
+        self._up_tok_cache: dict[int, _DocTokenIndex] = {}
+        self._st_tok_cache: dict[int, _DocTokenIndex] = {}
 
         db_path: Optional[Path] = None
         if cache_key and cache_dir is not None:
@@ -250,6 +371,7 @@ class CorpusFTSIndex:
             up_by_num: dict[str, list[int]] = {}
             st_rows: list[dict] = []
             st_hay: list[str] = []
+            st_norm: list[str] = []
 
             n_articles = len(articles)
             for pool, row_idx, article_pos, article_num, haystack, norm_body in rows:
@@ -275,6 +397,7 @@ class CorpusFTSIndex:
                 elif pool == "stale":
                     st_rows.append(article)
                     st_hay.append(haystack)
+                    st_norm.append(norm_body)
 
             self.conn = mem_conn
             self.operative_rows = op_rows
@@ -287,6 +410,7 @@ class CorpusFTSIndex:
             self.upcoming_by_number = up_by_num
             self.stale_rows = st_rows
             self.stale_haystacks = st_hay
+            self.stale_norm_bodies = st_norm
             return True
         except (OSError, sqlite3.Error, ValueError):
             if mem_conn is not None:
@@ -410,10 +534,12 @@ class CorpusFTSIndex:
                 pool_row_inserts.append(("upcoming", idx, article_pos, num, raw_haystack, norm_body))
             elif article.get("text_status") == "base_not_operative":
                 idx = len(self.stale_rows)
+                stale_norm = f"{label_norm} {chap_norm} {body_norm} {amend_norm}"
                 self.stale_rows.append(article)
                 self.stale_haystacks.append(raw_haystack)
+                self.stale_norm_bodies.append(stale_norm)
                 stale_inserts.append((idx, label_norm, chap_norm, body_norm, amend_norm))
-                pool_row_inserts.append(("stale", idx, article_pos, num, raw_haystack, ""))
+                pool_row_inserts.append(("stale", idx, article_pos, num, raw_haystack, stale_norm))
 
         if op_inserts:
             self.conn.executemany(
@@ -449,24 +575,20 @@ class CorpusFTSIndex:
         )
         self.conn.commit()
 
-    def _term_hits(self, haystack: str, query_terms: list[str]) -> int:
-        score = 0
-        for term in query_terms:
-            variants = expand_query_term(term)
-            matched = False
-            for variant in variants:
-                if variant in haystack:
-                    matched = True
-                    break
-                if len(variant) > 2 and variant.startswith("ال") and variant[2:] in haystack:
-                    matched = True
-                    break
-                if len(variant) >= 2 and ("ال" + variant) in haystack:
-                    matched = True
-                    break
-            if matched:
-                score += 1
-        return score
+    def _term_hits(self, norm_body: str, query_terms: list[str]) -> int:
+        return count_token_term_hits(norm_body, query_terms)
+
+    def _doc_token_index(
+        self,
+        cache: dict[int, _DocTokenIndex],
+        idx: int,
+        norm_body: str,
+    ) -> _DocTokenIndex:
+        cached = cache.get(idx)
+        if cached is None:
+            cached = _build_doc_token_index(norm_body)
+            cache[idx] = cached
+        return cached
 
     def _query_pool(
         self,
@@ -476,6 +598,7 @@ class CorpusFTSIndex:
         pool_haystacks: list[str],
         pool_norm_bodies: list[str],
         pool_by_number: dict[str, list[int]],
+        tok_cache: dict[int, _DocTokenIndex],
         query: str,
         limit: int = 3,
         hint_numbers: Optional[set[str]] = None,
@@ -487,6 +610,7 @@ class CorpusFTSIndex:
         if not pool_rows:
             return []
         query_terms = tokenize_query(query)
+        compiled_terms = _compile_query_terms(query_terms) if query_terms else []
         hints = hint_numbers or set()
         explicit = explicit_numbers or set()
 
@@ -512,10 +636,10 @@ class CorpusFTSIndex:
                 candidate_indices.add(idx)
 
         # Fallback scan ONLY if FTS5 yielded 0 hits on a non-empty query
-        # (protects rare Arabic substring compounds not split at token boundary).
-        if query_terms and not candidate_indices:
-            for idx, hay in enumerate(pool_haystacks):
-                if self._term_hits(hay, query_terms) > 0:
+        # (protects rare Arabic compounds not matched by FTS5 query).
+        if compiled_terms and not candidate_indices:
+            for idx, nb in enumerate(pool_norm_bodies):
+                if _count_compiled_hits(self._doc_token_index(tok_cache, idx, nb), compiled_terms) > 0:
                     candidate_indices.add(idx)
 
         def _article_sort_key(number_str: object) -> tuple[int, str]:
@@ -533,47 +657,67 @@ class CorpusFTSIndex:
             if norm_terms[i] and norm_terms[i + 1]
         ]
 
-        scored: list[tuple[float, tuple[int, str], dict]] = []
+        n_terms = len(query_terms)
+        scored: list[tuple[float, tuple[int, str], dict, float, float]] = []
         for idx in candidate_indices:
             article = pool_rows[idx]
             number = str(article.get("article", "")).strip()
-            hay = pool_haystacks[idx]
             norm_body = pool_norm_bodies[idx]
-            base_score = self._term_hits(hay, query_terms) if query_terms else 0
+            base_score = (
+                _count_compiled_hits(self._doc_token_index(tok_cache, idx, norm_body), compiled_terms)
+                if compiled_terms
+                else 0
+            )
             bm25_mag = bm25_by_idx.get(idx, 0.0)
+            is_hinted = bool(number and number in hints)
+            is_explicit = bool(number and number in explicit)
 
-            hint_boost = 0.0
-            if number and number in hints:
-                if base_score > 0:
-                    hint_boost = 3.0
-                elif number not in explicit:
+            bigram_hits = sum(1 for bg in query_bigrams if bg in norm_body)
+            coverage = (base_score / n_terms) if n_terms else 1.0
+
+            # Principled out-of-scope relevance floor (Phase 3): for multi-term
+            # non-explicit queries (>= 3 content terms), refuse to emit random
+            # articles that matched only 1 generic word (e.g. "أحكام"/"شروط")
+            # or had very low term coverage + weak BM25 + zero phrase proximity.
+            if n_terms >= 3 and not explicit and not is_hinted:
+                if base_score <= 1:
+                    continue
+                if coverage < 0.25 and bm25_mag < 4.5 and bigram_hits == 0:
                     continue
 
-            explicit_boost = 4.0 if (number and number in explicit) else 0.0
-            bigram_hits = sum(1 for bg in query_bigrams if bg in norm_body)
+            hint_boost = 0.0
+            if is_hinted:
+                if base_score > 0:
+                    hint_boost = 2.3
+                elif not is_explicit:
+                    continue
+
+            explicit_boost = 4.0 if is_explicit else 0.0
             phrase_bonus = min(bigram_hits * 0.35, 1.05)
-            # Bounded BM25 IDF tie-breaker: favors denser, rarer legal matches
-            # without overriding multi-term overlap, bigrams, or grounded hints.
+            # Bounded BM25 IDF contribution: rewards rare, domain-specific legal
+            # terms over boilerplate overlap without overriding explicit hits.
             bm25_bonus = (
-                min(bm25_mag * 0.08, 0.45)
+                min(bm25_mag * 0.22, 2.8)
                 if (base_score > 0 or explicit_boost > 0)
                 else 0.0
             )
 
             total = float(base_score) + hint_boost + explicit_boost + phrase_bonus + bm25_bonus
-            if number in ("1", "2") and not definition_intent and total > 0 and number not in explicit:
+            if is_definitions_article(article) and not definition_intent and total > 0 and not is_explicit:
                 total = max(0.0, total - 2.0)
             if total > 0:
-                scored.append((total, _article_sort_key(number), article))
+                scored.append((total, _article_sort_key(number), article, bm25_mag, coverage))
 
         scored.sort(
             key=lambda item: (-item[0], item[1], str(item[2].get("id") or ""))
         )
         max_score = scored[0][0] if scored else 1.0
         results: list[dict] = []
-        for total, _, article in scored[:limit]:
+        for total, _, article, bm25_mag, coverage in scored[:limit]:
             enriched = dict(article)
             enriched["relevance_score"] = round(total / max_score, 2)
+            enriched["_bm25_score"] = round(bm25_mag, 3)
+            enriched["_term_coverage"] = round(coverage, 3)
             results.append(enriched)
         return results
 
@@ -593,6 +737,7 @@ class CorpusFTSIndex:
             pool_haystacks=self.operative_haystacks,
             pool_norm_bodies=self.operative_norm_bodies,
             pool_by_number=self.operative_by_number,
+            tok_cache=self._op_tok_cache,
             query=query,
             limit=limit,
             hint_numbers=hint_numbers,
@@ -616,6 +761,7 @@ class CorpusFTSIndex:
             pool_haystacks=self.upcoming_haystacks,
             pool_norm_bodies=self.upcoming_norm_bodies,
             pool_by_number=self.upcoming_by_number,
+            tok_cache=self._up_tok_cache,
             query=query,
             limit=limit,
             hint_numbers=hint_numbers,
@@ -623,51 +769,143 @@ class CorpusFTSIndex:
             definition_intent=definition_intent,
         )
 
-    def query_stale(self, query: str, *, limit: int = 2) -> list[dict]:
+    def query_stale(
+        self,
+        query: str,
+        *,
+        limit: int = 2,
+        definition_intent: bool = False,
+    ) -> list[dict]:
         """Fast FTS5 candidate selection for Phase A stale-wins detection.
 
-        Returns raw integer term-hit `relevance_score` so comparisons against
-        `_score_article()` remain strictly apples-to-apples.
+        Returns raw integer token-boundary term-hit `relevance_score` plus
+        `_bm25_score` so operative-vs-stale comparisons stay apples-to-apples
+        and exact integer ties can break by IDF specificity.
+        Definitions glossaries (Art 1/2 starting with 'يقصد بالألفاظ...') are
+        excluded unless the query carries `definition_intent` so giant glossary
+        articles never falsely hijack substantive operative queries.
         """
         terms = tokenize_query(query)
         if not terms or not self.stale_rows:
             return []
 
+        compiled_terms = _compile_query_terms(terms)
         match_expr = build_fts_match_query(terms)
-        candidate_indices: set[int] = set()
+        bm25_by_idx: dict[int, float] = {}
         if match_expr:
             try:
                 rows = self.conn.execute(
-                    "SELECT row_idx FROM stale_fts WHERE stale_fts MATCH ? LIMIT 40",
+                    "SELECT row_idx, bm25(stale_fts, 3.0, 2.0, 1.0, 0.5) AS rank "
+                    "FROM stale_fts WHERE stale_fts MATCH ? ORDER BY rank LIMIT 40",
                     (match_expr,),
                 ).fetchall()
-                candidate_indices = {int(r[0]) for r in rows}
+                for r_idx, rank in rows:
+                    bm25_by_idx[int(r_idx)] = max(0.0, -float(rank))
             except sqlite3.OperationalError:
-                candidate_indices = set()
+                bm25_by_idx = {}
 
+        candidate_indices: set[int] = set(bm25_by_idx.keys())
         if not candidate_indices:
             candidate_indices = set(range(len(self.stale_rows)))
 
-        scored: list[tuple[int, tuple[int, str], dict]] = []
+        scored: list[tuple[int, float, tuple[int, str], dict]] = []
         for idx in candidate_indices:
             article = self.stale_rows[idx]
-            score = self._term_hits(self.stale_haystacks[idx], terms)
+            if not definition_intent and is_definitions_article(article):
+                continue
+            norm_body = (
+                self.stale_norm_bodies[idx]
+                if idx < len(self.stale_norm_bodies)
+                else normalize_for_fts(self.stale_haystacks[idx])
+            )
+            score = _count_compiled_hits(
+                self._doc_token_index(self._st_tok_cache, idx, norm_body),
+                compiled_terms,
+            )
             if score <= 0:
                 continue
+            if len(terms) >= 3 and score <= 1:
+                continue
+            bm25_mag = bm25_by_idx.get(idx, 0.0)
             number = str(article.get("article", "")).strip()
             try:
                 key = (int(number), "")
             except (ValueError, TypeError):
                 key = (10**9, number)
-            scored.append((score, key, article))
+            scored.append((score, bm25_mag, key, article))
 
-        scored.sort(key=lambda item: (-item[0], item[1], str(item[2].get("id") or "")))
+        scored.sort(key=lambda item: (-item[0], -item[1], item[2], str(item[3].get("id") or "")))
         out: list[dict] = []
-        for score, _, article in scored[:limit]:
+        for score, bm25_mag, _, article in scored[:limit]:
             row = dict(article)
             row["relevance_score"] = score
+            row["_bm25_score"] = round(bm25_mag, 3)
             out.append(row)
         return out
+
+    def stale_beats_operative_by_idf(
+        self,
+        query: str,
+        operative_articles: list[dict],
+        stale_articles: list[dict],
+        *,
+        margin: float = 0.5,
+    ) -> bool:
+        """Unified-corpus IDF tie-breaker when stale_best == operative_best.
+
+        Computes term IDF across the single combined instrument (`operative +
+        stale`) so both pools share the exact same IDF scale. When both sides
+        match the exact same query terms (e.g. EOSB 'مكافأة نهاية الخدمة'),
+        their IDF sums are equal (diff == 0) and the operative article wins.
+        When a stale article matches much rarer subject terms (e.g. 'فترة' +
+        'التجربة') while an operative article only matches boilerplate terms
+        ('الحد' + 'الأقصى'), the stale article decisively outscores it.
+        """
+        terms = tokenize_query(query)
+        if not terms or not operative_articles or not stale_articles:
+            return False
+        compiled = _compile_query_terms(terms)
+        total_docs = len(self.operative_norm_bodies) + len(self.stale_norm_bodies)
+        if total_docs == 0:
+            return False
+
+        term_idfs: list[float] = []
+        for ct in compiled:
+            df = 0
+            for i, nb in enumerate(self.operative_norm_bodies):
+                if _count_compiled_hits(self._doc_token_index(self._op_tok_cache, i, nb), [ct]):
+                    df += 1
+            for i, nb in enumerate(self.stale_norm_bodies):
+                if _count_compiled_hits(self._doc_token_index(self._st_tok_cache, i, nb), [ct]):
+                    df += 1
+            term_idfs.append(math.log((total_docs + 1.0) / (df + 1.0)) + 1.0)
+
+        def _idf_sum(tok_idx: _DocTokenIndex) -> float:
+            return sum(
+                idf for ct, idf in zip(compiled, term_idfs)
+                if _count_compiled_hits(tok_idx, [ct])
+            )
+
+        op_ids = {a.get("id") for a in operative_articles if a.get("id")}
+        st_ids = {a.get("id") for a in stale_articles if a.get("id")}
+
+        best_op_idf = max(
+            (
+                _idf_sum(self._doc_token_index(self._op_tok_cache, i, nb))
+                for i, nb in enumerate(self.operative_norm_bodies)
+                if self.operative_rows[i].get("id") in op_ids
+            ),
+            default=0.0,
+        )
+        best_st_idf = max(
+            (
+                _idf_sum(self._doc_token_index(self._st_tok_cache, i, nb))
+                for i, nb in enumerate(self.stale_norm_bodies)
+                if self.stale_rows[i].get("id") in st_ids
+            ),
+            default=0.0,
+        )
+        return best_st_idf >= best_op_idf + margin
 
 
 @lru_cache(maxsize=128)

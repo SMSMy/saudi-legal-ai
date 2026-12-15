@@ -22,17 +22,24 @@ _DIACRITICS_RE = re.compile(r"[\u064B-\u0652\u0670]")
 # v0.4.10 — orthographic normalization (safe, no true stemming).
 _HAMZA_TABLE = str.maketrans({"أ": "ا", "إ": "ا", "آ": "ا", "ى": "ي", "ة": "ه"})
 
-# v0.4.12 — minimal synonym groups for scoring-side expansion.
-# Built ONLY from documented failure cases.  Groups are in NORMALIZED form.
+# v0.4.12 / Phase 3 — minimal synonym groups for scoring-side expansion.
+# Built ONLY from documented failure cases and verified against the strict
+# golden evaluation suite.  Groups are in NORMALIZED form.
+# Phase 3 fix (critique #6): split "سنة/سنوات/سنين" (noun: year/years) from
+# "سنوي/سنوية/سنوياً" (adjective/adverb: annual/yearly) so they no longer
+# cross-contaminate retrieval.
 SYNONYM_GROUPS: tuple[frozenset[str], ...] = (
     frozenset({"الموظف", "العامل"}),
-    frozenset({"السنه", "سنه", "سنويا", "سنويه", "سنوي", "السنوي"}),
+    frozenset({"السنه", "سنه", "سنوات", "سنين"}),
+    frozenset({"سنويا", "سنويه", "سنوي", "السنوي", "السنويه"}),
     frozenset({"يستحق", "تستحق"}),
     frozenset({"يجدد", "تجديد"}),
     frozenset({"افصل", "فصل", "انهاء"}),
 )
 
-# v0.4.9 — Arabic function words excluded from scoring.
+# v0.4.9 / Phase 3 — Arabic function words & grammatical particles excluded
+# from query tokenization (compared in normalized form so hamza-less variants
+# like "اذا", "او", "الى", "ان" are also excluded).
 ARABIC_STOPWORDS = frozenset({
     "كم", "في", "من", "إلى", "على", "عن", "هل", "ما", "هذا", "هذه",
     "ذلك", "تلك", "الذي", "التي", "الذين", "أن", "إن", "هو", "هي",
@@ -40,8 +47,15 @@ ARABIC_STOPWORDS = frozenset({
     "غير", "حيث", "إذا", "ثم", "أو", "حتى", "مع", "بين", "بعد", "قبل",
     "عند", "لدى", "نحو", "حول", "مثل", "دون", "كيف", "متى", "أين",
     "لماذا", "ماذا",
-    "يبي", "تبي", "لي", "له", "وبعد", "لأن",
+    "لو", "أم", "ألا", "إلا", "إنما", "وفي", "ومن", "وعلى", "وإلى",
+    "ولا", "وما", "فيه", "فيها", "به", "بها", "عليه", "عليها", "إليه",
+    "منه", "منها", "لها",
+    "يبي", "تبي", "لي", "له", "وبعد", "لأن", "وش", "أبي", "بس", "اللي",
 })
+
+_NORMALIZED_STOPWORDS = frozenset(
+    _DIACRITICS_RE.sub("", w).translate(_HAMZA_TABLE) for w in ARABIC_STOPWORDS
+)
 
 _ARABIC_PREFIXES = ("لل", "وال", "بال", "كال", "فال", "ال")
 
@@ -75,7 +89,7 @@ def tokenize_query(query: str) -> list[str]:
     unique: list[str] = []
     for t in tokens:
         t_lower = t.lower()
-        if t_lower in ARABIC_STOPWORDS:
+        if t_lower in ARABIC_STOPWORDS or normalize_arabic(t_lower) in _NORMALIZED_STOPWORDS:
             continue
         if t not in seen:
             seen.add(t)

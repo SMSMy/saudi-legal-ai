@@ -31,6 +31,7 @@ from saudi_legal_mcp.tools._notices import (
     _QUOTED_CANDIDATE_NOTE,
     _amendment_notice,
     _attach_explicit_notices,
+    _build_article_not_found_response,
     _build_canceled_article_response,
     _build_canceled_notices,
     _derive_provision_status_banner,
@@ -82,6 +83,7 @@ from saudi_legal_mcp.tools.corpus import (
     search_articles,
     source_effective_status,
     stale_matches,
+    stale_wins_tie,
 )
 from saudi_legal_mcp.tools.provenance import (
     DISCLAIMER,
@@ -393,9 +395,10 @@ def search_legal_provision(
         explicit_stale: list[dict] = []
         explicit_canceled: list[dict] = []
         if explicit_numbers:
+            total_in_corpus = 0
             for art in iter_articles(source_id):
-                art_num = str(art.get("article", "")).strip()
-                if art_num not in explicit_numbers:
+                total_in_corpus += 1
+                if str(art.get("article", "")).strip() not in explicit_numbers:
                     continue
                 if art.get("status") == "canceled" or is_repealed_by_latest_amendment(art):
                     explicit_canceled.append(art)
@@ -404,22 +407,24 @@ def search_legal_provision(
                 elif art.get("text_status") == "base_not_operative":
                     explicit_stale.append(art)
 
+            if not (explicit_operative or explicit_stale or explicit_canceled):
+                return _build_article_not_found_response(
+                    source_id=source_id, query=query,
+                    requested_numbers=sorted(explicit_numbers),
+                    total_articles=total_in_corpus,
+                    env=corpus_envelope(source_id, [], as_of=as_of),
+                )
             if explicit_canceled and not explicit_operative and not explicit_stale:
                 return _build_canceled_article_response(
-                    source_id=source_id,
-                    query=query,
+                    source_id=source_id, query=query,
                     canceled_articles=explicit_canceled,
                     env=corpus_envelope(source_id, [], as_of=as_of),
                 )
-
             if explicit_stale and not explicit_operative:
                 return _stale_fallback_response(
-                    query=query,
-                    source_id=source_id,
-                    max_sections=max_sections,
-                    max_chars_per_section=max_chars_per_section,
-                    inst_status=inst_status,
-                    stale_articles=explicit_stale,
+                    query=query, source_id=source_id,
+                    max_sections=max_sections, max_chars_per_section=max_chars_per_section,
+                    inst_status=inst_status, stale_articles=explicit_stale,
                     canceled_articles=explicit_canceled,
                 )
 
@@ -443,13 +448,17 @@ def search_legal_provision(
             else stale_matches(query, source_id, limit=2, as_of=as_of)
         )
         if stale:
+            q_terms = tokenize_query(query)
             stale_best = max(a.get("relevance_score", 0) for a in stale)
             operative_best = (
-                max(_score_article(a, tokenize_query(query)) for a in articles)
-                if articles
-                else 0
+                max(_score_article(a, q_terms) for a in articles) if articles else 0
             )
-            if stale_best > operative_best:
+            stale_wins = stale_best > operative_best or (
+                stale_best == operative_best
+                and stale_best > 0
+                and stale_wins_tie(query, source_id, articles, stale, as_of=as_of)
+            )
+            if stale_wins:
                 return _stale_fallback_response(
                     query=query,
                     source_id=source_id,
@@ -460,7 +469,12 @@ def search_legal_provision(
                 )
 
         top_section, top_confidence = _summary_top_section(query, source_id)
-        if top_section and top_confidence >= _ANCHOR_MIN_CONFIDENCE:
+        strong_corpus_lead = bool(
+            articles and not explicit_numbers
+            and float(articles[0].get("_bm25_score", 0.0)) >= 8.0
+            and float(articles[0].get("_term_coverage", 0.0)) >= 0.50
+        )
+        if top_section and top_confidence >= _ANCHOR_MIN_CONFIDENCE and not strong_corpus_lead:
             anchor_numbers = _article_numbers_in_text(
                 f"{top_section.get('heading', '')}\n{top_section.get('body', '')}"
             ) | _explicit_article_numbers(query)
@@ -516,6 +530,9 @@ def search_legal_provision(
             return _finalize_provision_response(result, source_id)
 
     # ── Summary fallback ────────────────────────────────────────────────────
+    effective_confidence_gate = apply_confidence_gate or (
+        prefer_corpus and has_corpus(source_id) and allows_verbatim_quotes(source_id)
+    )
     result = _summary_search(
         query,
         source_id,
@@ -526,7 +543,7 @@ def search_legal_provision(
     result["not_yet_effective"] = inst_status["not_yet_effective"]
     result["effective_on_iso"] = inst_status["effective_on_iso"]
     finished = _finish_summary_result(
-        result, apply_confidence_gate=apply_confidence_gate
+        result, apply_confidence_gate=effective_confidence_gate
     )
     finished["agent_retrieval_mode"] = browser_optional_guidance(
         source_id,

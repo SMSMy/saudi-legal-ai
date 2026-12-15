@@ -33,10 +33,12 @@ evals/metrics/results/*.json
 !evals/metrics/results/baseline_v03.json
 !evals/metrics/results/baseline_v04_fieldtested.json
 !evals/metrics/results/baseline_v04_7_fullcover.json
+!evals/metrics/results/strict_eval_baseline.json
 
 # Session working artifacts (personal task instructions — not project content)
 prompt.md
 prompt-release-gate.md
+docs/HANDOFF.md
 # Test / coverage
 .pytest_cache/
 htmlcov/

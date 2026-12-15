@@ -57,3 +57,18 @@ def test_release_version_parsed_from_pyproject():
     import tomllib
     data = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     assert gre._read_release_version() == data["project"]["version"]
+
+
+def test_effective_date_gate_fires_behaviorally():
+    import scripts.generate_release_evidence as gre
+    assert gre._verify_effective_date_gate_fires() is True
+
+
+def test_strict_evaluation_embedded_with_definitions_and_zero_leaks():
+    import scripts.generate_release_evidence as gre
+    se = gre._run_strict_evaluation()
+    assert se["total_cases"] >= 60
+    assert se["metrics"]["stale_text_leak_count"] == 0
+    assert se["metrics"]["deferred_in_force_leak_count"] == 0
+    assert se["metrics"]["citation_honesty_rate"] == 1.0
+    assert "exact_article_top1" in se["metric_definitions"]
