@@ -1,6 +1,6 @@
 # المنظومة القانونية السعودية للذكاء الاصطناعي 🇸🇦 — Saudi Legal AI MCP retrieval server
 
-[![Version](https://img.shields.io/badge/version-0.6.0-blue.svg)](https://github.com/SMSMy/saudi-legal-ai/releases)
+[![Version](https://img.shields.io/badge/version-0.7.0-blue.svg)](https://github.com/SMSMy/saudi-legal-ai/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![MCP](https://img.shields.io/badge/MCP-stdio-blue.svg)](https://modelcontextprotocol.io)
 
@@ -8,7 +8,7 @@
 > For preliminary research only — not legal advice. Must be reviewed by a licensed Saudi legal professional.
 
 > **ترقيم الإصدار / Versioning:** رقم semver في `pyproject.toml` هو المرجع الرسمي الوحيد
-> (حاليًا `0.6.0`؛ `0.5.1` و`0.5.0` و`0.4.0` إصدارات سابقة وأدلتها محفوظة في `releases/`).
+> (حاليًا `0.7.0`؛ `0.6.0` و`0.5.1` و`0.5.0` و`0.4.0` إصدارات سابقة وأدلتها محفوظة في `releases/`).
 > أرقام `v0.4.x` في رسائل الـcommits علامات تغيير داخلية، **ليست إصدارات**.
 
 ---
@@ -135,7 +135,7 @@ python scripts/verify_release.py
 | `scripts/` | `verify_release.py` · `generate_release_evidence.py` · `generate_manifests.py` · `validate_manifests.py` · `ingest_laws.py` (BOE / MOJ / UQN / HRSD PDF / SDAIA PDF) · `build_amendments.py` · `watch_uqn_rss.py` · `check_regulation_updates.py` · `measure_retrieval_perf.py` · والبقية |
 | `tests/` | اختبارات آلية شاملة (بدون API خارجي) — تشمل بوابات الصدق والنفاذ المؤجّل، مصدر الحقيقة الواحد، عزل الملغى/المعدّل، كاش FTS5، كشف التغييرات، تغطية الموجات، و`tests/adversarial/` (حقن الأوامر ومنع استيراد HTTP/LLM) |
 | `evals/` | **التقييم الذهبي الصارم الرئيسي** (`evals/strict/cases.json` + `evals/metrics/strict_eval_runner.py` — 66 حالة على `search_legal_provision`: إجمالي **83.3%**، دقة المادة **79.2% Top-1 / 91.7% Top-3**، إعادة صياغة غير معجمية **50.0% / 57.1%**، امتناع **92.9%**، قديم/معدّل **85.7%**، **0** تسربات، **100%** صدق استشهاد؛ التعريفات الكاملة في [evals/strict/README.md](evals/strict/README.md)) + فحص انحدار ثانوي قديم (`eval_runner.py`، 104 أسئلة كلمات مفتاحية بمسار الملخص) + سجل المراقبة `source-registry.json` (**51 مصدرًا**) |
-| `releases/` | evidence bundles (`0.6.0-evidence.json`، `0.5.1`، `0.5.0`، `0.4.0`) — المصدر المعلن للحقائق لكل إصدار |
+| `releases/` | evidence bundles (`0.7.0-evidence.json`، `0.6.0`، `0.5.1`، `0.5.0`، `0.4.0`) — المصدر المعلن للحقائق لكل إصدار |
 | `memory/` | دروس الجلسات الحرجة — ما تعلمه المشروع من اكتشافات الاستخدام الفعلي |
 
 ---

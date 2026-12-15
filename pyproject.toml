@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "saudi-legal-ai"
-version = "0.6.0"
+version = "0.7.0"
 # Semver tracks official tagged releases (see releases/<version>-evidence.json
 # and README "Versioning"). Internal commit/phase labels are not separate
 # package versions until an official tag + evidence bundle is cut.
@@ -22,22 +22,38 @@ dev = ["pytest>=8.0", "pytest-asyncio>=0.23", "beautifulsoup4>=4.12"]
 [project.scripts]
 saudi-legal-mcp = "saudi_legal_mcp.server:main"
 
+[tool.setuptools]
+include-package-data = false
+
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["saudi_legal_mcp*"]
 
 [tool.setuptools.package-data]
-# Runtime data shipped in wheels:
-#   data/corpus/                     (official verbatim statutory corpora JSON)
-#   data/catalog/                    (unified catalog.json)
-#   data/sources/ + manifests/       (source registries, summaries, manifests)
-#   data/skills/ + data/prompts/     (domain reasoning guides & drafting rules)
-#   data/datasets/saudi-contract-risk-dataset.csv (sole runtime risk dataset)
-saudi_legal_mcp = ["data/**/*"]
+# Explicit runtime data shipped in wheels under subpackage `saudi_legal_mcp.data`
+# (never legacy datasets/*.md or unpopulated judicial placeholder directories):
+#   corpus/                     (46 official verbatim statutory corpora JSON + versions)
+#   catalog/                    (unified catalog.json)
+#   sources/ + manifests/       (source registries, summaries, manifests, references)
+#   skills/ + prompts/ + examples/ (domain reasoning guides, drafting rules, examples)
+#   datasets/saudi-contract-risk-dataset.csv (sole runtime risk dataset)
+"saudi_legal_mcp.data" = [
+    "corpus/*.json",
+    "corpus/versions/*/*.json",
+    "catalog/*.json",
+    "sources/*.md",
+    "sources/manifests/*.json",
+    "sources/fiqh-judicial-references/*.md",
+    "skills/*.md",
+    "prompts/*.md",
+    "examples/*.md",
+    "examples/*/*.md",
+    "datasets/saudi-contract-risk-dataset.csv",
+]
 
 [tool.setuptools.exclude-package-data]
-# Exclude legacy non-runtime draft checklists (datasets/*.md) and unpopulated
-# judicial placeholder directories from built distributions (D-020 / Phase 2).
+# Defense-in-depth exclusions for legacy non-runtime draft checklists
+# (datasets/*.md) and unpopulated judicial placeholder directories (D-020 / Phase 2).
 saudi_legal_mcp = [
     "data/datasets/*.md",
     "data/datasets/judicial-decisions/*",
@@ -52,4 +68,21 @@ saudi_legal_mcp = [
     "data/datasets/build/**/*",
     "data/sources/judicial-decisions/*",
     "data/sources/judicial-decisions/**/*",
+]
+"saudi_legal_mcp.data" = [
+    "datasets/*.md",
+    "datasets/judicial-decisions/*",
+    "datasets/judicial-decisions/**/*",
+    "datasets/judicial-index/*",
+    "datasets/judicial-index/**/*",
+    "datasets/judicial-reasoning/*",
+    "datasets/judicial-reasoning/**/*",
+    "datasets/contributions/*",
+    "datasets/contributions/**/*",
+    "datasets/enums/*",
+    "datasets/examples/*",
+    "datasets/build/*",
+    "datasets/build/**/*",
+    "sources/judicial-decisions/*",
+    "sources/judicial-decisions/**/*",
 ]

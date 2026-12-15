@@ -38,7 +38,7 @@
 ## الحالة الحالية / Current Status
 
 ```text
-v0.6.0 (أحدث إصدار رسمي موثق في releases/0.6.0-evidence.json) + أعمال v0.7.0 (المراحل 1 و2 و3)
+v0.7.0 (أحدث إصدار رسمي موثق في releases/0.7.0-evidence.json)
 
 ✅ MCP Integration         9 أدوات مسجلة عبر stdio لأي عميل MCP (Claude Desktop، Cursor، Cline،
                            Codex، Gemini CLI، OpenClaw وغيرها) — المسار الافتراضي:
@@ -85,7 +85,7 @@ v0.6.0 (أحدث إصدار رسمي موثق في releases/0.6.0-evidence.json)
 | Phase A–B (v0.5.0) | وسم النصوص المعدّلة `base_not_operative`، نموذج `amendments[]`، 4 ملفات corpus إضافية (1,506 مادة إجمالًا)، بوابة ميزانية الأداء |
 | Phase C (v0.5.1) | بوابة الملاءمة المثبتة بالملخص، دمج الملخص الحاسم، اقتراح `did_you_mean` عند خطأ `source_id` |
 | Waves S1 → Final Gaps (v0.6.0) | الكتالوج الموحّد (`catalog.json`)، محرك FTS5/BM25، كشف التغييرات متعدد المصادر، وتوسعة المتن إلى 46 ملفًا رسميًا عبر القطاعات العشرة + مهارة `statement-of-claim` |
-| v0.7.0 Phase 1–3 (قيد التطوير) | **المرحلة 1–2:** ترقية 6 أنظمة لنُسخ MOJ/SDAIA الموحّدة، إظهار سجل تعديل BOE الكامل (موسوماً غير موحّد)، بوابة النفاذ المؤجّل 2027 و`status_banner` و`paired_instruments` و`temporal_routing`، مصدر الحقيقة الواحد في `get_regulation_source`، كاش SQLite FTS5 دائم بـ`content_sha256`، تفكيك `reasoning.py`، وتحييد واجهة `server.py`. **المرحلة 3:** مجموعة التقييم الذهبي الصارمة (66 حالة محجوبة على `search_legal_provision`) + بوابة صارمة في `verify_release.py` + تحسينات البحث العربية المقاسة (A/B: الإجمالي `66.7% → 83.3%`، المادة Top-3 `75.0% → 91.7%`، الامتناع `57.1% → 92.9%`، و`P95 = 9.26ms` مع `0` تسربات و`100%` صدق استشهاد) |
+| v0.7.0 | **المرحلة 1–2:** ترقية 6 أنظمة لنُسخ MOJ/SDAIA الموحّدة، إظهار سجل تعديل BOE الكامل (موسوماً غير موحّد)، بوابة النفاذ المؤجّل 2027 و`status_banner` و`paired_instruments` و`temporal_routing`، مصدر الحقيقة الواحد في `get_regulation_source`، كاش SQLite FTS5 دائم بـ`content_sha256`، تفكيك `reasoning.py`، وتحييد واجهة `server.py`. **المرحلة 3:** مجموعة التقييم الذهبي الصارمة (66 حالة محجوبة على `search_legal_provision`) + بوابة صارمة في `verify_release.py` وCI + تحسينات البحث العربية المقاسة (A/B: الإجمالي `66.7% → 83.3%`، المادة Top-3 `75.0% → 91.7%`، الامتناع `57.1% → 92.9%`، و`P95 ≈ 9.3ms` مع `0` تسربات و`100%` صدق استشهاد) |
 
 ---
 
