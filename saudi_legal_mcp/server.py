@@ -125,14 +125,12 @@ def get_regulation_source(
 ) -> dict:
     """Returns official metadata and structural overview for a regulation.
 
-    Single-source-of-truth: for corpus-backed Saudi laws, this tool does NOT
-    return stale hand-written summaries — it returns official metadata, document
-    URL(s), live corpus statistics, paired instruments, temporal routing rules,
-    and (when `include_content=True`) a structural overview generated from
-    `corpus/` (`text_origin: corpus_metadata_generated`). For verbatim article
-    quotes, ALWAYS use `search_legal_provision` instead.
-    For summary-only sources, private rulebooks, or indices without a local
-    corpus, returns `text_origin: hand_written_summary`.
+    Single-source-of-truth: for corpus-backed Saudi laws, returns official
+    metadata, document URL(s), corpus stats, paired instruments, temporal
+    routing rules, and (with `include_content=True`) a corpus-generated
+    overview (`text_origin: corpus_metadata_generated`) rather than stale
+    summaries. For verbatim article quotes, ALWAYS use `search_legal_provision`.
+    Non-corpus sources return `text_origin: hand_written_summary`.
 
     DRAFTING RULES (verified delivery channel): (1) tag facts NOT present
     in any tool output as 'معلومة عامة خارج قاعدة المعرفة الموثَّقة';
@@ -142,14 +140,11 @@ def get_regulation_source(
     own knowledge.
 
     Args:
-        regulation:      Valid `source_id` (e.g. "labor-law", "pdpl",
-                         "zatca-e-invoicing"). Call `list_legal_domains` for
-                         all valid IDs.
-        section:         Optional section heading inside the structural overview
-                         (or summary for non-corpus sources). For article lookup
-                         on corpus-backed laws, use `search_legal_provision`.
-        include_content: If True, returns the overview/summary text (capped at
-                         6000 chars). Default False returns metadata only.
+        regulation:      Valid `source_id` (e.g. "labor-law", "pdpl"). Call
+                         `list_legal_domains` for all valid IDs.
+        section:         Optional heading inside the overview/summary.
+        include_content: If True, include overview/summary text (max 6000 chars);
+                         default False returns metadata only.
     """
     return read_source(regulation, section=section, include_content=include_content)
 
