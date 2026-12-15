@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "saudi-legal-ai"
-version = "0.7.0"
+version = "0.7.1"
 # Semver tracks official tagged releases (see releases/<version>-evidence.json
 # and README "Versioning"). Internal commit/phase labels are not separate
 # package versions until an official tag + evidence bundle is cut.
