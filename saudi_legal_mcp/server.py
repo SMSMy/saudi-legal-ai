@@ -367,8 +367,9 @@ def list_legal_domains() -> dict:
 
 @mcp.tool()
 def get_source_status(source_id: str) -> dict:
-    """Returns manifest metadata for a source: publisher, verification status,
-    last verified date, and any freshness warnings.
+    """Returns unified source status separating statutory text status (verbatim
+    official corpus + fetch date + operative status) from human legal-review
+    status (`verification_status`), plus any freshness warnings.
 
     Args:
         source_id: A key from VALID_REGULATIONS (e.g. "labor-law", "pdpl").
@@ -379,31 +380,104 @@ def get_source_status(source_id: str) -> dict:
             "valid_options": sorted(VALID_REGULATIONS),
         }
 
+    from saudi_legal_mcp.tools.catalog import allows_verbatim_quotes, source_authority_type
+    from saudi_legal_mcp.tools.corpus import corpus_stats, has_corpus, source_effective_status
+    from saudi_legal_mcp.tools.provenance import (
+        TEXT_ORIGIN_HAND_WRITTEN,
+        TEXT_ORIGIN_OFFICIAL,
+        build_trust_signals,
+        review_status_label_ar,
+    )
+
     manifest = read_manifest(source_id)
+    verification_status = (
+        manifest.get("verification_status", "unverified") if manifest else "unverified"
+    )
+    review_due_at_str = manifest.get("review_due_at") if manifest else None
+
+    corpus_backed = has_corpus(source_id) and allows_verbatim_quotes(source_id)
+    auth_type = source_authority_type(source_id)
+    stats = corpus_stats(source_id) if corpus_backed else {}
+    inst_info = source_effective_status(source_id) if corpus_backed else {
+        "instrument_status": "in_force",
+        "not_yet_effective": False,
+        "effective_on_iso": None,
+    }
+    fetched_at = stats.get("fetched_at") if corpus_backed else None
+    fetched_date = (str(fetched_at)[:10] if fetched_at else None) or None
+    text_origin = TEXT_ORIGIN_OFFICIAL if corpus_backed else TEXT_ORIGIN_HAND_WRITTEN
+
+    if corpus_backed and inst_info.get("not_yet_effective"):
+        statutory_code = "not_yet_effective"
+        eff_iso = inst_info.get("effective_on_iso") or "تاريخ لاحق"
+        statutory_label = f"⏳ نص رسمي منشور — لم يدخل حيّز النفاذ بعد (النفاذ: {eff_iso})"
+    elif corpus_backed:
+        statutory_code = "official_operative"
+        op_cnt = stats.get("operative_count", 0)
+        tot_cnt = stats.get("article_count", 0)
+        statutory_label = f"✅ نص رسمي نافذ — مسحوب حرفياً ({op_cnt}/{tot_cnt} مادة نافذة)"
+    elif auth_type in ("private_rulebook", "institutional_rules"):
+        statutory_code = "private_rulebook"
+        statutory_label = "📘 لائحة رياضية/خاصة — ملخص إرشادي وليس نظاماً سعودياً"
+    else:
+        statutory_code = "summary_only"
+        statutory_label = "📝 ملخص إرشادي مكتوب يدوياً — ليس نصاً رسمياً حرفياً"
+
+    review_label = review_status_label_ar(verification_status)
+    trust = build_trust_signals(
+        statutory_status_code=statutory_code,
+        statutory_status_label_ar=statutory_label,
+        text_origin=text_origin,
+        verification_status=verification_status,
+        fetched_at=fetched_at,
+        effective_on_iso=inst_info.get("effective_on_iso"),
+        instrument_status=inst_info.get("instrument_status"),
+        source_id=source_id,
+    )
+
     if manifest is None:
         return SourceStatusResponse(
             source_id=source_id,
             verification_status="unverified",
             verification_status_explanation=human_status("unverified"),
             warning="Manifest not yet generated. Run scripts/generate_manifests.py.",
+            text_origin=text_origin,
+            instrument_status=inst_info.get("instrument_status"),
+            fetched_at=fetched_at,
+            fetched_date=fetched_date,
+            statutory_status_label_ar=statutory_label,
+            review_status_label_ar=review_label,
+            trust_signals=trust,
         ).to_dict()
-
-    verification_status = manifest.get("verification_status", "unverified")
-    review_due_at_str = manifest.get("review_due_at")
 
     # Build warning — plain Arabic only, never raw internal terms
     # (v0.4.9: 'field_tested' must not appear in user-facing text)
     warning_parts = []
+    date_note = f" (تاريخ السحب: {fetched_date})" if fetched_date else ""
 
-    if verification_status == "field_tested":
-        warning_parts.append(
-            f"المصدر '{source_id}' جُرِّب تقنياً ونجح في الاختبارات الآلية، "
-            "لكنه لم يُراجع من محامٍ مرخّص بعد — استخدمه للتوجيه العام فقط."
-        )
-    elif verification_status != "verified":
-        warning_parts.append(
-            f"المصدر '{source_id}' لم يُراجع بعد — لا تستخدمه في إجابة جازمة."
-        )
+    if corpus_backed:
+        if verification_status == "field_tested":
+            warning_parts.append(
+                f"المصدر '{source_id}' نصه مسحوب حرفياً من المصدر الرسمي{date_note} "
+                "وجُرِّب تقنياً، لكنه لم يُراجع من محامٍ مرخّص بعد — حالة النص "
+                "النظامية مستقلة عن المراجعة القانونية البشرية."
+            )
+        elif verification_status != "verified":
+            warning_parts.append(
+                f"المصدر '{source_id}' نصه مسحوب حرفياً من المصدر الرسمي{date_note}، "
+                "لكنه لم يُراجع من محامٍ مرخّص بعد — حالة النص النظامية مستقلة "
+                "عن المراجعة القانونية البشرية، ويُوصى بالتحقق من عدم صدور تعديلات لاحقة."
+            )
+    else:
+        if verification_status == "field_tested":
+            warning_parts.append(
+                f"المصدر '{source_id}' جُرِّب تقنياً ونجح في الاختبارات الآلية، "
+                "لكنه لم يُراجع من محامٍ مرخّص بعد — استخدمه للتوجيه العام فقط."
+            )
+        elif verification_status != "verified":
+            warning_parts.append(
+                f"المصدر '{source_id}' لم يُراجع بعد — لا تستخدمه في إجابة جازمة."
+            )
 
     # Only check freshness if review_due_at is explicitly set (not None)
     # Never raise exception on None — all current sources have review_due_at=null
@@ -424,6 +498,13 @@ def get_source_status(source_id: str) -> dict:
         verification_status=verification_status,
         verification_status_explanation=human_status(verification_status),
         warning=" | ".join(warning_parts) if warning_parts else None,
+        text_origin=text_origin,
+        instrument_status=inst_info.get("instrument_status"),
+        fetched_at=fetched_at,
+        fetched_date=fetched_date,
+        statutory_status_label_ar=statutory_label,
+        review_status_label_ar=review_label,
+        trust_signals=trust,
     ).to_dict()
 
 

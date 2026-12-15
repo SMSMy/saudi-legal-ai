@@ -1,34 +1,529 @@
 """
 _brief.py — Multi-source legal brief orchestrator (skill + provisions + risks).
 
+Corpus-first & multi-instrument aware:
+  - When `source_id` is omitted, automatically searches the operative verbatim
+    instruments linked to `domain` in `catalog.json` (plus multi-clause
+    question decomposition) so `get_legal_brief` surfaces the same official
+    articles that `search_legal_provision` finds.
+  - When `source_id` is supplied and returns operative verbatim quotes, also
+    enriches the brief with strong operative matches from paired
+    implementing regulations / parent statutes (e.g. `commercial-courts` <->
+    `commercial-courts-exec-reg`) without ever bypassing primary abstention,
+    placeholder, stale-amendment, or future-effective-date gates.
+  - Attaches structured `quotes[]`, `sources_consulted[]`, `freshness_summary`,
+    and unified `trust_signals` clearly distinguishing statutory text status
+    from human legal-review status in one place.
+
 Internal module — public callers should import `build_legal_brief` from
 `saudi_legal_mcp.tools.reasoning`.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import asdict
 from typing import Callable, Optional
 
-from saudi_legal_mcp.tools._notices import _render_context_guidance_markdown
+from saudi_legal_mcp.tools._notices import (
+    _enrich_related_instruments,
+    _render_context_guidance_markdown,
+)
 from saudi_legal_mcp.tools._summary_search import _extract_relevant_skill_excerpt
+from saudi_legal_mcp.tools.arabic import tokenize_query
 from saudi_legal_mcp.tools.catalog import (
+    allows_verbatim_quotes,
+    domain_coverage,
+    get_catalog_entry,
     paired_instruments,
     source_authority_type,
     temporal_routing_rules,
 )
+from saudi_legal_mcp.tools.corpus import (
+    corpus_stats,
+    has_corpus,
+    search_articles,
+    source_effective_status,
+)
+from saudi_legal_mcp.tools.manifests import get_verification_status
 from saudi_legal_mcp.tools.provenance import (
     DISCLAIMER,
     PROVENANCE_LINKED_DOCUMENT,
     PROVENANCE_UNLINKED,
     TEXT_ORIGIN_HAND_WRITTEN,
     TEXT_ORIGIN_OFFICIAL,
+    build_freshness_summary,
     build_status_banner,
+    build_trust_signals,
+    review_status_label_ar,
 )
 from saudi_legal_mcp.tools.schemas import LegalBriefResponse
 from saudi_legal_mcp.tools.search import MATCH_CONFIDENCE_THRESHOLD, find_risks
 from saudi_legal_mcp.tools.skills import read_skill
 
 _BRIEF_MAX_CHARS = 4000
+_MAX_BRIEF_QUOTES = 4
+_CLAUSE_SPLIT_WITH_DELIM_RE = re.compile(r"([.؟?!؛\n]+)")
+_PAIRED_ENRICH_RELATIONS = frozenset({"implementing_regulation", "parent_statute"})
+_COMPACT_DISTINCTION_NOTE_AR = (
+    "توضيح: «نص رسمي نافذ» يصف مصدر النص المسحوب من البوابة الرسمية وتاريخه، "
+    "بينما «المراجعة القانونية» تعكس مراجعة محامٍ مرخّص بشرياً؛ "
+    "وتفاوت تواريخ السحب بين الصكوك لا يعني عدم نفاذ الأقدم."
+)
+
+
+def _extract_scenario_clauses(scenario: str, max_clauses: int = 4) -> list[str]:
+    """Split a multi-sentence/multi-question scenario into focused sub-clauses
+    so distinct legal questions in one prompt each surface their governing
+    article without letting tiny 2-3 word factual fragments inflate coverage."""
+    full = (scenario or "").strip()
+    if not full:
+        return []
+    parts = _CLAUSE_SPLIT_WITH_DELIM_RE.split(full)
+    clauses: list[str] = []
+    seen_norm: set[str] = {full}
+    i = 0
+    while i < len(parts):
+        part = parts[i].strip()
+        delim = parts[i + 1] if i + 1 < len(parts) else ""
+        i += 2
+        if not part or part in seen_norm:
+            continue
+        is_question = ("؟" in delim) or ("?" in delim) or part.startswith("هل ")
+        tok_count = len(tokenize_query(part))
+        # Require >= 4 content tokens for declarative clauses, or >= 3 for explicit questions.
+        if tok_count >= 4 or (is_question and tok_count >= 3):
+            seen_norm.add(part)
+            clauses.append(part)
+            if len(clauses) >= max_clauses:
+                break
+    return clauses
+
+
+def _filter_operative_quotes(raw_quotes: list[dict], source_id: str) -> list[dict]:
+    """Keep strictly operative, non-canceled, non-upcoming quotes and stamp
+    each quote with its `source_id`, review label, and fetch date."""
+    v_status = get_verification_status(source_id)
+    review_label = review_status_label_ar(v_status)
+    entry = get_catalog_entry(source_id) or {}
+    title_ar = entry.get("title_ar") or source_id
+    out: list[dict] = []
+    for q in raw_quotes:
+        if (
+            q.get("status") != "canceled"
+            and q.get("text_status", "operative") == "operative"
+            and q.get("is_operative", True) is not False
+            and not q.get("not_yet_effective")
+        ):
+            item = dict(q)
+            item.setdefault("source_id", source_id)
+            item.setdefault("source_title_ar", title_ar)
+            item.setdefault("verification_status", v_status)
+            item.setdefault("review_status_label_ar", review_label)
+            fa = item.get("fetched_at")
+            item.setdefault("fetched_date", (str(fa)[:10] if fa else None) or None)
+            out.append(item)
+    return out
+
+
+def _cross_source_score(article: dict) -> float:
+    """Unnormalized cross-source comparability score combining BM25 IDF
+    specificity with query-term coverage (unlike per-source normalized 1.0)."""
+    bm25 = float(article.get("_bm25_score", 0.0))
+    tcov = float(article.get("_term_coverage", 0.0))
+    return bm25 * (0.60 + tcov)
+
+
+def _passes_cross_source_floor(article: dict) -> bool:
+    bm25 = float(article.get("_bm25_score", 0.0))
+    tcov = float(article.get("_term_coverage", 0.0))
+    return bm25 >= 4.0 or (tcov >= 0.40 and bm25 >= 2.0)
+
+
+def _discover_domain_candidates(
+    scenario: str,
+    clauses: list[str],
+    domain: str,
+    *,
+    as_of: Optional[str] = None,
+    max_sources: int = 3,
+) -> tuple[list[tuple[str, list[str], dict[str, float]]], set[str]]:
+    """Rank operative verbatim instruments linked to `domain` across the full
+    scenario AND its distinct question clauses.
+
+    Returns `(candidates, primary_pair_sids)` where `candidates` is a list of
+    `(source_id, ordered_queries, article_score_map)` tuples and
+    `primary_pair_sids` holds the #1 instrument plus its directly paired
+    statute/implementing-regulation (if matched).
+    """
+    cov = domain_coverage(domain).get("coverage") or {}
+    verbatim_sids = [
+        sid for sid in (cov.get("verbatim_instruments") or [])
+        if has_corpus(sid)
+        and allows_verbatim_quotes(sid)
+        and not source_effective_status(sid, as_of=as_of).get("not_yet_effective")
+    ]
+    if not verbatim_sids:
+        return [], set()
+
+    queries = [scenario] + clauses
+    per_source_best_score: dict[str, float] = {}
+    per_source_queries: dict[str, list[tuple[float, str]]] = {}
+    per_source_art_scores: dict[str, dict[str, float]] = {}
+    per_query_winners: list[tuple[float, str, str]] = []
+
+    for q in queries:
+        q_hits: list[tuple[float, str]] = []
+        for sid in verbatim_sids:
+            arts = search_articles(q, sid, limit=2, as_of=as_of)
+            strong = [a for a in arts if _passes_cross_source_floor(a)]
+            if not strong:
+                continue
+            top_score = _cross_source_score(strong[0])
+            q_hits.append((top_score, sid))
+            per_source_best_score[sid] = max(per_source_best_score.get(sid, 0.0), top_score)
+            per_source_queries.setdefault(sid, []).append((top_score, q))
+            art_map = per_source_art_scores.setdefault(sid, {})
+            for a in strong:
+                aid = str(a.get("id") or f"{sid}/art-{a.get('article')}")
+                art_map[aid] = max(art_map.get(aid, 0.0), _cross_source_score(a))
+        if q_hits:
+            q_hits.sort(reverse=True)
+            for sc, sid in q_hits[:2]:
+                per_query_winners.append((sc, sid, q))
+
+    if not per_source_best_score:
+        return [], set()
+
+    selected: list[str] = []
+    primary_pair_sids: set[str] = set()
+    # 1. Pick top overall instrument first.
+    ranked_global = sorted(
+        per_source_best_score.items(), key=lambda kv: (-kv[1], kv[0])
+    )
+    if ranked_global:
+        top_sid = ranked_global[0][0]
+        selected.append(top_sid)
+        primary_pair_sids.add(top_sid)
+
+    # 2. Pull in any operative paired statute/exec-reg of the #1 source that
+    #    also had a strong hit (e.g. commercial-courts <-> commercial-courts-exec-reg).
+    if selected:
+        for pair in paired_instruments(selected[0]):
+            if pair.get("relation") not in _PAIRED_ENRICH_RELATIONS:
+                continue
+            psid = str(pair.get("runtime_source_id") or pair.get("document_id") or "")
+            if psid in per_source_best_score and psid not in selected and len(selected) < max_sources:
+                selected.append(psid)
+                primary_pair_sids.add(psid)
+
+    # 3. Ensure distinct sub-clause winners are represented.
+    for _, sid, _ in sorted(per_query_winners, key=lambda x: -x[0]):
+        if sid not in selected and len(selected) < max_sources:
+            selected.append(sid)
+
+    # 4. Fill any remaining slots by global score.
+    for sid, _ in ranked_global:
+        if sid not in selected and len(selected) < max_sources:
+            selected.append(sid)
+
+    out: list[tuple[str, list[str], dict[str, float]]] = []
+    for sid in selected:
+        q_pairs = sorted(per_source_queries.get(sid, []), key=lambda x: -x[0])
+        ordered_qs: list[str] = []
+        for _, q in q_pairs:
+            if q not in ordered_qs:
+                ordered_qs.append(q)
+        out.append((sid, ordered_qs[:3], per_source_art_scores.get(sid, {})))
+    return out, primary_pair_sids
+
+
+def _source_meta_record(
+    sid: str,
+    *,
+    quotes_count: int,
+    text_origin: str,
+    fetched_at: Optional[str],
+    instrument_status: Optional[str],
+    document_url: Optional[str],
+) -> dict:
+    entry = get_catalog_entry(sid) or {}
+    v_status = get_verification_status(sid)
+    stats = corpus_stats(sid) if (not fetched_at and has_corpus(sid)) else {}
+    eff_fetched = fetched_at or stats.get("fetched_at")
+    return {
+        "source_id": sid,
+        "title_ar": entry.get("title_ar") or sid,
+        "text_origin": text_origin,
+        "instrument_status": instrument_status or "in_force",
+        "fetched_at": eff_fetched,
+        "fetched_date": (str(eff_fetched)[:10] if eff_fetched else None) or None,
+        "verification_status": v_status,
+        "review_status_label_ar": review_status_label_ar(v_status),
+        "quotes_count": quotes_count,
+        "document_url": document_url,
+    }
+
+
+def _dedupe_related(items: list[dict]) -> list[dict]:
+    seen: set[tuple[str, str]] = set()
+    out: list[dict] = []
+    for it in items:
+        key = (str(it.get("document_id") or ""), str(it.get("relation") or ""))
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(it)
+    return out
+
+
+def _dedupe_temporal(items: list[dict]) -> list[dict]:
+    seen: set[str] = set()
+    out: list[dict] = []
+    for it in items:
+        rid = str(it.get("rule_id") or "")
+        if rid and rid in seen:
+            continue
+        if rid:
+            seen.add(rid)
+        out.append(it)
+    return out
+
+
+def _collect_paired_quotes(
+    *,
+    primary_source_id: str,
+    scenario: str,
+    clauses: list[str],
+    as_of: Optional[str],
+    search_fn: Callable[..., dict],
+    seen_quote_ids: set[str],
+    max_paired_quotes: int = 2,
+) -> tuple[list[dict], list[dict], list[dict]]:
+    """Supplement an already-successful primary verbatim brief with strong
+    operative matches from paired implementing regulations / parent statutes."""
+    extra_quotes: list[dict] = []
+    extra_provisions: list[dict] = []
+    extra_sources: list[dict] = []
+
+    for pair in paired_instruments(primary_source_id):
+        if pair.get("relation") not in _PAIRED_ENRICH_RELATIONS:
+            continue
+        psid = str(pair.get("runtime_source_id") or pair.get("document_id") or "").strip()
+        if not psid or psid == primary_source_id:
+            continue
+        if not (has_corpus(psid) and allows_verbatim_quotes(psid)):
+            continue
+        p_eff = source_effective_status(psid, as_of=as_of)
+        if p_eff.get("not_yet_effective"):
+            continue
+
+        # Check which query (full scenario or a distinct sub-clause) actually
+        # clears the cross-source quality floor on the paired instrument.
+        candidate_queries: list[tuple[float, str]] = []
+        for q in [scenario] + clauses:
+            arts = search_articles(q, psid, limit=2, as_of=as_of)
+            strong = [a for a in arts if _passes_cross_source_floor(a)]
+            if strong:
+                candidate_queries.append((_cross_source_score(strong[0]), q))
+        if not candidate_queries:
+            continue
+
+        candidate_queries.sort(reverse=True)
+        chosen_qs: list[str] = []
+        for _, q in candidate_queries:
+            if q not in chosen_qs:
+                chosen_qs.append(q)
+            if len(chosen_qs) >= 2:
+                break
+
+        paired_added: list[dict] = []
+        paired_fetched: Optional[str] = None
+        paired_doc_url: Optional[str] = None
+        for q in chosen_qs:
+            if len(paired_added) >= max_paired_quotes:
+                break
+            pres = search_fn(
+                q,
+                psid,
+                max_sections=2,
+                apply_confidence_gate=False,
+                prefer_corpus=True,
+                as_of=as_of,
+            )
+            if pres.get("insufficient_evidence") or pres.get("not_yet_effective"):
+                continue
+            if pres.get("retrieval_scope") != "verbatim_corpus":
+                continue
+            p_quotes = _filter_operative_quotes(list(pres.get("quotes") or []), psid)
+            for pq in p_quotes:
+                qid = str(pq.get("id") or f"{psid}/art-{pq.get('article')}")
+                if qid in seen_quote_ids:
+                    continue
+                seen_quote_ids.add(qid)
+                paired_added.append(pq)
+                if not paired_fetched:
+                    paired_fetched = pq.get("fetched_at")
+                if not paired_doc_url:
+                    paired_doc_url = pq.get("document_url")
+                if len(paired_added) >= max_paired_quotes:
+                    break
+            for ms in pres.get("matched_sections") or []:
+                if ms.get("text_origin") == TEXT_ORIGIN_OFFICIAL:
+                    extra_provisions.append(ms)
+
+        if paired_added:
+            extra_quotes.extend(paired_added)
+            extra_sources.append(
+                _source_meta_record(
+                    psid,
+                    quotes_count=len(paired_added),
+                    text_origin=TEXT_ORIGIN_OFFICIAL,
+                    fetched_at=paired_fetched,
+                    instrument_status=p_eff.get("instrument_status"),
+                    document_url=paired_doc_url,
+                )
+            )
+    return extra_quotes, extra_provisions, extra_sources
+
+
+def _format_quote_block(q: dict, *, max_text_chars: int = 340) -> str:
+    """Format one verbatim official quote compactly with source, date, review
+    status, and concise link (full citation labels are rendered in the footer)."""
+    art_label = q.get("article_label") or f"المادة {q.get('article')}"
+    src_title = q.get("source_title_ar") or q.get("source_id") or ""
+    status = q.get("status", "in_force")
+    fetched_date = q.get("fetched_date") or (str(q.get("fetched_at") or "")[:10])
+    review_label = q.get("review_status_label_ar") or ""
+    cits = [c for c in (q.get("citations") or []) if c.get("url")]
+    link_md = ""
+    if cits:
+        best_c = cits[0]
+        short_lbl = "رابط المادة" if best_c.get("is_deep_link") else "وثيقة النظام"
+        link_md = f" — [{short_lbl}]({best_c['url']})"
+    meta = " | ".join(
+        part for part in [
+            f"الحالة: {status}",
+            f"السحب: {fetched_date}" if fetched_date else "",
+            f"المراجعة: {review_label}" if review_label else "",
+        ]
+        if part
+    )
+    raw_text = (q.get("text") or "").strip()
+    if len(raw_text) > max_text_chars:
+        raw_text = raw_text[:max_text_chars].rstrip() + "…"
+    body_lines = "\n".join(f"> {line}" for line in raw_text.splitlines()[:8])
+    title_part = f" ({src_title})" if src_title else ""
+    return (
+        f"\n> **{art_label}**{title_part} — اقتباس رسمي حرفي.\n"
+        f"> ({meta}){link_md}\n"
+        f"{body_lines}\n"
+    )
+
+
+def _render_compact_freshness_footer(freshness: dict) -> str:
+    """Render a compact, scannable freshness + legal-review block tailored for
+    the 4000-char Markdown brief (full prose stays in JSON `freshness_summary`)."""
+    per_source = freshness.get("per_source") or []
+    if not per_source:
+        return ""
+    lines: list[str] = ["### حداثة المصادر والمراجعة القانونية"]
+    for s in per_source:
+        d_txt = s.get("fetched_date") or "غير مؤرخ"
+        lines.append(
+            f"- **{s['title_ar']}** (`{s['source_id']}`): السحب {d_txt} | "
+            f"المراجعة: {s['review_status_label_ar']}"
+        )
+    lines.append(f"*{_COMPACT_DISTINCTION_NOTE_AR}*")
+    return "\n".join(lines) + "\n"
+
+
+def _assemble_bounded_brief_markdown(
+    *,
+    banner_md: str,
+    scenario: str,
+    sections_text: str,
+    quotes: list[dict],
+    upcoming_text: str,
+    notice_text: str,
+    freshness: dict,
+    guidance_block: str,
+    domain: str,
+    skill_text: str,
+    risks_text: str,
+    sources_block: str,
+    evidence_count: int,
+    max_chars: int = _BRIEF_MAX_CHARS,
+) -> str:
+    """Build the final Markdown brief within `max_chars` WITHOUT truncating
+    mandatory trust/freshness metadata or the `### المصادر والروابط` footer."""
+    header = (
+        f"{banner_md}\n\n"
+        f"## مذكرة قانونية مختصرة\n"
+        f"**السيناريو:** {scenario}\n\n"
+    )
+    footer_parts: list[str] = []
+    compact_freshness = _render_compact_freshness_footer(freshness)
+    if compact_freshness:
+        footer_parts.append(compact_freshness)
+    if sources_block:
+        footer_parts.append(sources_block.strip() + "\n")
+    footer_parts.append(f"*الأدلة المستخدمة: {evidence_count} مصدر(اً)*")
+    footer = "\n" + "\n".join(footer_parts)
+
+    remaining = max_chars - len(header) - len(footer)
+    if remaining < 300:
+        fallback = header + footer
+        return fallback[:max_chars]
+
+    body_chunks: list[str] = []
+    if quotes:
+        # Allocate generous space for verbatim official quotes so all selected
+        # articles (jurisdiction + fees/remedies across paired statutes) fit.
+        quote_budget = max(1200, int(remaining * 0.88))
+        q_slice = quotes[:_MAX_BRIEF_QUOTES]
+        # Target dynamic per-quote text budget so every selected quote gets room.
+        est_overhead = 210
+        dyn_text = max(210, min(440, (quote_budget // max(len(q_slice), 1)) - est_overhead))
+        q_blocks: list[str] = ["### النصوص النظامية الرسمية ذات الصلة"]
+        used = len(q_blocks[0])
+        for q in q_slice:
+            blk = _format_quote_block(q, max_text_chars=dyn_text)
+            if used + len(blk) > quote_budget and len(q_blocks) > 1:
+                blk_short = _format_quote_block(q, max_text_chars=165)
+                if used + len(blk_short) <= quote_budget:
+                    q_blocks.append(blk_short)
+                    used += len(blk_short)
+                continue
+            q_blocks.append(blk)
+            used += len(blk)
+        body_chunks.append("".join(q_blocks))
+    elif sections_text or upcoming_text or notice_text:
+        body_chunks.append(
+            f"### النصوص النظامية ذات الصلة\n{sections_text}{upcoming_text}{notice_text}"
+        )
+
+    if guidance_block:
+        body_chunks.append(guidance_block.strip())
+    if risks_text:
+        body_chunks.append(f"### المخاطر التعاقدية\n{risks_text.strip()}")
+    if skill_text:
+        body_chunks.append(f"### السياق المجالي ({domain})\n{skill_text[:280]}")
+
+    assembled_body = ""
+    for chunk in body_chunks:
+        piece = (chunk.strip() + "\n\n") if chunk.strip() else ""
+        if not piece:
+            continue
+        if len(assembled_body) + len(piece) <= remaining:
+            assembled_body += piece
+        else:
+            avail = remaining - len(assembled_body)
+            if avail >= 120:
+                assembled_body += piece[: avail - 2].rstrip() + "…\n"
+            break
+
+    result = f"{header}{assembled_body.rstrip()}\n{footer}"
+    return result[:max_chars]
 
 
 def assemble_legal_brief(
@@ -41,12 +536,15 @@ def assemble_legal_brief(
     search_fn: Callable[..., dict],
     score_section_fn: Optional[Callable[[dict, list[str]], int]] = None,
 ) -> dict:
-    """Orchestrate a brief from skill + provisions + risks.
+    """Orchestrate a corpus-first brief from skill + provisions + risks.
 
-    When a verbatim corpus answers, the brief carries the official quote and
-    its link; the summary is not substituted for the quote.
+    When `source_id` is omitted, searches the operative verbatim corpora mapped
+    to `domain` in `catalog.json`. When `source_id` is supplied and yields
+    operative verbatim quotes, also enriches with strong operative matches from
+    paired implementing regulations / parent statutes.
     """
     evidence_parts: list[str] = []
+    clauses = _extract_scenario_clauses(scenario)
 
     skill_result = read_skill(domain, include_content=True)
     skill_summary: str = ""
@@ -65,6 +563,7 @@ def assemble_legal_brief(
     quotes: list[dict] = []
     upcoming_quotes: list[dict] = []
     amendment_notices: list[dict] = []
+    sources_consulted: list[dict] = []
     prov_placeholder_warning: Optional[str] = None
     prov_placeholder_dominated: bool = False
     prov_raw_count: int = 0
@@ -74,8 +573,14 @@ def assemble_legal_brief(
     prov_effective_on_iso: Optional[str] = None
     prov_effective_note: Optional[str] = None
     prov_retrieval_scope: str = ""
-    related_instruments: list[dict] = paired_instruments(source_id) if source_id else []
+    related_instruments: list[dict] = (
+        _enrich_related_instruments(paired_instruments(source_id))
+        if source_id
+        else []
+    )
     temporal_routing: list[dict] = temporal_routing_rules(source_id) if source_id else []
+    auto_domain_searched = False
+
     if source_id:
         prov_result = search_fn(
             scenario,
@@ -91,27 +596,225 @@ def assemble_legal_brief(
         prov_retrieval_scope = str(prov_result.get("retrieval_scope") or "")
         if prov_result.get("insufficient_evidence"):
             prov_insufficient = True
-        # Amendment notices ride along (summary or stale-fallback paths).
         amendment_notices = list(prov_result.get("amendment_notices", []))
         if not prov_result.get("insufficient_evidence"):
             raw_sections = prov_result.get("matched_sections", [])
             prov_raw_count = len(raw_sections)
             provisions = list(raw_sections)
-            # Defense in depth: drop any stale base text or not-yet-effective
-            # quote from operative `quotes`.
             raw_quotes = list(prov_result.get("quotes", []))
-            quotes = [
-                q for q in raw_quotes
-                if q.get("status") != "canceled"
-                and q.get("text_status", "operative") == "operative"
-                and q.get("is_operative", True) is not False
-                and not q.get("not_yet_effective")
-            ]
+            quotes = _filter_operative_quotes(raw_quotes, source_id)
             upcoming_quotes = [q for q in raw_quotes if q.get("not_yet_effective")]
             prov_placeholder_warning = prov_result.get("placeholder_warning")
             prov_placeholder_dominated = prov_result.get("placeholder_dominated", False)
             for p in provisions:
                 evidence_parts.append(f"[provision:{source_id}:{p.get('heading','')}]")
+
+        doc_ref = prov_result.get("source_document") or {}
+        sources_consulted.append(
+            _source_meta_record(
+                source_id,
+                quotes_count=len(quotes) or len(upcoming_quotes),
+                text_origin=prov_result.get("text_origin") or (
+                    TEXT_ORIGIN_OFFICIAL if (quotes or upcoming_quotes) else TEXT_ORIGIN_HAND_WRITTEN
+                ),
+                fetched_at=prov_result.get("fetched_at"),
+                instrument_status=prov_instrument_status,
+                document_url=doc_ref.get("url") or (quotes[0].get("document_url") if quotes else None),
+            )
+        )
+
+        # ONLY enrich with sub-clauses & operative paired instruments when the
+        # primary source_id already succeeded with operative verbatim quotes.
+        # Never bypass primary abstention, placeholder, upcoming, or stale gates.
+        if (
+            quotes
+            and prov_retrieval_scope == "verbatim_corpus"
+            and not prov_not_yet_effective
+            and not prov_placeholder_dominated
+        ):
+            seen_ids = {
+                str(q.get("id") or f"{source_id}/art-{q.get('article')}")
+                for q in quotes
+            }
+            # Multi-clause supplement within the primary source_id.
+            for clause in clauses:
+                if len(quotes) >= 3:
+                    break
+                cres = search_fn(
+                    clause,
+                    source_id,
+                    max_sections=2,
+                    apply_confidence_gate=False,
+                    prefer_corpus=True,
+                    as_of=as_of,
+                )
+                if cres.get("retrieval_scope") != "verbatim_corpus" or cres.get("insufficient_evidence"):
+                    continue
+                for cq in _filter_operative_quotes(list(cres.get("quotes") or []), source_id):
+                    qid = str(cq.get("id") or f"{source_id}/art-{cq.get('article')}")
+                    if qid not in seen_ids:
+                        seen_ids.add(qid)
+                        quotes.append(cq)
+                        evidence_parts.append(f"[provision:{source_id}:art-{cq.get('article')}]")
+                        if len(quotes) >= 3:
+                            break
+                for ms in cres.get("matched_sections") or []:
+                    if ms.get("text_origin") == TEXT_ORIGIN_OFFICIAL:
+                        provisions.append(ms)
+
+            # Operative paired statute / implementing-regulation enrichment.
+            paired_quotes, paired_provs, paired_srcs = _collect_paired_quotes(
+                primary_source_id=source_id,
+                scenario=scenario,
+                clauses=clauses,
+                as_of=as_of,
+                search_fn=search_fn,
+                seen_quote_ids=seen_ids,
+                max_paired_quotes=2,
+            )
+            if paired_quotes:
+                quotes.extend(paired_quotes)
+                provisions.extend(paired_provs)
+                sources_consulted.extend(paired_srcs)
+                for pq in paired_quotes:
+                    evidence_parts.append(
+                        f"[provision:{pq.get('source_id')}:art-{pq.get('article')}]"
+                    )
+                sources_consulted[0]["quotes_count"] = sum(
+                    1 for q in quotes if q.get("source_id") == source_id
+                )
+    else:
+        # Auto-discover relevant operative verbatim instruments across `domain`.
+        domain_cov = domain_coverage(domain).get("coverage") or {}
+        if domain_cov.get("verbatim_instruments"):
+            auto_domain_searched = True
+            candidates, primary_pair_sids = _discover_domain_candidates(
+                scenario, clauses, domain, as_of=as_of, max_sources=3
+            )
+            seen_quote_ids: set[str] = set()
+            collected_related: list[dict] = []
+            collected_temporal: list[dict] = []
+            scored_quotes: list[tuple[float, int, dict]] = []
+            order_idx = 0
+
+            for cand_sid, cand_queries, art_scores in candidates:
+                sid_quotes: list[dict] = []
+                sid_fetched: Optional[str] = None
+                sid_doc_url: Optional[str] = None
+                sid_inst_status: Optional[str] = None
+
+                for q_text in cand_queries:
+                    res = search_fn(
+                        q_text,
+                        cand_sid,
+                        max_sections=2,
+                        apply_confidence_gate=False,
+                        prefer_corpus=True,
+                        as_of=as_of,
+                    )
+                    if res.get("not_yet_effective"):
+                        continue
+                    if not sid_inst_status:
+                        sid_inst_status = res.get("instrument_status")
+                    if res.get("amendment_notices"):
+                        amendment_notices.extend(res["amendment_notices"])
+                    if res.get("insufficient_evidence"):
+                        continue
+                    if res.get("retrieval_scope") != "verbatim_corpus":
+                        continue
+
+                    op_qs = _filter_operative_quotes(list(res.get("quotes") or []), cand_sid)
+                    for oq in op_qs:
+                        qid = str(oq.get("id") or f"{cand_sid}/art-{oq.get('article')}")
+                        if qid in seen_quote_ids:
+                            continue
+                        seen_quote_ids.add(qid)
+                        sid_quotes.append(oq)
+                        sc = art_scores.get(qid, 1.0)
+                        scored_quotes.append((sc, order_idx, oq))
+                        order_idx += 1
+                        if not sid_fetched:
+                            sid_fetched = oq.get("fetched_at")
+                        if not sid_doc_url:
+                            sid_doc_url = oq.get("document_url")
+                        if len(sid_quotes) >= 2:
+                            break
+                    for ms in res.get("matched_sections") or []:
+                        if ms.get("text_origin") == TEXT_ORIGIN_OFFICIAL:
+                            provisions.append(ms)
+                    collected_related.extend(res.get("related_instruments") or [])
+                    collected_temporal.extend(res.get("temporal_routing") or [])
+                    if len(sid_quotes) >= 2:
+                        break
+
+                if sid_quotes:
+                    sources_consulted.append(
+                        _source_meta_record(
+                            cand_sid,
+                            quotes_count=len(sid_quotes),
+                            text_origin=TEXT_ORIGIN_OFFICIAL,
+                            fetched_at=sid_fetched,
+                            instrument_status=sid_inst_status,
+                            document_url=sid_doc_url,
+                        )
+                    )
+                    for sq in sid_quotes:
+                        evidence_parts.append(f"[provision:{cand_sid}:art-{sq.get('article')}]")
+
+            if scored_quotes:
+                # 1. Keep up to 2 top quotes from each instrument in the primary
+                #    statute + implementing-regulation pair so both jurisdiction
+                #    and implementing rules (e.g. Art 16 + Art 164) stay together.
+                # 2. Fill remaining slots by cross-source score (with distinct
+                #    consulted sources represented).
+                scored_quotes.sort(key=lambda x: (-x[0], x[1]))
+                picked: list[dict] = []
+                picked_ids: set[str] = set()
+                per_src_picked: dict[str, int] = {}
+
+                # Pass 1: top quote from each primary-pair instrument.
+                for _, _, qobj in scored_quotes:
+                    qsid = str(qobj.get("source_id") or "")
+                    qid = str(qobj.get("id") or "")
+                    if qsid in primary_pair_sids and per_src_picked.get(qsid, 0) < 1 and len(picked) < _MAX_BRIEF_QUOTES:
+                        picked.append(qobj)
+                        picked_ids.add(qid)
+                        per_src_picked[qsid] = per_src_picked.get(qsid, 0) + 1
+                # Pass 2: second quote from each primary-pair instrument (up to 4 total).
+                for _, _, qobj in scored_quotes:
+                    qsid = str(qobj.get("source_id") or "")
+                    qid = str(qobj.get("id") or "")
+                    if (
+                        qsid in primary_pair_sids
+                        and qid not in picked_ids
+                        and per_src_picked.get(qsid, 0) < 2
+                        and len(picked) < min(4, _MAX_BRIEF_QUOTES)
+                    ):
+                        picked.append(qobj)
+                        picked_ids.add(qid)
+                        per_src_picked[qsid] = per_src_picked.get(qsid, 0) + 1
+                # Pass 3: fill remaining slot(s) from highest-scoring remaining quotes.
+                for _, _, qobj in scored_quotes:
+                    qid = str(qobj.get("id") or "")
+                    if qid not in picked_ids and len(picked) < _MAX_BRIEF_QUOTES:
+                        picked.append(qobj)
+                        picked_ids.add(qid)
+                quotes = picked
+                prov_raw_count = len(quotes)
+                prov_retrieval_scope = "verbatim_corpus"
+                prov_instrument_status = "in_force"
+                # Recompute per-source counts to match final `quotes`.
+                for sc_rec in sources_consulted:
+                    sc_rec["quotes_count"] = sum(
+                        1 for q in quotes if q.get("source_id") == sc_rec["source_id"]
+                    )
+                sources_consulted = [s for s in sources_consulted if s["quotes_count"] > 0]
+                related_instruments = _enrich_related_instruments(_dedupe_related(collected_related))
+                temporal_routing = _dedupe_temporal(collected_temporal)
+            else:
+                prov_insufficient = True
+
+    quotes = quotes[:_MAX_BRIEF_QUOTES]
 
     risks: list[dict] = []
     if contract_type:
@@ -135,6 +838,8 @@ def assemble_legal_brief(
             "domain": domain,
             "insufficient_evidence": True,
             "brief": None,
+            "quotes": [],
+            "sources_consulted": [],
             "status_banner": build_status_banner(code="insufficient_evidence"),
             "disclaimer": "لا يوجد دليل كافٍ لإصدار مذكرة قانونية. يرجى الاستعانة بمحامٍ مرخّص.",
         }
@@ -153,7 +858,12 @@ def assemble_legal_brief(
             "source_id": source_id,
             "insufficient_evidence": True,
             "brief": None,
-            "status_banner": build_status_banner(code="insufficient_evidence"),
+            "quotes": [],
+            "sources_consulted": sources_consulted,
+            "status_banner": build_status_banner(
+                code="insufficient_evidence",
+                verification_status=get_verification_status(source_id) if source_id else None,
+            ),
             "placeholder_warning": prov_placeholder_warning,
             "disclaimer": (
                 "جميع النصوص النظامية المسترجعة تحتوي على علامات [يحتاج تحقق] "
@@ -163,10 +873,12 @@ def assemble_legal_brief(
         }
 
     # Plan 4.2 abstention gate: a skill alone never cancels a statutory
-    # insufficient_evidence.  When a source was requested but yielded no
-    # usable provisions/quotes and there are no risks, abstain explicitly
-    # instead of filling the brief with generic skill text.
-    if source_id and (prov_insufficient or (prov_raw_count > 0 and not quotes and not provisions)) and not risks:
+    # insufficient_evidence (whether `source_id` was explicit or domain-searched).
+    if (
+        (source_id or auto_domain_searched)
+        and (prov_insufficient or (prov_raw_count > 0 and not quotes and not provisions))
+        and not risks
+    ):
         if prov_insufficient or not provisions:
             abstain_code = (
                 "not_yet_effective"
@@ -181,6 +893,7 @@ def assemble_legal_brief(
                     )
                 )
             )
+            abstain_v = get_verification_status(source_id) if source_id else None
             abstain_resp = {
                 "scenario": scenario,
                 "domain": domain,
@@ -188,16 +901,19 @@ def assemble_legal_brief(
                 "source_id": source_id,
                 "insufficient_evidence": True,
                 "brief": None,
+                "quotes": [],
+                "sources_consulted": sources_consulted,
                 "instrument_status": prov_instrument_status or "in_force",
                 "not_yet_effective": prov_not_yet_effective,
                 "effective_on_iso": prov_effective_on_iso,
                 "status_banner": build_status_banner(
                     code=abstain_code,
                     effective_on_iso=prov_effective_on_iso,
+                    verification_status=abstain_v,
                 ),
                 "placeholder_warning": prov_placeholder_warning,
                 "disclaimer": (
-                    "لا يوجد دليل نظامي كافٍ للحكم المطلوب في المصدر المحدد — "
+                    "لا يوجد دليل نظامي كافٍ للحكم المطلوب في المصادر المحددة — "
                     "وجود دليل استرشادي عام (مهارة) لا يغني عن النص النظامي. "
                     "يرجى الاستعانة بمحامٍ مرخّص."
                 ),
@@ -233,28 +949,6 @@ def assemble_legal_brief(
                 + "\n"
             )
 
-    quotes_text = ""
-    if quotes:
-        for q in quotes[:3]:
-            sources = "، ".join(
-                f"[{c['label']}]({c['url']})" for c in q.get("citations", [])
-            )
-            status = q.get("status", "in_force")
-            instrument = q.get("instrument") or ""
-            fetched = q.get("fetched_at") or ""
-            meta = " | ".join(part for part in [
-                f"الحالة: {status}",
-                f"الأداة: {instrument}" if instrument else "",
-                f"السريان/السحب: {fetched[:10]}" if fetched else "",
-            ] if part)
-            quotes_text += (
-                f"\n> **{q.get('article_label') or 'المادة ' + str(q.get('article'))}** — "
-                f"اقتباس رسمي حرفي.\n"
-                f"> ({meta})\n>\n"
-                + "\n".join(f"> {line}" for line in (q.get("text") or "").splitlines()[:12])
-                + f"\n>\n> {sources}\n"
-            )
-
     risks_text = ""
     for r in risks:
         risks_text += f"- [{r.get('risk_level','').upper()}] {r.get('risk_reason','')[:200]}\n"
@@ -286,13 +980,22 @@ def assemble_legal_brief(
 
     sources_text = ""
     seen_sources: set[str] = set()
-    for p in provisions:
-        for c in p.get("citations", []):
-            url = c.get("url", "")
-            if url and url not in seen_sources:
-                seen_sources.add(url)
-                label = c.get("label") or url
-                sources_text += f"- [{label}]({url})\n"
+    if quotes:
+        for q in quotes:
+            for c in q.get("citations", []):
+                url = c.get("url", "")
+                if url and url not in seen_sources:
+                    seen_sources.add(url)
+                    label = c.get("label") or url
+                    sources_text += f"- [{label}]({url})\n"
+    else:
+        for p in provisions:
+            for c in p.get("citations", []):
+                url = c.get("url", "")
+                if url and url not in seen_sources:
+                    seen_sources.add(url)
+                    label = c.get("label") or url
+                    sources_text += f"- [{label}]({url})\n"
     if not sources_text:
         for r in risks[:3]:
             reg = r.get("related_regulation", "")
@@ -300,9 +1003,7 @@ def assemble_legal_brief(
                 seen_sources.add(reg)
                 sources_text += f"- {reg}\n"
 
-    sources_block = ""
-    if sources_text:
-        sources_block = f"\n### المصادر والروابط\n{sources_text}\n"
+    sources_block = f"### المصادر والروابط\n{sources_text}" if sources_text else ""
 
     guidance_block = ""
     if related_instruments or temporal_routing:
@@ -324,31 +1025,79 @@ def assemble_legal_brief(
     else:
         brief_banner_code = "summary_only"
 
+    freshness = build_freshness_summary(sources_consulted)
+    # Determine aggregate human legal-review status for the banner:
+    # 'verified' ONLY when all consulted sources are verified; otherwise reflect
+    # primary source (or most conservative status across consulted sources).
+    if sources_consulted:
+        if freshness["all_legally_reviewed"]:
+            agg_v_status = "verified"
+        elif any(s["verification_status"] == "unverified" for s in sources_consulted):
+            agg_v_status = "unverified"
+        else:
+            agg_v_status = sources_consulted[0]["verification_status"]
+    elif source_id:
+        agg_v_status = get_verification_status(source_id)
+    else:
+        agg_v_status = "unverified"
+
     brief_fetched = (
         quotes[0].get("fetched_at")
         if quotes
         else (upcoming_quotes[0].get("fetched_at") if upcoming_quotes else None)
     )
+    banner_note: Optional[str] = None
+    if (
+        brief_banner_code == "official_operative"
+        and freshness["oldest_fetched_date"]
+        and freshness["newest_fetched_date"]
+        and not freshness["dates_uniform"]
+    ):
+        banner_note = (
+            f"اقتباس حرفي رسمي من النصوص النافذة "
+            f"(تواريخ السحب: {freshness['oldest_fetched_date']} إلى {freshness['newest_fetched_date']})"
+        )
+
     brief_banner = build_status_banner(
         code=brief_banner_code,
         effective_on_iso=prov_effective_on_iso,
         fetched_at=brief_fetched,
+        note_ar=banner_note,
+        verification_status=agg_v_status,
     )
 
-    brief = (
-        f"{brief_banner['markdown']}\n\n"
-        f"## مذكرة قانونية مختصرة\n"
-        f"**السيناريو:** {scenario}\n\n"
-        f"### النصوص النظامية ذات الصلة\n{sections_text}\n"
-        f"{quotes_text}"
-        f"{upcoming_text}"
-        f"{notice_text}"
-        f"{guidance_block}"
-        f"### السياق المجالي ({domain})\n{(skill_excerpt or skill_summary)[:400]}\n\n"
-        f"### المخاطر التعاقدية\n{risks_text}\n"
-        f"{sources_block}"
-        f"\n*الأدلة المستخدمة: {len(evidence_parts)} مصدر(اً)*"
-    )[:_BRIEF_MAX_CHARS]
+    brief_text_origin = (
+        TEXT_ORIGIN_OFFICIAL
+        if (quotes or upcoming_quotes)
+        else TEXT_ORIGIN_HAND_WRITTEN
+    )
+    trust = build_trust_signals(
+        statutory_status_code=brief_banner["code"],
+        statutory_status_label_ar=brief_banner["label_ar"],
+        text_origin=brief_text_origin,
+        verification_status=agg_v_status,
+        fetched_at=brief_fetched,
+        effective_on_iso=prov_effective_on_iso,
+        instrument_status=prov_instrument_status or "in_force",
+        source_id=source_id or (sources_consulted[0]["source_id"] if sources_consulted else None),
+    )
+
+    brief = _assemble_bounded_brief_markdown(
+        banner_md=brief_banner["markdown"],
+        scenario=scenario,
+        sections_text=sections_text,
+        quotes=quotes,
+        upcoming_text=upcoming_text,
+        notice_text=notice_text,
+        freshness=freshness,
+        guidance_block=guidance_block,
+        domain=domain,
+        skill_text=skill_excerpt or skill_summary,
+        risks_text=risks_text,
+        sources_block=sources_block,
+        evidence_count=len(evidence_parts),
+        max_chars=_BRIEF_MAX_CHARS,
+    )
 
     response = asdict(LegalBriefResponse(
         scenario=scenario,
@@ -358,9 +1107,15 @@ def assemble_legal_brief(
         evidence_count=len(evidence_parts),
         brief=brief,
         insufficient_evidence=False,
+        quotes=quotes,
+        sources_consulted=sources_consulted,
+        freshness_summary=freshness,
+        trust_signals=trust,
     ))
     response["status_banner"] = brief_banner
-    if source_id:
+    response["verification_status"] = agg_v_status
+    response["review_status_label_ar"] = review_status_label_ar(agg_v_status)
+    if source_id or sources_consulted:
         response["instrument_status"] = prov_instrument_status or "in_force"
         response["not_yet_effective"] = prov_not_yet_effective
         response["effective_on_iso"] = prov_effective_on_iso

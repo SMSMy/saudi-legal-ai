@@ -411,6 +411,181 @@ STATUS_BANNER_CODES = frozenset({
     "insufficient_evidence",
 })
 
+# Plain-Arabic labels strictly for human licensed-lawyer review status
+# (orthogonal to statutory text status/origin). Raw terms such as
+# `field_tested` must NEVER appear in user-facing labels.
+_REVIEW_STATUS_LABELS_AR: dict[str, str] = {
+    "verified": "مُراجَع من مختص قانوني مرخّص",
+    "field_tested": "جُرِّب تقنياً ولم يُراجَع من محامٍ مرخّص بعد",
+    "unverified": "غير مُراجَع من محامٍ مرخّص بعد",
+    "review_due": "تجاوز موعد المراجعة القانونية الدورية",
+    "outdated": "قد لا يعكس آخر التعديلات — يحتاج مراجعة وتحديث",
+    "disputed": "محل خلاف — يحتاج مراجعة قانونية متخصصة",
+    "not_applicable": "محتوى إرشادي لا يخضع للمراجعة التشريعية",
+}
+
+TRUST_DISTINCTION_NOTE_AR = (
+    "توضيح مهم: «حالة النص النظامية» تعكس مصدر النص ونفاذه المسحوب حرفياً من "
+    "البوابة الرسمية بتاريخ السحب الظاهر، بينما «حالة المراجعة القانونية» تعكس "
+    "ما إذا كان قد راجعه محامٍ أو مختص قانوني مرخّص بشرياً أم لا؛ فكون النص "
+    "رسمياً نافذاً لا يعني خضوعه لمراجعة بشرية، وكونه غير مراجع لا ينفي أنه "
+    "مسحوب حرفياً من المصدر الرسمي."
+)
+
+
+def review_status_label_ar(verification_status: Optional[str]) -> str:
+    """Return a concise, plain-Arabic label for human legal review status."""
+    key = (verification_status or "unverified").strip()
+    return _REVIEW_STATUS_LABELS_AR.get(key, "غير مُراجَع من محامٍ مرخّص بعد")
+
+
+def build_trust_signals(
+    *,
+    statutory_status_code: str,
+    statutory_status_label_ar: str,
+    text_origin: str,
+    verification_status: Optional[str] = None,
+    fetched_at: Optional[str] = None,
+    effective_on_iso: Optional[str] = None,
+    instrument_status: Optional[str] = None,
+    source_id: Optional[str] = None,
+) -> dict:
+    """Build a single unified trust object separating the two orthogonal axes:
+      1. `statutory_text`: official portal text origin, operative status, effective date
+      2. `legal_review`: whether a licensed legal professional reviewed the source
+      3. `freshness`: exact fetch timestamp/date of the local snapshot
+
+    Includes `distinction_note_ar` and `summary_markdown` so users never see an
+    unexplained tension between 'نص رسمي نافذ' and 'غير مراجع'.
+    """
+    v_status = (verification_status or "unverified").strip()
+    review_label = review_status_label_ar(v_status)
+    fetched_date = (fetched_at or "")[:10] or None
+    date_part = f" (تاريخ السحب: {fetched_date})" if fetched_date else ""
+
+    summary_md = (
+        f"**إشارات الثقة والحداثة:** "
+        f"حالة النص النظامية: {statutory_status_label_ar}{date_part} | "
+        f"المراجعة القانونية المتخصصة: {review_label}. "
+        f"{TRUST_DISTINCTION_NOTE_AR}"
+    )
+
+    return {
+        "source_id": source_id,
+        "statutory_text": {
+            "code": statutory_status_code,
+            "label_ar": statutory_status_label_ar,
+            "text_origin": text_origin,
+            "instrument_status": instrument_status,
+            "effective_on_iso": effective_on_iso,
+        },
+        "legal_review": {
+            "status": v_status,
+            "is_legally_reviewed": v_status == "verified",
+            "label_ar": review_label,
+        },
+        "freshness": {
+            "fetched_at": fetched_at,
+            "fetched_date": fetched_date,
+        },
+        "distinction_note_ar": TRUST_DISTINCTION_NOTE_AR,
+        "summary_markdown": summary_md,
+    }
+
+
+def build_freshness_summary(sources: Iterable[dict]) -> dict:
+    """Build a unified freshness + legal-review summary across one or more
+    consulted sources so varying fetch dates (e.g. Dec 13 vs Dec 15) and
+    review statuses are surfaced transparently in one place."""
+    per_source: list[dict] = []
+    seen: set[str] = set()
+    dates: list[str] = []
+    review_breakdown: dict[str, int] = {}
+
+    for item in sources:
+        sid = str(item.get("source_id") or "").strip()
+        if not sid or sid in seen:
+            continue
+        seen.add(sid)
+        fetched_at = item.get("fetched_at")
+        fetched_date = (str(fetched_at)[:10] if fetched_at else None) or None
+        if fetched_date:
+            dates.append(fetched_date)
+        v_status = str(item.get("verification_status") or "unverified")
+        review_label = item.get("review_status_label_ar") or review_status_label_ar(v_status)
+        review_breakdown[v_status] = review_breakdown.get(v_status, 0) + 1
+        per_source.append({
+            "source_id": sid,
+            "title_ar": item.get("title_ar") or sid,
+            "text_origin": item.get("text_origin") or TEXT_ORIGIN_HAND_WRITTEN,
+            "instrument_status": item.get("instrument_status") or "in_force",
+            "fetched_at": fetched_at,
+            "fetched_date": fetched_date,
+            "verification_status": v_status,
+            "is_legally_reviewed": v_status == "verified",
+            "review_status_label_ar": review_label,
+            "quotes_count": int(item.get("quotes_count") or 0),
+            "document_url": item.get("document_url"),
+        })
+
+    distinct_dates = sorted(set(dates))
+    oldest = distinct_dates[0] if distinct_dates else None
+    newest = distinct_dates[-1] if distinct_dates else None
+    dates_uniform = len(distinct_dates) <= 1
+    all_reviewed = bool(per_source) and all(s["is_legally_reviewed"] for s in per_source)
+
+    if not per_source:
+        summary_ar = "لا توجد مصادر مسحوبة مؤرّخة في هذه النتيجة."
+        md = ""
+    else:
+        if oldest and newest and oldest != newest:
+            date_clause = (
+                f"تواريخ سحب المصادر: من {oldest} إلى {newest} "
+                "(تتفاوت تواريخ السحب بين الأنظمة بحسب آخر سحب لكل صك ولا يعني "
+                "تفاوتها أن النص الأقدم منتهي السريان)"
+            )
+        elif newest:
+            date_clause = f"تاريخ سحب المصادر الموحّد: {newest}"
+        else:
+            date_clause = "تاريخ السحب غير متوفر (مصدر ملخص غير مسحوب مؤرخاً)"
+
+        if all_reviewed:
+            review_clause = "جميع المصادر المستخدمة مُراجَعة من مختص قانوني مرخّص."
+        elif any(s["is_legally_reviewed"] for s in per_source):
+            review_clause = "بعض المصادر مُراجَعة قانونياً وبعضها لم يُراجَع من محامٍ مرخّص بعد."
+        else:
+            review_clause = (
+                "لم يُراجَع أيٌّ من المصادر المستخدمة من محامٍ مرخّص بعد "
+                "(مع بقاء النصوص المسحوبة نصوصاً رسمية حرفية بتاريخ سحبها الظاهر)."
+            )
+
+        summary_ar = f"{date_clause}. {review_clause}"
+        lines = [f"- **ملخص الحداثة والمراجعة:** {summary_ar}"]
+        for s in per_source:
+            d_txt = s["fetched_date"] or "غير مؤرخ"
+            origin_ar = (
+                "متن رسمي حرفي"
+                if s["text_origin"] == TEXT_ORIGIN_OFFICIAL
+                else "ملخص إرشادي"
+            )
+            lines.append(
+                f"- **{s['title_ar']}** (`{s['source_id']}`): {origin_ar} | "
+                f"تاريخ السحب: {d_txt} | المراجعة القانونية: {s['review_status_label_ar']}"
+            )
+        md = "\n".join(lines)
+
+    return {
+        "source_count": len(per_source),
+        "oldest_fetched_date": oldest,
+        "newest_fetched_date": newest,
+        "dates_uniform": dates_uniform,
+        "all_legally_reviewed": all_reviewed,
+        "review_status_breakdown": review_breakdown,
+        "per_source": per_source,
+        "summary_ar": summary_ar,
+        "markdown": md,
+    }
+
 
 def build_status_banner(
     *,
@@ -418,12 +593,14 @@ def build_status_banner(
     effective_on_iso: Optional[str] = None,
     fetched_at: Optional[str] = None,
     note_ar: Optional[str] = None,
+    verification_status: Optional[str] = None,
 ) -> dict:
     """Build a structured upfront Arabic status banner for legal outputs.
 
     Appears as `status_banner` in JSON responses and as line 1 of
-    `answer_markdown` / `brief` so users and agents immediately see the
-    operative status before reading a single word of text.
+    `answer_markdown` / `brief` so users and agents immediately see BOTH
+    the statutory operative status AND (when supplied) the human legal review
+    status before reading a single word of text.
     """
     if code not in STATUS_BANNER_CODES:
         raise ValueError(f"Unsupported status_banner code: {code!r}")
@@ -470,11 +647,20 @@ def build_status_banner(
         default_note = "يُفضّل الامتناع والتحقق من المصدر الرسمي بدل التخمين"
 
     final_note = (note_ar or "").strip() or default_note
-    return {
+    banner: dict = {
         "code": code,
         "label_ar": label_ar,
         "is_operative_now": is_operative_now,
         "effective_on_iso": effective_on_iso,
+        "fetched_date": fetched_day or None,
         "note_ar": final_note,
-        "markdown": f"**الحالة:** {label_ar} — {final_note}",
     }
+    md = f"**الحالة:** {label_ar} — {final_note}"
+    if verification_status is not None:
+        review_label = review_status_label_ar(verification_status)
+        banner["review_status"] = verification_status
+        banner["review_status_label_ar"] = review_label
+        banner["distinction_note_ar"] = TRUST_DISTINCTION_NOTE_AR
+        md = f"{md} | **المراجعة القانونية:** {review_label}"
+    banner["markdown"] = md
+    return banner

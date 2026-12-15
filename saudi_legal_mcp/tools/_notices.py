@@ -13,22 +13,54 @@ from typing import Optional
 
 from saudi_legal_mcp.tools.catalog import (
     browser_optional_guidance,
+    get_catalog_entry,
     paired_instruments,
     source_authority_type,
     temporal_routing_rules,
 )
 from saudi_legal_mcp.tools.change_detection import is_repealed_by_latest_amendment
+from saudi_legal_mcp.tools.manifests import get_verification_status
 from saudi_legal_mcp.tools.provenance import (
     DISCLAIMER,
+    TEXT_ORIGIN_HAND_WRITTEN,
     TEXT_ORIGIN_OFFICIAL,
+    build_freshness_summary,
     build_status_banner,
+    build_trust_signals,
+    review_status_label_ar,
 )
+from saudi_legal_mcp.tools.schemas import human_status
 
 _AMENDMENT_NON_CONSOLIDATED_LABEL = "سجل تعديل رسمي (هيئة الخبراء) — ليس نصًا موحّدًا"
 _QUOTED_CANDIDATE_NOTE = (
     "نص تعديل مستخرج آليًا بين علامتي اقتباس من سجل هيئة الخبراء — "
     "مرشّح للمراجعة البشرية وليس نصًا موحّدًا معتمدًا للاقتباس الرسمي."
 )
+
+
+def _enrich_related_instruments(related: list[dict]) -> list[dict]:
+    """Attach live freshness (`fetched_date`) and legal-review status labels
+    to each paired instrument so multi-instrument comparisons stay uniform."""
+    if not related:
+        return []
+    from saudi_legal_mcp.tools.corpus import corpus_stats, source_effective_status
+
+    enriched: list[dict] = []
+    for item in related:
+        row = dict(item)
+        sid = str(row.get("runtime_source_id") or row.get("document_id") or "").strip()
+        if sid:
+            stats = corpus_stats(sid)
+            eff = source_effective_status(sid)
+            v_status = get_verification_status(sid)
+            fa = stats.get("fetched_at")
+            row["fetched_at"] = fa
+            row["fetched_date"] = (str(fa)[:10] if fa else None) or None
+            row["instrument_status"] = row.get("instrument_status") or eff.get("instrument_status")
+            row["verification_status"] = v_status
+            row["review_status_label_ar"] = review_status_label_ar(v_status)
+        enriched.append(row)
+    return enriched
 
 
 def _render_context_guidance_markdown(
@@ -43,8 +75,16 @@ def _render_context_guidance_markdown(
             sid = item.get("runtime_source_id") or item.get("document_id")
             title = item.get("title_ar") or sid
             note = (item.get("note_ar") or "").strip()
+            meta_parts: list[str] = []
+            if item.get("fetched_date"):
+                meta_parts.append(f"تاريخ السحب: {item['fetched_date']}")
+            if item.get("review_status_label_ar"):
+                meta_parts.append(f"المراجعة القانونية: {item['review_status_label_ar']}")
+            meta_suffix = f" ({' | '.join(meta_parts)})" if meta_parts else ""
             lines.append(
-                f"- **{title}** (`{sid}`): {note}" if note else f"- **{title}** (`{sid}`)"
+                f"- **{title}** (`{sid}`){meta_suffix}: {note}"
+                if note
+                else f"- **{title}** (`{sid}`){meta_suffix}"
             )
         blocks.append("\n".join(lines))
     if temporal:
@@ -73,11 +113,13 @@ def _insert_before_disclaimer(markdown: str, addition: str) -> str:
 
 
 def _derive_provision_status_banner(response: dict, source_id: str) -> dict:
-    """Derive the upfront Phase 1 `status_banner` for a provision search result."""
+    """Derive the upfront Phase 1 `status_banner` for a provision search result,
+    surfacing BOTH statutory text status and human legal review status."""
     scope = response.get("retrieval_scope") or ""
     eff_iso = response.get("effective_on_iso")
     fetched_at = response.get("fetched_at")
     auth_type = source_authority_type(source_id)
+    v_status = get_verification_status(source_id)
 
     if response.get("not_yet_effective") or scope in (
         "upcoming_not_yet_effective",
@@ -94,30 +136,35 @@ def _derive_provision_status_banner(response: dict, source_id: str) -> dict:
             effective_on_iso=eff_iso,
             fetched_at=fetched_at,
             note_ar=note,
+            verification_status=v_status,
         )
     if scope == "canceled_article_notice":
         return build_status_banner(
             code="canceled_article",
             effective_on_iso=eff_iso,
             fetched_at=fetched_at,
+            verification_status=v_status,
         )
     if scope == "summary_after_stale_fallback":
         return build_status_banner(
             code="amended_base_not_operative",
             effective_on_iso=eff_iso,
             fetched_at=fetched_at,
+            verification_status=v_status,
         )
     if response.get("insufficient_evidence"):
         return build_status_banner(
             code="insufficient_evidence",
             effective_on_iso=eff_iso,
             fetched_at=fetched_at,
+            verification_status=v_status,
         )
     if auth_type in ("private_rulebook", "institutional_rules"):
         return build_status_banner(
             code="private_rulebook",
             effective_on_iso=eff_iso,
             fetched_at=fetched_at,
+            verification_status=v_status,
         )
     quotes = response.get("quotes") or []
     if quotes and response.get("text_origin") == TEXT_ORIGIN_OFFICIAL:
@@ -134,29 +181,69 @@ def _derive_provision_status_banner(response: dict, source_id: str) -> dict:
             effective_on_iso=eff_iso,
             fetched_at=fetched_at,
             note_ar=extra_note,
+            verification_status=v_status,
         )
     return build_status_banner(
         code="summary_only",
         effective_on_iso=eff_iso,
         fetched_at=fetched_at,
+        verification_status=v_status,
     )
 
 
 def _finalize_provision_response(response: dict, source_id: str) -> dict:
-    """Attach Phase 1 structured catalog guidance (`related_instruments`,
-    `temporal_routing`) and upfront `status_banner` to every
-    `search_legal_provision` response."""
-    related = paired_instruments(source_id)
+    """Attach structured catalog guidance (`related_instruments`,
+    `temporal_routing`), unified `trust_signals` & `freshness_summary`, and
+    upfront `status_banner` to every `search_legal_provision` response."""
+    related = _enrich_related_instruments(paired_instruments(source_id))
     temporal = temporal_routing_rules(source_id)
     banner = _derive_provision_status_banner(response, source_id)
+    v_status = get_verification_status(source_id)
+    text_origin = response.get("text_origin") or TEXT_ORIGIN_HAND_WRITTEN
+    fetched_at = response.get("fetched_at")
+    eff_iso = response.get("effective_on_iso")
+    inst_status = response.get("instrument_status") or "in_force"
+
+    trust = build_trust_signals(
+        statutory_status_code=banner["code"],
+        statutory_status_label_ar=banner["label_ar"],
+        text_origin=text_origin,
+        verification_status=v_status,
+        fetched_at=fetched_at,
+        effective_on_iso=eff_iso,
+        instrument_status=inst_status,
+        source_id=source_id,
+    )
+    entry = get_catalog_entry(source_id) or {}
+    doc_ref = response.get("source_document") or {}
+    freshness = build_freshness_summary([
+        {
+            "source_id": source_id,
+            "title_ar": entry.get("title_ar") or source_id,
+            "text_origin": text_origin,
+            "instrument_status": inst_status,
+            "fetched_at": fetched_at,
+            "verification_status": v_status,
+            "quotes_count": len(response.get("quotes") or []),
+            "document_url": doc_ref.get("url"),
+        }
+    ])
+
     response["status_banner"] = banner
+    response["verification_status"] = v_status
+    response["verification_status_explanation"] = human_status(v_status)
+    response["review_status_label_ar"] = review_status_label_ar(v_status)
+    response["trust_signals"] = trust
+    response["freshness_summary"] = freshness
     response["related_instruments"] = related
     response["temporal_routing"] = temporal
+
     md = response.get("answer_markdown")
     if isinstance(md, str) and md.strip():
         guidance_md = _render_context_guidance_markdown(related, temporal)
         if guidance_md:
             md = _insert_before_disclaimer(md, guidance_md)
+        md = _insert_before_disclaimer(md, trust["summary_markdown"])
         response["answer_markdown"] = f"{banner['markdown']}\n\n{md}"
     return response
 

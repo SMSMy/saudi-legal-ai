@@ -27,13 +27,17 @@ from saudi_legal_mcp.tools.provenance import (
     PROVENANCE_UNLINKED,
     TEXT_ORIGIN_CORPUS_METADATA,
     TEXT_ORIGIN_HAND_WRITTEN,
+    TEXT_ORIGIN_OFFICIAL,
     best_provenance_level,
     build_answer_markdown,
+    build_freshness_summary,
     build_status_banner,
+    build_trust_signals,
     citation,
     citations_for_document,
     document_reference,
     provenance_envelope,
+    review_status_label_ar,
 )
 from saudi_legal_mcp.tools.schemas import human_status
 
@@ -293,10 +297,12 @@ def _read_corpus_source_overview(
         source_effective_status,
     )
 
+    from saudi_legal_mcp.tools._notices import _enrich_related_instruments, _insert_before_disclaimer
+
     corpora = load_source_corpora(regulation)
     stats = corpus_stats(regulation)
     inst_status = source_effective_status(regulation)
-    related = paired_instruments(regulation)
+    related = _enrich_related_instruments(paired_instruments(regulation))
     temporal = temporal_routing_rules(regulation)
     doc_citations = _corpus_doc_citations(corpora)
 
@@ -350,6 +356,7 @@ def _read_corpus_source_overview(
             code="not_yet_effective",
             effective_on_iso=inst_status["effective_on_iso"],
             fetched_at=fetched_at,
+            verification_status=verification_status,
         )
     else:
         banner = build_status_banner(
@@ -359,7 +366,31 @@ def _read_corpus_source_overview(
                 "بطاقة تعريف وفهرس هيكلي مُولَّد من المتن الرسمي المسحوب — "
                 "للاقتباس الحرفي من مادة محددة استخدم search_legal_provision"
             ),
+            verification_status=verification_status,
         )
+
+    trust = build_trust_signals(
+        statutory_status_code=banner["code"],
+        statutory_status_label_ar=banner["label_ar"],
+        text_origin=TEXT_ORIGIN_OFFICIAL,
+        verification_status=verification_status,
+        fetched_at=fetched_at,
+        effective_on_iso=inst_status["effective_on_iso"],
+        instrument_status=inst_status["instrument_status"],
+        source_id=regulation,
+    )
+    freshness = build_freshness_summary([
+        {
+            "source_id": regulation,
+            "title_ar": corpora[0].get("title_ar") if corpora else regulation,
+            "text_origin": TEXT_ORIGIN_OFFICIAL,
+            "instrument_status": inst_status["instrument_status"],
+            "fetched_at": fetched_at,
+            "verification_status": verification_status,
+            "quotes_count": 0,
+            "document_url": primary_doc["url"] if primary_doc else None,
+        }
+    ])
 
     if legacy_summary_suppressed:
         retrieval_hint = (
@@ -390,13 +421,16 @@ def _read_corpus_source_overview(
         fetched_at=fetched_at,
         citation_note=None,
     )
-    answer = f"{banner['markdown']}\n\n{answer_core}"
+    answer = f"{banner['markdown']}\n\n{_insert_before_disclaimer(answer_core, trust['summary_markdown'])}"
 
     primary_sha = corpora[0].get("content_sha256") if corpora else None
     return {
         "source_id": regulation,
         "verification_status": verification_status,
         "verification_status_explanation": human_status(verification_status),
+        "review_status_label_ar": review_status_label_ar(verification_status),
+        "trust_signals": trust,
+        "freshness_summary": freshness,
         "single_source_of_truth": "verbatim_corpus",
         "preferred_tool": "search_legal_provision",
         "legacy_summary_suppressed": legacy_summary_suppressed,
@@ -552,13 +586,40 @@ def read_source(
             "مباشرة. ابحث داخل البوابة للوصول للنص الدقيق."
         )
 
+    from saudi_legal_mcp.tools._notices import _enrich_related_instruments, _insert_before_disclaimer
+
     auth_type = source_authority_type(regulation)
     banner_code = (
         "private_rulebook"
         if auth_type in ("private_rulebook", "institutional_rules")
         else "summary_only"
     )
-    banner = build_status_banner(code=banner_code)
+    banner = build_status_banner(
+        code=banner_code,
+        verification_status=verification_status,
+    )
+    trust = build_trust_signals(
+        statutory_status_code=banner["code"],
+        statutory_status_label_ar=banner["label_ar"],
+        text_origin=TEXT_ORIGIN_HAND_WRITTEN,
+        verification_status=verification_status,
+        fetched_at=None,
+        effective_on_iso=None,
+        instrument_status=None,
+        source_id=regulation,
+    )
+    freshness = build_freshness_summary([
+        {
+            "source_id": regulation,
+            "title_ar": regulation,
+            "text_origin": TEXT_ORIGIN_HAND_WRITTEN,
+            "instrument_status": "in_force",
+            "fetched_at": None,
+            "verification_status": verification_status,
+            "quotes_count": 0,
+            "document_url": document.get("url") if document else None,
+        }
+    ])
 
     provenance_level = best_provenance_level(citations)
     answer_core = build_answer_markdown(
@@ -570,12 +631,15 @@ def read_source(
         fetched_at=None,
         citation_note=citation_note,
     )
-    answer = f"{banner['markdown']}\n\n{answer_core}"
+    answer = f"{banner['markdown']}\n\n{_insert_before_disclaimer(answer_core, trust['summary_markdown'])}"
 
     return {
         "source_id": regulation,
         "verification_status": verification_status,
         "verification_status_explanation": human_status(verification_status),
+        "review_status_label_ar": review_status_label_ar(verification_status),
+        "trust_signals": trust,
+        "freshness_summary": freshness,
         "single_source_of_truth": (
             "legacy_summary_override" if corpus_backed else "hand_written_summary"
         ),
@@ -596,7 +660,7 @@ def read_source(
         "text_origin": TEXT_ORIGIN_HAND_WRITTEN,
         "provenance_level": provenance_level,
         "fetched_at": None,
-        "related_instruments": paired_instruments(regulation),
+        "related_instruments": _enrich_related_instruments(paired_instruments(regulation)),
         "temporal_routing": temporal_routing_rules(regulation),
         "status_banner": banner,
         "provenance": provenance_envelope(

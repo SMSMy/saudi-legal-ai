@@ -35,6 +35,8 @@ SYNONYM_GROUPS: tuple[frozenset[str], ...] = (
     frozenset({"يستحق", "تستحق"}),
     frozenset({"يجدد", "تجديد"}),
     frozenset({"افصل", "فصل", "انهاء"}),
+    frozenset({"اتعاب", "مصاريف"}),
+    frozenset({"ماطل", "مماطله"}),
 )
 
 # v0.4.9 / Phase 3 — Arabic function words & grammatical particles excluded

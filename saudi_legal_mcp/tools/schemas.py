@@ -167,6 +167,14 @@ class SourceStatusResponse:
     warning: Optional[str]  # None if no warning; caller should surface this to user
     # v0.4.9: plain-Arabic explanation — user-facing text must use this.
     verification_status_explanation: Optional[str] = None
+    # v0.7.1: orthogonal statutory text & freshness signals in the same view.
+    text_origin: Optional[str] = None
+    instrument_status: Optional[str] = None
+    fetched_at: Optional[str] = None
+    fetched_date: Optional[str] = None
+    statutory_status_label_ar: Optional[str] = None
+    review_status_label_ar: Optional[str] = None
+    trust_signals: Optional[dict] = None
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -285,6 +293,10 @@ class LegalBriefResponse:
     text_origin: str = "hand_written_summary"
     provenance_level: str = "unlinked"
     fetched_at: Optional[str] = None
+    quotes: list[dict] = field(default_factory=list)
+    sources_consulted: list[dict] = field(default_factory=list)
+    freshness_summary: Optional[dict] = None
+    trust_signals: Optional[dict] = None
 
     def to_dict(self) -> dict:
         return asdict(self)
