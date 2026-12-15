@@ -180,6 +180,34 @@ DETECTION_PROFILES: dict[str, dict] = {
             "edits are detected via PDF URL/ETag/source_sha256 + diff_corpora()."
         ),
     },
+    "sdaia_pdf_statute": {
+        "source": "sdaia",
+        "law_level_signals": [
+            "http_etag_last_modified_content_length",
+            "pdf_source_sha256",
+            "cover_decree_list",
+        ],
+        "article_level_signals": [
+            "inline_canceled_marker",
+            "contiguous_article_numbering",
+            "normalized_text_diff",
+        ],
+        "has_law_status_header": False,
+        "has_article_css_markers": False,
+        "has_amendment_popups": False,
+        "has_structured_json_status": False,
+        "amended_text_is_consolidated": True,
+        "can_detect_article_cancellation": True,
+        "can_detect_article_amendment": True,
+        "can_detect_law_cancellation": False,
+        "notes": (
+            "SDAIA publishes the official consolidated Arabic PDPL PDF "
+            "(PersonalData.pdf, incorporating Royal Decree M/148 dated 1444/9/5H). "
+            "Canceled articles carry explicit (مُلغاة.) body text (Art 32), and "
+            "parser safety gates verify zero RTL reversal, balanced parentheses, "
+            "and contiguous 1..N article numbering."
+        ),
+    },
     "watch_http_metadata": {
         "source": "regulation_watch",
         "law_level_signals": [

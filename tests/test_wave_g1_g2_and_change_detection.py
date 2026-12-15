@@ -103,33 +103,34 @@ def test_enforcement_law_g1_verbatim_retrieval():
 
 # ── 2. Wave G2: Law of Civil Procedure / Pleadings Law (م/1 لعام 1435هـ) ────
 
-def test_pleadings_law_g2_status_breakdown_and_58_canceled_isolation():
+def test_pleadings_law_g2_status_breakdown_and_75_canceled_isolation():
     corpus = load_corpus_file("pleadings-law")
     assert corpus is not None
-    assert corpus["article_count"] == 242
-    assert corpus["change_detection_profile"] == "boe_law_details"
+    assert corpus["article_count"] == 243
+    assert corpus["change_detection_profile"] == "moj_gateway_json"
     assert corpus["law_metadata"]["law_status"] == "in_force"
-    assert "21" in (corpus.get("supersedes_law_clause") or "")
+    supersedes = corpus.get("supersedes_law_clause") or ""
+    assert "21" in supersedes or "٢١" in supersedes
 
     stats = corpus_file_stats("pleadings-law")
-    assert stats["article_count"] == 242
-    assert stats["in_force_count"] == 152
-    assert stats["amended_count"] == 31
+    assert stats["article_count"] == 243
+    assert stats["in_force_count"] == 153
+    assert stats["amended_count"] == 14
     assert stats["added_count"] == 1
-    assert stats["canceled_count"] == 58
-    assert stats["active_count"] == 184
-    assert stats["operative_count"] == 153
+    assert stats["canceled_count"] == 75
+    assert stats["active_count"] == 168
+    assert stats["operative_count"] == 168  # MOJ official consolidated operative text
     assert (
         stats["in_force_count"]
         + stats["amended_count"]
         + stats["added_count"]
         + stats["canceled_count"]
-        == 242
+        == 243
     )
 
-    # Every single one of the 58 canceled articles must fail closed everywhere.
+    # Every single one of the 75 canceled articles must fail closed everywhere.
     canceled_arts = [a for a in corpus["articles"] if a["status"] == "canceled"]
-    assert len(canceled_arts) == 58
+    assert len(canceled_arts) == 75
     fts_idx = _fts_index_for("pleadings-law")
     op_nums = {a["article"] for a in fts_idx.operative_rows}
     for art in canceled_arts:
@@ -153,24 +154,24 @@ def test_pleadings_law_g2_status_breakdown_and_58_canceled_isolation():
         assert expected_num in [n["article"] for n in res.get("canceled_notices", [])]
         assert res["agent_retrieval_mode"]["offline_self_contained"] is False
 
-    # None of the 31 amended base_not_operative rows enter operative_rows.
+    # All 14 MOJ consolidated amended articles are operative and indexed in operative_rows.
     amended_arts = [a for a in corpus["articles"] if a["status"] == "amended"]
-    assert len(amended_arts) == 31
+    assert len(amended_arts) == 14
     for art in amended_arts:
-        assert art["text_status"] == "base_not_operative"
-        assert _is_operative(art) is False
-        assert art["article"] not in op_nums
-        assert art["consolidation_status"] in ("needs_review", "failed")
+        assert art["text_status"] == "operative"
+        assert _is_operative(art) is True
+        assert art["article"] in op_nums
+        assert art["consolidation_status"] == "not_required"
 
 
 def test_pleadings_law_g2_operative_and_explicit_stale_routing():
-    # Operative articles retrieve verbatim with official BOE document link.
+    # Operative articles retrieve verbatim with official MOJ Legislative Gateway document link.
     res_frame = search_legal_provision("تحرير الدعوى وصرف النظر", "pleadings-law")
     assert res_frame["insufficient_evidence"] is False
     assert res_frame["retrieval_scope"] == "verbatim_corpus"
     assert any(q.get("article") == "66" for q in res_frame["quotes"])
     assert any(
-        c["link_type"] == LINK_DOCUMENT and "f0eaae46" in c["url"]
+        c["link_type"] == LINK_DOCUMENT and "sSe-gyvwrajdndY5P08WZg" in c["url"]
         for q in res_frame["quotes"]
         for c in q["citations"]
     )
@@ -178,9 +179,8 @@ def test_pleadings_law_g2_operative_and_explicit_stale_routing():
     res_appeal = search_legal_provision("مدة الاعتراض بطلب الاستئناف ثلاثون يومًا", "pleadings-law")
     assert any(q.get("article") == "187" for q in res_appeal["quotes"])
 
-    # Explicit stale amended articles (e.g. 11, 31, 41) trigger stale fallback.
-    # Note: Art 31 deletes ONLY paragraph (ب), so it must NOT be misclassified
-    # as full-article canceled.
+    # Phase 1 upgrade: MOJ consolidated amended articles (11, 31, 41) are now
+    # directly quotable verbatim_corpus operative provisions.
     for q, expected_num in (
         ("المادة 11", "11"),
         ("المادة الحادية عشرة", "11"),
@@ -188,20 +188,18 @@ def test_pleadings_law_g2_operative_and_explicit_stale_routing():
         ("المادة 41", "41"),
     ):
         res = search_legal_provision(q, "pleadings-law")
-        assert res["retrieval_scope"] == "summary_after_stale_fallback", q
-        assert res["quotes"] == []
-        assert expected_num in [n["article"] for n in res.get("amendment_notices", [])]
-        assert res["agent_retrieval_mode"]["offline_self_contained"] is False
+        assert res["retrieval_scope"] == "verbatim_corpus", q
+        assert any(qt.get("article") == expected_num for qt in res["quotes"]), (q, res["quotes"])
+        assert res["agent_retrieval_mode"]["offline_self_contained"] is True
 
-    # BOE's second cancellation channel: changed-article CSS class whose latest
-    # .popup-list op repeals/deletes the full article (pleadings-law arts 35,
-    # 212-217, 221, 227-235; labor-law art 150). Must surface as
-    # canceled_article_notice with the exact repeal decree, NOT stale amendment.
-    for source_id, q, expected_num, expected_decree in (
-        ("pleadings-law", "المادة 35", "35", "م/93"),
-        ("pleadings-law", "المادة 212", "212", "م/191"),
-        ("pleadings-law", "المادة 227", "227", "م/101"),
-        ("labor-law", "المادة 150", "150", "م/5"),
+    # Native MOJ canceled articles (pleadings-law 35, 212, 227) AND BOE
+    # popup-repeal canceled article (labor-law 150) must BOTH surface as
+    # canceled_article_notice — never quoted as operative.
+    for source_id, q, expected_num, expected_signal, expected_decree in (
+        ("pleadings-law", "المادة 35", "35", "css_or_inline_status", None),
+        ("pleadings-law", "المادة 212", "212", "css_or_inline_status", None),
+        ("pleadings-law", "المادة 227", "227", "css_or_inline_status", None),
+        ("labor-law", "المادة 150", "150", "popup_repeal", "م/5"),
     ):
         res = search_legal_provision(q, source_id)
         assert res["retrieval_scope"] == "canceled_article_notice", (source_id, q)
@@ -210,23 +208,22 @@ def test_pleadings_law_g2_operative_and_explicit_stale_routing():
         notices = res.get("canceled_notices") or []
         assert any(
             n.get("article") == expected_num
-            and n.get("cancellation_signal") == "popup_repeal"
-            and expected_decree in (n.get("instrument") or "")
+            and n.get("cancellation_signal") == expected_signal
+            and (expected_decree is None or expected_decree in (n.get("instrument") or ""))
             for n in notices
         ), (source_id, q, notices)
 
     # Multi-file source disambiguation (`pdpl` has BOTH statute `pdpl` where
-    # Art 32 was repealed by م/148 AND `pdpl-exec-regulations` where Art 32 is
-    # operative): returns the operative exec-reg quote AND explicitly attaches
-    # `canceled_notices` for `pdpl/art-32` so the repealed statute article is
-    # NEVER hidden.
+    # Art 32 is canceled in SDAIA consolidated PDF AND `pdpl-exec-regulations`
+    # where Art 32 is operative): returns the operative exec-reg quote AND
+    # explicitly attaches `canceled_notices` for `pdpl/art-32` so the repealed
+    # statute article is NEVER hidden.
     res_pdpl32 = search_legal_provision("المادة 32", "pdpl")
     assert res_pdpl32["retrieval_scope"] == "verbatim_corpus"
     assert [q["id"] for q in res_pdpl32["quotes"]] == ["pdpl-exec-regulations/art-32"]
     assert any(
         n.get("article_id") == "pdpl/art-32"
-        and n.get("cancellation_signal") == "popup_repeal"
-        and "م/148" in (n.get("instrument") or "")
+        and n.get("cancellation_signal") == "css_or_inline_status"
         for n in (res_pdpl32.get("canceled_notices") or [])
     )
     assert "pdpl/art-32" in (res_pdpl32.get("answer_markdown") or "")
@@ -239,13 +236,13 @@ def test_pleadings_law_g2_operative_and_explicit_stale_routing():
     assert any(q["article"] == "36" for q in res_mixed["quotes"])
     assert any(n.get("article") == "35" for n in (res_mixed.get("canceled_notices") or []))
 
-    # Mixed canceled + stale query ("المادة 35 والمادة 31"): canceled notice
-    # must appear in BOTH JSON and answer_markdown.
-    res_canceled_stale = search_legal_provision("المادة 35 والمادة 31", "pleadings-law")
+    # Mixed canceled + stale query in BOE labor-law ("المادة 150 والمادة 53"):
+    # BOTH canceled notice AND stale amendment notice appear in JSON and markdown.
+    res_canceled_stale = search_legal_provision("المادة 150 والمادة 53", "labor-law")
     assert res_canceled_stale["retrieval_scope"] == "summary_after_stale_fallback"
-    assert any(n.get("article") == "35" for n in (res_canceled_stale.get("canceled_notices") or []))
-    assert any(n.get("article") == "31" for n in (res_canceled_stale.get("amendment_notices") or []))
-    assert "pleadings-law/art-35" in (res_canceled_stale.get("answer_markdown") or "")
+    assert any(n.get("article") == "150" for n in (res_canceled_stale.get("canceled_notices") or []))
+    assert any(n.get("article") == "53" for n in (res_canceled_stale.get("amendment_notices") or []))
+    assert "labor-law/art-150" in (res_canceled_stale.get("answer_markdown") or "")
 
 
 def test_arabic_ordinals_200_plus_and_labor_ymd_repeal_dates():
@@ -281,38 +278,40 @@ def test_arabic_ordinals_200_plus_and_labor_ymd_repeal_dates():
     for query, expected in ordinal_cases:
         assert _explicit_article_numbers(query) == expected, query
 
-    # End-to-end routing for trailing-و natural Arabic queries on canceled/stale arts.
+    # End-to-end routing for trailing-و natural Arabic queries on canceled/operative/stale arts.
     for q, exp_scope, exp_art in (
         ("المادة الخامسة والثلاثون وتعديلاتها", "canceled_article_notice", "35"),
         ("المادة الأولى بعد المائة وتعديلاتها", "canceled_article_notice", "101"),
         ("المادة السابعة والعشرون بعد المائتين وتعديلاتها", "canceled_article_notice", "227"),
-        ("المادة الحادية عشرة والفقرة (ب)", "summary_after_stale_fallback", "11"),
     ):
         res = search_legal_provision(q, "pleadings-law")
         assert res["retrieval_scope"] == exp_scope, (q, res["retrieval_scope"])
         assert res["quotes"] == [], q
-        notices = res.get("canceled_notices") or res.get("amendment_notices") or []
+        notices = res.get("canceled_notices") or []
         assert any(n.get("article") == exp_art for n in notices), (q, notices)
+
+    res_p11 = search_legal_provision("المادة الحادية عشرة والفقرة (ب)", "pleadings-law")
+    assert res_p11["retrieval_scope"] == "verbatim_corpus"
+    assert any(qt.get("article") == "11" for qt in res_p11["quotes"])
+
+    res_l53 = search_legal_provision("المادة الثالثة والخمسون وتعديلاتها", "labor-law")
+    assert res_l53["retrieval_scope"] == "summary_after_stale_fallback"
+    assert res_l53["quotes"] == []
+    assert any(n.get("article") == "53" for n in (res_l53.get("amendment_notices") or []))
 
     # End-to-end routing for >=200 ordinals in pleadings-law and civil-transactions-law
     res_212 = search_legal_provision("المادة الثانية عشرة بعد المائتين", "pleadings-law")
     assert res_212["retrieval_scope"] == "canceled_article_notice"
     assert res_212["quotes"] == []
-    assert any(
-        n.get("article") == "212" and "م/191" in (n.get("instrument") or "")
-        for n in (res_212.get("canceled_notices") or [])
-    )
+    assert any(n.get("article") == "212" for n in (res_212.get("canceled_notices") or []))
 
     res_235 = search_legal_provision("المادة الخامسة والثلاثون بعد المائتين", "pleadings-law")
     assert res_235["retrieval_scope"] == "canceled_article_notice"
-    assert any(
-        n.get("article") == "235" and "م/101" in (n.get("instrument") or "")
-        for n in (res_235.get("canceled_notices") or [])
-    )
+    assert any(n.get("article") == "235" for n in (res_235.get("canceled_notices") or []))
 
     res_211 = search_legal_provision("المادة الحادية عشرة بعد المائتين", "pleadings-law")
-    assert res_211["retrieval_scope"] == "summary_after_stale_fallback"
-    assert any(n.get("article") == "211" for n in (res_211.get("amendment_notices") or []))
+    assert res_211["retrieval_scope"] == "verbatim_corpus"
+    assert any(qt.get("article") == "211" for qt in res_211["quotes"])
 
     res_301 = search_legal_provision("المادة الأولى بعد الثلاثمائة", "civil-transactions-law")
     assert res_301["retrieval_scope"] == "verbatim_corpus"

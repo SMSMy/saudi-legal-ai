@@ -196,10 +196,27 @@ def test_article_with_viewer_link_is_article_level():
 
 
 def test_summary_is_marked_hand_written_and_never_quoted_as_official():
-    summary = read_source("labor-law", section="مكافأة نهاية الخدمة")
-    assert summary["text_origin"] == TEXT_ORIGIN_HAND_WRITTEN
-    assert summary["quotes"] == []
-    assert summary["provenance_level"] in ("linked_document", "linked_portal")
+    # Phase 2 single-source-of-truth: corpus-backed labor-law suppresses the
+    # stale hand-written summary on default read_source() and redirects to
+    # search_legal_provision.
+    default_view = read_source("labor-law", section="مكافأة نهاية الخدمة")
+    assert default_view["text_origin"] == "corpus_metadata_generated"
+    assert default_view["legacy_summary_suppressed"] is True
+    assert default_view["preferred_tool"] == "search_legal_provision"
+    assert default_view["quotes"] == []
+
+    # Legacy override and summary-only sources remain honestly marked
+    # hand_written_summary and never quoted as official.
+    legacy = read_source(
+        "labor-law", section="مكافأة نهاية الخدمة", allow_legacy_summary=True
+    )
+    assert legacy["text_origin"] == TEXT_ORIGIN_HAND_WRITTEN
+    assert legacy["quotes"] == []
+    assert legacy["provenance_level"] in ("linked_document", "linked_portal")
+
+    summary_only = read_source("zatca-e-invoicing", include_content=True)
+    assert summary_only["text_origin"] == TEXT_ORIGIN_HAND_WRITTEN
+    assert summary_only["quotes"] == []
 
     result = search_legal_provision("مكافأة نهاية الخدمة", "labor-law")
     assert result["text_origin"] == TEXT_ORIGIN_OFFICIAL
@@ -212,20 +229,21 @@ def test_summary_is_marked_hand_written_and_never_quoted_as_official():
 # -- B4: expanded verbatim corpora --------------------------------------------
 
 def test_new_corpora_counts_and_provenance():
-    """B4 pulls: exact article counts + honest document-level provenance
-    (no per-article deep links were available, so every quote must be
-    fetched_official, never article_level)."""
+    """B4 pulls (updated in Phase 1 where commercial-courts and arbitration-law
+    upgraded to MOJ Legislative Gateway official consolidated texts): exact
+    article counts + honest document-level provenance (no per-article deep links
+    were available, so every quote must be fetched_official, never article_level)."""
     expected = {
-        "commercial-courts": 94,
-        "companies-law": 281,
-        "arbitration-law": 58,
-        "e-commerce-law": 26,
+        "commercial-courts": (96, "https://laws.moj.gov.sa/legislation/"),
+        "companies-law": (281, "https://laws.boe.gov.sa/"),
+        "arbitration-law": (58, "https://laws.moj.gov.sa/legislation/"),
+        "e-commerce-law": (26, "https://laws.boe.gov.sa/"),
     }
-    for stem, count in expected.items():
+    for stem, (count, url_prefix) in expected.items():
         corpus = _load(stem)
         assert corpus["article_count"] == count, stem
         assert len(corpus["articles"]) == count, stem
-        assert corpus["document_url"].startswith("https://laws.boe.gov.sa/"), stem
+        assert corpus["document_url"].startswith(url_prefix), stem
         assert corpus["fetched_by"] == "local", stem
         assert corpus["fetched_at"], stem
         for article in corpus["articles"]:

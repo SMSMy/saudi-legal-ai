@@ -115,17 +115,19 @@ def test_74_mixed_ops_withheld_with_mkr_targets():
     assert a["consolidated_text"] is None
 
 
-def test_pdpl4_single_article_replace_candidate():
+def test_pdpl4_official_consolidated_operative_text():
+    """Phase 1 upgrade: PDPL is now ingested directly from SDAIA's official
+    consolidated PDF incorporating Royal Decree M/148, so Art. 4 is operative
+    verbatim without requiring Phase B composition."""
     corpus = load_corpus_file("pdpl")
     a = next(x for x in corpus["articles"] if str(x.get("article")) == "4")
-    ops = _ops(a)
-    assert len(ops) == 1
-    assert (ops[0]["scope"], ops[0]["op"], ops[0]["parse_status"]) == (
-        "article", "replace", "validated",
-    )
-    assert ops[0]["instrument"] == "م/148"
-    assert a["consolidation_status"] == "needs_review"
-    assert a["consolidated_text"] and "الحق في العلم" in a["consolidated_text"]
+    assert a["status"] == "in_force"
+    assert a["text_status"] == "operative"
+    assert a["quote_policy"] == "allow_verbatim"
+    assert a["consolidation_status"] == "not_required"
+    assert a["consolidated_text"] is None
+    assert "الحق في العلم" in a["text"]
+    assert "sdaia.gov.sa" in (a.get("document_url") or "")
 
 
 def test_no_verified_status_in_v1():
@@ -155,10 +157,18 @@ def test_restructure_rows_refuse_explicitly():
 
 
 def test_cancel_rows_withheld_not_composed():
+    # BOE popup-repeal cancel op (labor-law Art. 150) is withheld, never composed.
+    a150 = _law("150")
+    assert any(o.get("op") == "cancel" for o in _ops(a150))
+    assert a150["consolidation_status"] == "needs_review"
+    assert a150["consolidated_text"] is None
+
+    # SDAIA consolidated PDPL natively marks Art. 32 as canceled / non-operative.
     corpus = load_corpus_file("pdpl")
     a32 = next(x for x in corpus["articles"] if str(x.get("article")) == "32")
-    assert any(o.get("op") == "cancel" for o in _ops(a32))
-    assert a32["consolidation_status"] == "needs_review"
+    assert a32["status"] == "canceled"
+    assert a32["text_status"] == "canceled"
+    assert a32["consolidation_status"] == "not_required"
     assert a32["consolidated_text"] is None
 
 

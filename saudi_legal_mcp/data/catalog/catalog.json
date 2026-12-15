@@ -48,6 +48,18 @@
         "compliance-check",
         "legal-drafting",
         "statement-of-claim"
+      ],
+      "paired_instruments": [
+        {
+          "document_id": "labor-exec-reg",
+          "relation": "implementing_regulation",
+          "note_ar": "يُراجع نظام العمل مقترنًا بلائحته التنفيذية (قرار 115921 لعام 1446هـ) لضوابط العقود والمخالفات والمدد التفصيلية."
+        },
+        {
+          "document_id": "labor-inspection-reg",
+          "relation": "implementing_regulation",
+          "note_ar": "تُراجع لائحة ضبط أعمال تفتيش العمل في مسائل التفتيش وضبط المخالفات."
+        }
       ]
     },
     {
@@ -66,6 +78,8 @@
       "quote_policy": "allow_verbatim",
       "link_type": "law_document_url",
       "monitoring_strength": "portal_only",
+      "effective_on_iso": "2023-12-16",
+      "instrument_status": "in_force",
       "known_gap": false,
       "layers": {
         "canonical_text": {
@@ -99,19 +113,21 @@
       "summary_file": "sources/commercial-courts.md",
       "title_ar": "نظام المحاكم التجارية",
       "title_en": "Commercial Courts Law",
-      "decree": "م/93 بتاريخ 1441/10/15هـ",
-      "publisher": "هيئة الخبراء بمجلس الوزراء",
+      "decree": "م/93 بتاريخ 1441/10/15هـ وتعديلاته حتى م/191 بتاريخ 1444/11/29هـ",
+      "publisher": "وزارة العدل / هيئة الخبراء بمجلس الوزراء",
       "jurisdiction": "SA",
       "authority_type": "saudi_law",
       "content_status": "official_verbatim_local",
       "quote_policy": "allow_verbatim",
       "link_type": "law_document_url",
-      "monitoring_strength": "portal_only",
+      "monitoring_strength": "article_content_watch",
+      "change_detection_profile": "moj_gateway_json",
+      "law_status": "in_force",
       "known_gap": false,
       "layers": {
         "canonical_text": {
-          "source": "boe",
-          "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/38334008-3b70-4c6c-b3af-aba3016a8061/1"
+          "source": "moj",
+          "url": "https://laws.moj.gov.sa/legislation/5-3nY9odCRxj7FPBTXJG0Q"
         },
         "gazette": {
           "source": "uqn",
@@ -119,8 +135,12 @@
         },
         "cross_links": [
           {
-            "source": "moj",
-            "url": "https://laws.moj.gov.sa/ar"
+            "source": "boe",
+            "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/38334008-3b70-4c6c-b3af-aba3016a8061/1"
+          },
+          {
+            "source": "moj_api",
+            "url": "https://laws-gateway.moj.gov.sa/apis/legislations/v1/statute/get-Statute-gateway-Detail?Serial=5-3nY9odCRxj7FPBTXJG0Q"
           }
         ]
       },
@@ -128,6 +148,13 @@
         "commercial-dispute",
         "legal-drafting",
         "statement-of-claim"
+      ],
+      "paired_instruments": [
+        {
+          "document_id": "commercial-courts-exec-reg",
+          "relation": "implementing_regulation",
+          "note_ar": "يجب قراءة نظام المحاكم التجارية مع لائحته التنفيذية؛ مثال جوهري: حددت المادة 16(2) من النظام نصاب دعوى التاجر الأصلية بما يزيد على 100,000 ريال، ثم رفعته المادة 31 من اللائحة التنفيذية إلى 500,000 ريال، كما تنظم المادة 164 من اللائحة مصاريف التقاضي."
+        }
       ]
     },
     {
@@ -179,19 +206,21 @@
       "summary_file": "sources/arbitration-law.md",
       "title_ar": "نظام التحكيم",
       "title_en": "Saudi Arbitration Law",
-      "decree": "م/34 بتاريخ 1433/05/24هـ",
-      "publisher": "هيئة الخبراء بمجلس الوزراء",
+      "decree": "م/34 بتاريخ 1433/05/24هـ وتعديلاته حتى م/21 بتاريخ 1447/01/26هـ",
+      "publisher": "وزارة العدل / هيئة الخبراء بمجلس الوزراء",
       "jurisdiction": "SA",
       "authority_type": "saudi_law",
       "content_status": "official_verbatim_local",
       "quote_policy": "allow_verbatim",
       "link_type": "law_document_url",
-      "monitoring_strength": "portal_only",
+      "monitoring_strength": "article_content_watch",
+      "change_detection_profile": "moj_gateway_json",
+      "law_status": "in_force",
       "known_gap": false,
       "layers": {
         "canonical_text": {
-          "source": "boe",
-          "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/5535039e-13da-43f6-8f53-a9a700f26485/1"
+          "source": "moj",
+          "url": "https://laws.moj.gov.sa/legislation/b_jI6RVZmizpiPSUSqLs7g"
         },
         "gazette": {
           "source": "uqn",
@@ -199,8 +228,12 @@
         },
         "cross_links": [
           {
-            "source": "moj",
-            "url": "https://laws.moj.gov.sa/ar"
+            "source": "boe",
+            "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/5535039e-13da-43f6-8f53-a9a700f26485/1"
+          },
+          {
+            "source": "moj_api",
+            "url": "https://laws-gateway.moj.gov.sa/apis/legislations/v1/statute/get-Statute-gateway-Detail?Serial=b_jI6RVZmizpiPSUSqLs7g"
           }
         ]
       },
@@ -257,25 +290,33 @@
       "summary_file": "sources/pdpl.md",
       "title_ar": "نظام حماية البيانات الشخصية",
       "title_en": "Personal Data Protection Law (PDPL)",
-      "decree": "م/19 بتاريخ 1443/02/09هـ",
-      "publisher": "هيئة الخبراء بمجلس الوزراء",
+      "decree": "م/19 بتاريخ 1443/02/09هـ المعدّل بالمرسوم م/148 بتاريخ 1444/09/05هـ",
+      "publisher": "الهيئة السعودية للبيانات والذكاء الاصطناعي (سدايا)",
       "jurisdiction": "SA",
       "authority_type": "saudi_law",
       "content_status": "official_verbatim_local",
       "quote_policy": "allow_verbatim",
       "link_type": "law_document_url",
-      "monitoring_strength": "portal_only",
+      "monitoring_strength": "document_content_watch",
+      "change_detection_profile": "sdaia_pdf_statute",
+      "law_status": "in_force",
+      "effective_on_iso": "2023-09-14",
+      "instrument_status": "in_force",
       "known_gap": false,
       "layers": {
         "canonical_text": {
-          "source": "boe",
-          "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/b7cfae89-828e-4994-b167-adaa00e37188/1"
+          "source": "sdaia",
+          "url": "https://sdaia.gov.sa/ar/SDAIA/about/Documents/PersonalData.pdf"
         },
         "gazette": {
           "source": "uqn",
           "url": null
         },
         "cross_links": [
+          {
+            "source": "boe",
+            "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/b7cfae89-828e-4994-b167-adaa00e37188/1"
+          },
           {
             "source": "moj",
             "url": "https://laws.moj.gov.sa/ar"
@@ -286,6 +327,13 @@
         "compliance-check",
         "contract-review",
         "legal-drafting"
+      ],
+      "paired_instruments": [
+        {
+          "document_id": "pdpl-exec-regulations",
+          "relation": "implementing_regulation",
+          "note_ar": "تُراجع اللائحة التنفيذية لنظام حماية البيانات الشخصية (مدمجة تلقائيًا ضمن البحث في source_id=pdpl) لتفاصيل الموافقة، مدد الاستجابة، والإخطار بتسرب البيانات."
+        }
       ]
     },
     {
@@ -319,6 +367,13 @@
       "skill_links": [
         "compliance-check",
         "contract-review"
+      ],
+      "paired_instruments": [
+        {
+          "document_id": "pdpl",
+          "relation": "parent_statute",
+          "note_ar": "تُقرأ اللائحة التنفيذية مقترنة بأصل نظام حماية البيانات الشخصية المعدّل بالمرسوم م/148."
+        }
       ]
     },
     {
@@ -369,19 +424,21 @@
       "summary_file": "sources/bankruptcy-law.md",
       "title_ar": "نظام الإفلاس",
       "title_en": "Saudi Bankruptcy Law",
-      "decree": "م/50 بتاريخ 1439/05/28هـ",
-      "publisher": "هيئة الخبراء بمجلس الوزراء",
+      "decree": "م/50 بتاريخ 1439/05/28هـ وتعديلاته حتى م/89 بتاريخ 1441/07/09هـ",
+      "publisher": "وزارة العدل / هيئة الخبراء بمجلس الوزراء",
       "jurisdiction": "SA",
       "authority_type": "saudi_law",
       "content_status": "official_verbatim_local",
       "quote_policy": "allow_verbatim",
       "link_type": "law_document_url",
-      "monitoring_strength": "portal_only",
+      "monitoring_strength": "article_content_watch",
+      "change_detection_profile": "moj_gateway_json",
+      "law_status": "in_force",
       "known_gap": false,
       "layers": {
         "canonical_text": {
-          "source": "boe",
-          "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/68204119-84f1-4789-8fad-a9ec014c3788/1"
+          "source": "moj",
+          "url": "https://laws.moj.gov.sa/legislation/-FF20eK5iu1hvvKJe5GZVQ"
         },
         "gazette": {
           "source": "uqn",
@@ -389,8 +446,12 @@
         },
         "cross_links": [
           {
-            "source": "moj",
-            "url": "https://laws.moj.gov.sa/ar"
+            "source": "boe",
+            "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/68204119-84f1-4789-8fad-a9ec014c3788/1"
+          },
+          {
+            "source": "moj_api",
+            "url": "https://laws-gateway.moj.gov.sa/apis/legislations/v1/statute/get-Statute-gateway-Detail?Serial=-FF20eK5iu1hvvKJe5GZVQ"
           }
         ]
       },
@@ -472,6 +533,13 @@
         "arbitration",
         "legal-drafting",
         "statement-of-claim"
+      ],
+      "paired_instruments": [
+        {
+          "document_id": "enforcement-exec-reg",
+          "relation": "implementing_regulation",
+          "note_ar": "يُراجع نظام التنفيذ (م/237 لعام 1447هـ) مع لائحته التنفيذية (قرار 617 لعام 1448هـ) لإجراءات الحجز والتنفيذ والمدد."
+        }
       ]
     },
     {
@@ -482,21 +550,21 @@
       "summary_file": "sources/pleadings-law.md",
       "title_ar": "نظام المرافعات الشرعية",
       "title_en": "Saudi Law of Civil Procedure (Pleadings Law)",
-      "decree": "م/1 بتاريخ 1435/01/22هـ وتعديلاته",
-      "publisher": "هيئة الخبراء بمجلس الوزراء",
+      "decree": "م/1 بتاريخ 1435/01/22هـ وتعديلاته حتى م/191 بتاريخ 1444/11/29هـ",
+      "publisher": "وزارة العدل / هيئة الخبراء بمجلس الوزراء",
       "jurisdiction": "SA",
       "authority_type": "saudi_law",
       "content_status": "official_verbatim_local",
       "quote_policy": "allow_verbatim",
       "link_type": "law_document_url",
-      "monitoring_strength": "portal_only",
-      "change_detection_profile": "boe_law_details",
+      "monitoring_strength": "article_content_watch",
+      "change_detection_profile": "moj_gateway_json",
       "law_status": "in_force",
       "known_gap": false,
       "layers": {
         "canonical_text": {
-          "source": "boe",
-          "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/f0eaae46-9f84-40ee-815e-a9a700f268b3/1"
+          "source": "moj",
+          "url": "https://laws.moj.gov.sa/legislation/sSe-gyvwrajdndY5P08WZg"
         },
         "gazette": {
           "source": "uqn",
@@ -504,8 +572,12 @@
         },
         "cross_links": [
           {
-            "source": "moj",
-            "url": "https://laws.moj.gov.sa/ar"
+            "source": "boe",
+            "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/f0eaae46-9f84-40ee-815e-a9a700f268b3/1"
+          },
+          {
+            "source": "moj_api",
+            "url": "https://laws-gateway.moj.gov.sa/apis/legislations/v1/statute/get-Statute-gateway-Detail?Serial=sSe-gyvwrajdndY5P08WZg"
           }
         ]
       },
@@ -513,6 +585,13 @@
         "commercial-dispute",
         "legal-drafting",
         "statement-of-claim"
+      ],
+      "paired_instruments": [
+        {
+          "document_id": "pleadings-exec-reg",
+          "relation": "implementing_regulation",
+          "note_ar": "يُراجع نظام المرافعات الشرعية مع لوائحه التنفيذية (قرار 39933 وتعديلاته) للضوابط الإجرائية والتبليغ والاختصاص."
+        }
       ]
     },
     {
@@ -685,6 +764,13 @@
       "skill_links": [
         "legal-drafting",
         "statement-of-claim"
+      ],
+      "paired_instruments": [
+        {
+          "document_id": "legal-profession-exec-reg",
+          "relation": "implementing_regulation",
+          "note_ar": "يُراجع نظام المحاماة مع لائحته التنفيذية الصادرة بالقرار 676 لعام 1446هـ لأحكام القيد والترخيص والأتعاب والتأديب."
+        }
       ]
     },
     {
@@ -1007,6 +1093,13 @@
         "commercial-dispute",
         "statement-of-claim",
         "legal-drafting"
+      ],
+      "paired_instruments": [
+        {
+          "document_id": "commercial-courts",
+          "relation": "parent_statute",
+          "note_ar": "تُقرأ هذه اللائحة مقترنة بأصل نظام المحاكم التجارية (م/93)؛ وتُعدّل اللائحة بعض النُصب النظامية كرفع نصاب المادة 16(2) إلى 500,000 ريال في المادة 31."
+        }
       ]
     },
     {
@@ -1047,6 +1140,13 @@
         "commercial-dispute",
         "statement-of-claim",
         "legal-drafting"
+      ],
+      "paired_instruments": [
+        {
+          "document_id": "pleadings-law",
+          "relation": "parent_statute",
+          "note_ar": "تُقرأ اللوائح التنفيذية مقترنة بمواد نظام المرافعات الشرعية (م/1 لعام 1435هـ وتعديلاته)."
+        }
       ]
     },
     {
@@ -1088,6 +1188,13 @@
         "arbitration",
         "statement-of-claim",
         "legal-drafting"
+      ],
+      "paired_instruments": [
+        {
+          "document_id": "enforcement-law",
+          "relation": "parent_statute",
+          "note_ar": "تُقرأ هذه اللائحة (1448هـ) مقترنة بأصل نظام التنفيذ الجديد (م/237 لعام 1447هـ)."
+        }
       ]
     },
     {
@@ -1128,6 +1235,13 @@
         "commercial-dispute",
         "statement-of-claim",
         "labor-law-analysis"
+      ],
+      "paired_instruments": [
+        {
+          "document_id": "judicial-costs-exec-reg",
+          "relation": "implementing_regulation",
+          "note_ar": "يُراجع نظام التكاليف القضائية مع لائحته التنفيذية (قرار 519) لتفصيل نسب التكاليف وحالات الإعفاء والرد."
+        }
       ]
     },
     {
@@ -1168,6 +1282,13 @@
         "commercial-dispute",
         "statement-of-claim",
         "labor-law-analysis"
+      ],
+      "paired_instruments": [
+        {
+          "document_id": "judicial-costs-law",
+          "relation": "parent_statute",
+          "note_ar": "تُقرأ هذه اللائحة مقترنة بأصل نظام التكاليف القضائية (م/16 لعام 1443هـ)."
+        }
       ]
     },
     {
@@ -1210,6 +1331,18 @@
         "compliance-check",
         "statement-of-claim",
         "legal-drafting"
+      ],
+      "paired_instruments": [
+        {
+          "document_id": "labor-law",
+          "relation": "parent_statute",
+          "note_ar": "تُقرأ اللائحة التنفيذية (قرار 115921) مقترنة بأصل نظام العمل (م/51 وتعديلاته)."
+        },
+        {
+          "document_id": "labor-inspection-reg",
+          "relation": "related_statute",
+          "note_ar": "تُراجع لائحة تفتيش العمل في مسائل التفتيش وضبط المخالفات العمالية."
+        }
       ]
     },
     {
@@ -1250,6 +1383,18 @@
       "skill_links": [
         "labor-law-analysis",
         "compliance-check"
+      ],
+      "paired_instruments": [
+        {
+          "document_id": "labor-law",
+          "relation": "parent_statute",
+          "note_ar": "تُقرأ لائحة تفتيش العمل مقترنة بأحكام التفتيش في نظام العمل (م/51)."
+        },
+        {
+          "document_id": "labor-exec-reg",
+          "relation": "related_statute",
+          "note_ar": "تُراجع اللائحة التنفيذية لنظام العمل في ضوابط المخالفات والعقوبات المرتبطة بالتفتيش."
+        }
       ]
     },
     {
@@ -1270,6 +1415,8 @@
       "monitoring_strength": "metadata_exact",
       "change_detection_profile": "boe_law_details",
       "law_status": "in_force",
+      "effective_on_iso": "2024-07-03",
+      "instrument_status": "in_force",
       "known_gap": false,
       "layers": {
         "canonical_text": {
@@ -1286,6 +1433,23 @@
         "labor-law-analysis",
         "compliance-check",
         "statement-of-claim"
+      ],
+      "paired_instruments": [
+        {
+          "document_id": "gosi-exec-reg",
+          "relation": "implementing_regulation",
+          "note_ar": "يُراجع نظام التأمينات الجديد (1445هـ) مع لائحته التنفيذية (قرار 230/تأمينات)."
+        },
+        {
+          "document_id": "gosi-law-1421",
+          "relation": "related_statute",
+          "note_ar": "المشتركون القائمون قبل 2024-07-03م يخضعون لنظام التأمينات 1421هـ (gosi-law-1421) لا لنظام 1445هـ."
+        },
+        {
+          "document_id": "saned-law",
+          "relation": "related_statute",
+          "note_ar": "يُراجع نظام ساند (م/18 لعام 1435هـ) في تعويضات التعطل عن العمل."
+        }
       ]
     },
     {
@@ -1322,6 +1486,18 @@
         "labor-law-analysis",
         "compliance-check",
         "statement-of-claim"
+      ],
+      "paired_instruments": [
+        {
+          "document_id": "gosi-law",
+          "relation": "parent_statute",
+          "note_ar": "تُقرأ هذه اللائحة التنفيذية مقترنة بنظام التأمينات الاجتماعية الجديد م/273 لعام 1445هـ (للمشتركين الجدد من 2024-07-03م)."
+        },
+        {
+          "document_id": "gosi-law-1421",
+          "relation": "related_statute",
+          "note_ar": "المشتركون القائمون قبل 2024-07-03م يستمر خضوعهم لنظام التأمينات 1421هـ (gosi-law-1421)."
+        }
       ]
     },
     {
@@ -1363,6 +1539,18 @@
         "labor-law-analysis",
         "compliance-check",
         "statement-of-claim"
+      ],
+      "paired_instruments": [
+        {
+          "document_id": "gosi-law",
+          "relation": "related_statute",
+          "note_ar": "الملتحقون الجدد بالعمل في أو بعد 2024-07-03م دون مدد اشتراك سابقة يخضعون لنظام التأمينات الجديد 1445هـ (gosi-law) ولائحته (gosi-exec-reg)."
+        },
+        {
+          "document_id": "saned-law",
+          "relation": "related_statute",
+          "note_ar": "يُراجع نظام ساند (م/18 لعام 1435هـ) في تعويضات التعطل عن العمل."
+        }
       ]
     },
     {
@@ -1415,20 +1603,20 @@
       "title_ar": "نظام التسجيل العيني للعقار",
       "title_en": "Saudi Real Estate Registration Law",
       "decree": "م/91 بتاريخ 1443/09/19هـ وتعديلاته (حتى م/123 بتاريخ 1447/06/10هـ)",
-      "publisher": "هيئة الخبراء بمجلس الوزراء",
+      "publisher": "وزارة العدل / هيئة الخبراء بمجلس الوزراء",
       "jurisdiction": "SA",
       "authority_type": "saudi_law",
       "content_status": "official_verbatim_local",
       "quote_policy": "allow_verbatim",
       "link_type": "law_document_url",
-      "monitoring_strength": "portal_only",
-      "change_detection_profile": "boe_law_details",
+      "monitoring_strength": "article_content_watch",
+      "change_detection_profile": "moj_gateway_json",
       "law_status": "in_force",
       "known_gap": false,
       "layers": {
         "canonical_text": {
-          "source": "boe",
-          "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/c9756bfb-ff81-4226-a820-ae8200dc074c/1"
+          "source": "moj",
+          "url": "https://laws.moj.gov.sa/legislation/R6fIk9qPUhuhF88Guk0ElQ"
         },
         "gazette": {
           "source": "uqn",
@@ -1436,8 +1624,12 @@
         },
         "cross_links": [
           {
-            "source": "moj",
-            "url": "https://laws.moj.gov.sa/ar"
+            "source": "boe",
+            "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/c9756bfb-ff81-4226-a820-ae8200dc074c/1"
+          },
+          {
+            "source": "moj_api",
+            "url": "https://laws-gateway.moj.gov.sa/apis/legislations/v1/statute/get-Statute-gateway-Detail?Serial=R6fIk9qPUhuhF88Guk0ElQ"
           }
         ]
       },
@@ -1445,6 +1637,13 @@
         "real-estate-contracts",
         "contract-review",
         "compliance-check"
+      ],
+      "paired_instruments": [
+        {
+          "document_id": "real-estate-registration-exec-reg",
+          "relation": "implementing_regulation",
+          "note_ar": "يُراجع نظام التسجيل العيني للعقار مع لائحته التنفيذية لإجراءات التسجيل الأول والاعتراض والتصرفات."
+        }
       ]
     },
     {
@@ -1485,6 +1684,13 @@
       "skill_links": [
         "real-estate-contracts",
         "compliance-check"
+      ],
+      "paired_instruments": [
+        {
+          "document_id": "real-estate-registration-law",
+          "relation": "parent_statute",
+          "note_ar": "تُقرأ هذه اللائحة مقترنة بأصل نظام التسجيل العيني للعقار (م/91 وتعديلاته حتى م/123)."
+        }
       ]
     },
     {
@@ -1525,6 +1731,13 @@
       "skill_links": [
         "real-estate-contracts",
         "contract-review"
+      ],
+      "paired_instruments": [
+        {
+          "document_id": "unit-ownership-exec-reg",
+          "relation": "implementing_regulation",
+          "note_ar": "يُراجع نظام ملكية الوحدات العقارية مع لائحته التنفيذية (قرار 168) لضوابط جمعية الملاك والفرز."
+        }
       ]
     },
     {
@@ -1564,6 +1777,13 @@
       },
       "skill_links": [
         "real-estate-contracts"
+      ],
+      "paired_instruments": [
+        {
+          "document_id": "unit-ownership-law",
+          "relation": "parent_statute",
+          "note_ar": "تُقرأ هذه اللائحة مقترنة بأصل نظام ملكية الوحدات العقارية وفرزها وإدارتها (م/85 لعام 1441هـ)."
+        }
       ]
     },
     {
@@ -1793,6 +2013,8 @@
       "monitoring_strength": "metadata_exact",
       "change_detection_profile": "uqn_gazette_html",
       "law_status": "in_force",
+      "effective_on_iso": "2026-08-12",
+      "instrument_status": "in_force",
       "known_gap": false,
       "layers": {
         "canonical_text": {
@@ -1900,6 +2122,23 @@
       },
       "skill_links": [
         "intellectual-property-law"
+      ],
+      "paired_instruments": [
+        {
+          "document_id": "patents-utility-models-law",
+          "relation": "upcoming_successor",
+          "note_ar": "سيحل نظام براءات الاختراع ونماذج المنفعة (1448هـ) محل أحكام البراءات بدءًا من 2027-05-26م."
+        },
+        {
+          "document_id": "designs-law",
+          "relation": "upcoming_successor",
+          "note_ar": "سيحل نظام التصاميم (1448هـ) محل أحكام النماذج الصناعية بدءًا من 2027-05-26م."
+        },
+        {
+          "document_id": "plant-varieties-law",
+          "relation": "upcoming_successor",
+          "note_ar": "سيحل نظام الأصناف النباتية الجديدة (1448هـ) محل أحكام الأصناف النباتية بدءًا من 2027-05-26م."
+        }
       ]
     },
     {
@@ -1920,6 +2159,8 @@
       "monitoring_strength": "metadata_exact",
       "change_detection_profile": "uqn_gazette_html",
       "law_status": "published_deferred",
+      "effective_on_iso": "2027-05-26",
+      "instrument_status": "not_yet_effective",
       "known_gap": false,
       "layers": {
         "canonical_text": {
@@ -1939,6 +2180,13 @@
       },
       "skill_links": [
         "intellectual-property-law"
+      ],
+      "paired_instruments": [
+        {
+          "document_id": "patents-law-1425",
+          "relation": "current_operative_predecessor",
+          "note_ar": "حتى دخول هذا النظام حيّز النفاذ في 2027-05-26م، يُطبق نظام م/27 لعام 1425هـ (patents-law-1425) على الوقائع القائمة."
+        }
       ]
     },
     {
@@ -1959,6 +2207,8 @@
       "monitoring_strength": "metadata_exact",
       "change_detection_profile": "uqn_gazette_html",
       "law_status": "published_deferred",
+      "effective_on_iso": "2027-05-26",
+      "instrument_status": "not_yet_effective",
       "known_gap": false,
       "layers": {
         "canonical_text": {
@@ -1978,6 +2228,13 @@
       },
       "skill_links": [
         "intellectual-property-law"
+      ],
+      "paired_instruments": [
+        {
+          "document_id": "patents-law-1425",
+          "relation": "current_operative_predecessor",
+          "note_ar": "حتى دخول هذا النظام حيّز النفاذ في 2027-05-26م، يُطبق نظام م/27 لعام 1425هـ (patents-law-1425) على النماذج الصناعية القائمة."
+        }
       ]
     },
     {
@@ -1998,6 +2255,8 @@
       "monitoring_strength": "metadata_exact",
       "change_detection_profile": "uqn_gazette_html",
       "law_status": "published_deferred",
+      "effective_on_iso": "2027-05-26",
+      "instrument_status": "not_yet_effective",
       "known_gap": false,
       "layers": {
         "canonical_text": {
@@ -2017,6 +2276,13 @@
       },
       "skill_links": [
         "intellectual-property-law"
+      ],
+      "paired_instruments": [
+        {
+          "document_id": "patents-law-1425",
+          "relation": "current_operative_predecessor",
+          "note_ar": "حتى دخول هذا النظام حيّز النفاذ في 2027-05-26م، يُطبق نظام م/27 لعام 1425هـ (patents-law-1425) على الأصناف النباتية القائمة."
+        }
       ]
     },
     {
@@ -2061,6 +2327,13 @@
       "skill_links": [
         "legal-drafting",
         "statement-of-claim"
+      ],
+      "paired_instruments": [
+        {
+          "document_id": "legal-profession-law",
+          "relation": "parent_statute",
+          "note_ar": "تُقرأ اللائحة التنفيذية (قرار 676 لعام 1446هـ) مقترنة بأصل نظام المحاماة (م/38 وتعديلاته)."
+        }
       ]
     },
     {
@@ -2081,6 +2354,8 @@
       "monitoring_strength": "metadata_exact",
       "change_detection_profile": "uqn_gazette_html",
       "law_status": "in_force",
+      "effective_on_iso": "2026-06-10",
+      "instrument_status": "in_force",
       "known_gap": false,
       "layers": {
         "canonical_text": {
@@ -2140,6 +2415,46 @@
       "skill_links": [
         "compliance-check"
       ]
+    }
+  ],
+  "temporal_routing": [
+    {
+      "rule_id": "gosi_dual_regime_2024",
+      "title_ar": "التوجيه الزمني لنظامي التأمينات الاجتماعية (الازدواجية بعد 2024-07-03م)",
+      "cutoff_iso": "2024-07-03",
+      "applies_to": [
+        "gosi-law",
+        "gosi-exec-reg",
+        "gosi-law-1421"
+      ],
+      "pre_cutoff_documents": [
+        "gosi-law-1421"
+      ],
+      "post_cutoff_documents": [
+        "gosi-law",
+        "gosi-exec-reg"
+      ],
+      "rule_ar": "المشتركون القائمون قبل 2024-07-03م (1445/12/27هـ) يستمر خضوعهم لنظام التأمينات الاجتماعية الصادر بالمرسوم م/33 لعام 1421هـ (gosi-law-1421)؛ أما الملتحقون الجدد بالعمل في أو بعد 2024-07-03م دون مدد اشتراك سابقة فيخضعون لنظام التأمينات الجديد م/273 لعام 1445هـ (gosi-law) ولائحته التنفيذية (gosi-exec-reg)."
+    },
+    {
+      "rule_id": "ip_1448h_transition_2027",
+      "title_ar": "التوجيه الزمني لأنظمة الملكية الفكرية (الانتقال في 2027-05-26م)",
+      "cutoff_iso": "2027-05-26",
+      "applies_to": [
+        "patents-law-1425",
+        "patents-utility-models-law",
+        "designs-law",
+        "plant-varieties-law"
+      ],
+      "pre_cutoff_documents": [
+        "patents-law-1425"
+      ],
+      "post_cutoff_documents": [
+        "patents-utility-models-law",
+        "designs-law",
+        "plant-varieties-law"
+      ],
+      "rule_ar": "قبل 2027-05-26م (انتهاء مهلة 180 يومًا من نشر أم القرى بتاريخ 2026-11-27م)، يبقى نظام م/27 لعام 1425هـ (patents-law-1425) هو النظام الساري على البراءات والنماذج الصناعية والأصناف النباتية؛ وابتداءً من 2027-05-26م تدخل الأنظمة الثلاثة المستقلة (patents-utility-models-law وdesigns-law وplant-varieties-law) حيّز النفاذ."
     }
   ],
   "skill_gaps": [

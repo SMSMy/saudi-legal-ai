@@ -122,9 +122,18 @@ def compose(article: dict) -> dict:
     validated article-scope chains, still `needs_review`).
     """
     status = article.get("status", "in_force")
+    text_status = article.get("text_status")
     ops = list(article.get("amendments") or [])
 
-    if status in ("in_force",) or not ops:
+    if text_status == "operative" and status == "amended":
+        return {
+            "consolidated_text": None,
+            "consolidation_method": None,
+            "consolidation_sha256": None,
+            "consolidation_status": "not_required",
+            "consolidation_note": "official consolidated operative text from publishing authority",
+        }
+    if status in ("in_force", "canceled") or not ops:
         return {
             "consolidated_text": None,
             "consolidation_method": None,

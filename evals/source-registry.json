@@ -97,21 +97,23 @@
         "arbitration-law.json"
       ],
       "article_count": 58,
-      "fetched_at": "2026-11-23T22:30:49.467928+00:00",
+      "fetched_at": "2026-12-15T06:52:42.802869+00:00",
       "source_sha256": {
-        "arbitration-law": "d4f1e9b78c9d3f89980907bcd071e252900a1b65ae53a810418a051396b2b8c2"
+        "arbitration-law": "4a0090a7792dd428dc42ddffc42b53d360aad34b7f2060cceca33dd687b8b3de"
       }
     },
     "name": "نظام التحكيم",
     "decree": "م/34",
     "date": "1433/05/24هـ",
     "url": "https://laws.moj.gov.sa/ar",
+    "moj_api_url": "https://laws-gateway.moj.gov.sa/apis/legislations/v1/statute/get-Statute-gateway-Detail?Serial=b_jI6RVZmizpiPSUSqLs7g",
     "boe_reference_url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/5535039e-13da-43f6-8f53-a9a700f26485/1",
     "citation": "Saudi Arbitration Law (Royal Decree M/34 1433H)",
     "source_file": "saudi_legal_mcp/data/sources/arbitration-law.md",
     "url_confidence": "portal",
-    "url_rotation_note": "#14: رابط BOE محفوظ في boe_reference_url (محجوب عن CI)؛ الهدف المراقَب بوابة العدل (portal). تحديث 2026-11-23 (مسبار Folders + scripts/check_boe_guids.py): الـGUID القديم 3362a2bb كان متقادمًا؛ صفحة 5535039e-…26585 ترد 200 لكنها فارغة (13KB، 0 مادة) وليست في Folders — الصحيح من Folders هو 5535039e-…26485 (58 article_item، 3 changed؛ الرقم 61 في خطة المسبار لم يتكرر ويُعاد فحصه). sector_feed القديم www.scca.org.sa بلا DNS — الموقع الرسمي الحالي للمركز السعودي للتحكيم التجاري (SCCA) هو www.sadr.org (موثق في مصادر المركز نفسها ومتحقق HEAD 200).",
-    "official_portals": ["https://laws.boe.gov.sa", "https://www.sadr.org", "https://laws.moj.gov.sa/ar"],
+    "change_detection_profile": "moj_gateway_json",
+    "url_rotation_note": "Phase 1 (v0.7.0): رُقّي المتن المحلي إلى النسخة الرسمية الموحّدة عبر بوابة العدل (58 مادة نافذة مدمجة حتى م/21 لعام 1447هـ، 0 base_not_operative). رابط BOE محفوظ في boe_reference_url والهدف المراقَب في CI بوابة العدل (portal).",
+    "official_portals": ["https://laws.moj.gov.sa/legislation/b_jI6RVZmizpiPSUSqLs7g", "https://laws.boe.gov.sa", "https://www.sadr.org", "https://laws.moj.gov.sa/ar"],
     "sector_feed": "https://www.sadr.org",
     "review_priority": "high",
     "monitor": {"enabled": true, "signals": ["moj_laws_portal", "uqn_gazette", "istitlaa", "sector_sadr"]},
@@ -146,20 +148,22 @@
       "files": [
         "commercial-courts.json"
       ],
-      "article_count": 94,
-      "fetched_at": "2026-11-23T22:30:45.197773+00:00",
+      "article_count": 96,
+      "fetched_at": "2026-12-15T06:52:39.672802+00:00",
       "source_sha256": {
-        "commercial-courts": "f9bd12bc45f3c33855b13d8083861498fbbe37a72d04df6b38e9c7d62ae4c70d"
+        "commercial-courts": "6a34daa17505d503c38927941ce570c5db430bbad77ff6a5e44eade6f8b086f5"
       }
     },
     "name": "نظام المحاكم التجارية",
     "decree": "م/93",
     "date": "1441/10/15هـ",
+    "moj_api_url": "https://laws-gateway.moj.gov.sa/apis/legislations/v1/statute/get-Statute-gateway-Detail?Serial=5-3nY9odCRxj7FPBTXJG0Q",
     "boe_reference_url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/38334008-3b70-4c6c-b3af-aba3016a8061/1",
     "citation": "Commercial Courts Law (Royal Decree M/93 1441H)",
     "source_file": "saudi_legal_mcp/data/sources/commercial-courts.md",
-    "url_rotation_note": "#14: حُذف url (رابط BOE محجوب عن CI — محفوظ في boe_reference_url)؛ التغطية عبر sector_feed بوابة العدل القائمة أصلًا.",
-    "official_portals": ["https://www.boe.gov.sa", "https://laws.boe.gov.sa", "https://uqn.gov.sa", "https://www.moj.gov.sa", "https://www.najiz.sa", "https://laws.moj.gov.sa/ar"],
+    "change_detection_profile": "moj_gateway_json",
+    "url_rotation_note": "Phase 1 (v0.7.0): رُقّي المتن المحلي إلى النسخة الرسمية الموحّدة عبر بوابة العدل (96 مادة: 76 نافذة و20 ملغاة، مدمج حتى م/191 واستعادة المادتين 19 و26). رابط BOE محفوظ في boe_reference_url؛ التغطية عبر sector_feed بوابة العدل.",
+    "official_portals": ["https://laws.moj.gov.sa/legislation/5-3nY9odCRxj7FPBTXJG0Q", "https://www.boe.gov.sa", "https://laws.boe.gov.sa", "https://uqn.gov.sa", "https://www.moj.gov.sa", "https://www.najiz.sa", "https://laws.moj.gov.sa/ar"],
     "sector_feed": "https://laws.moj.gov.sa/ar",
     "review_priority": "medium",
     "monitor": {"enabled": true, "signals": ["uqn_gazette", "istitlaa", "sector_moj"]}
@@ -171,9 +175,9 @@
         "pdpl-exec-regulations.json"
       ],
       "article_count": 81,
-      "fetched_at": "2026-11-23T17:47:22.194682+00:00",
+      "fetched_at": "2026-12-15T06:52:45.842327+00:00",
       "source_sha256": {
-        "pdpl": "aaff67b81790573ba7930aa26bb3415663984e1cbafceffcfe405721c54e7ba1",
+        "pdpl": "cf09d6fcbd88d4322ba68ac7a99fe521044c681e3e8d7655bdcbd6d9e247badf",
         "pdpl-exec-regulations": "9e89fc7ee8de88ac68b2d8f0721ba756c164ed6cc9cae20baddfadeec7f9726c"
       }
     },
@@ -181,12 +185,14 @@
     "decree": "م/19",
     "date": "1443/02/09هـ",
     "url": "https://laws.moj.gov.sa/ar",
+    "sdaia_pdf_url": "https://sdaia.gov.sa/ar/SDAIA/about/Documents/PersonalData.pdf",
     "boe_reference_url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/b7cfae89-828e-4994-b167-adaa00e37188/1",
     "citation": "PDPL (Royal Decree M/19 1443H)",
     "source_file": "saudi_legal_mcp/data/sources/pdpl.md",
     "url_confidence": "portal",
-    "url_rotation_note": "#14: رابط BOE محفوظ في boe_reference_url (محجوب عن CI)؛ الهدف المراقَب بوابة العدل (portal). sector_feed القديم pdp.sdaia.gov.sa بلا DNS وsdaia.gov.sa غير متحقق من شبكة الفحص — حُذف الحقل.",
-    "official_portals": ["https://sdaia.gov.sa", "https://laws.boe.gov.sa", "https://uqn.gov.sa", "https://laws.moj.gov.sa/ar"],
+    "change_detection_profile": "sdaia_pdf_statute",
+    "url_rotation_note": "Phase 1 (v0.7.0): رُقّي متن النظام المحلي إلى النسخة الرسمية الموحّدة من سدايا (PersonalData.pdf بعد م/148 — 42 مادة نافذة والمادة 32 ملغاة، 0 base_not_operative). رابط BOE محفوظ في boe_reference_url والهدف المراقَب في CI بوابة العدل (portal).",
+    "official_portals": ["https://sdaia.gov.sa/ar/SDAIA/about/Documents/PersonalData.pdf", "https://sdaia.gov.sa", "https://laws.boe.gov.sa", "https://uqn.gov.sa", "https://laws.moj.gov.sa/ar"],
     "review_priority": "high",
     "monitor": {"enabled": true, "signals": ["moj_laws_portal", "uqn_gazette", "istitlaa"]}
   },
@@ -196,21 +202,23 @@
         "bankruptcy-law.json"
       ],
       "article_count": 231,
-      "fetched_at": "2026-12-13T17:39:45.570580+00:00",
+      "fetched_at": "2026-12-15T06:52:43.972522+00:00",
       "source_sha256": {
-        "bankruptcy-law": "7a0e214df3267124cc637c9cf24c76d81322ea4b23aae7ef7d4882215d110a96"
+        "bankruptcy-law": "aac79a874719a0a1a18ad78a147c58d5302e9b87e8f595269a66b31cea096d59"
       }
     },
     "name": "نظام الإفلاس",
     "decree": "م/50",
     "date": "1439/05/28هـ",
     "url": "https://laws.moj.gov.sa/ar",
+    "moj_api_url": "https://laws-gateway.moj.gov.sa/apis/legislations/v1/statute/get-Statute-gateway-Detail?Serial=-FF20eK5iu1hvvKJe5GZVQ",
     "boe_reference_url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/68204119-84f1-4789-8fad-a9ec014c3788/1",
     "citation": "Saudi Bankruptcy Law (Royal Decree M/50 1439H)",
     "source_file": "saudi_legal_mcp/data/sources/bankruptcy-law.md",
     "url_confidence": "portal",
-    "url_rotation_note": "#14: كان url بوابة BOE (portal) وهي محجوبة عن CI — محفوظة في boe_reference_url؛ الهدف المراقَب بوابة العدل (portal). تحديث 2026-11-23 (Folders + scripts/check_boe_guids.py): صفحة النظام على BOE هي 68204119-84f1-4789-8fad-a9ec014c3788 (231 article_item، 2 changed) — حُدّث boe_reference_url ووُضع الرابط في source file. لا تُستخدم صفحة اللائحة التنفيذية بديلًا عنها.",
-    "official_portals": ["https://laws.boe.gov.sa", "https://www.boe.gov.sa", "https://mc.gov.sa", "https://laws.moj.gov.sa"],
+    "change_detection_profile": "moj_gateway_json",
+    "url_rotation_note": "Phase 1 (v0.7.0): رُقّي المتن المحلي إلى النسخة الرسمية الموحّدة عبر بوابة العدل (231 مادة نافذة مدمجة حتى م/89 لعام 1441هـ، 0 base_not_operative). رابط BOE محفوظ في boe_reference_url والهدف المراقَب في CI بوابة العدل (portal).",
+    "official_portals": ["https://laws.moj.gov.sa/legislation/-FF20eK5iu1hvvKJe5GZVQ", "https://laws.boe.gov.sa", "https://www.boe.gov.sa", "https://mc.gov.sa", "https://laws.moj.gov.sa"],
     "sector_feed": "https://mc.gov.sa",
     "review_priority": "medium",
     "monitor": {"enabled": true, "signals": ["moj_laws_portal", "uqn_gazette", "istitlaa", "sector_mc"]}
@@ -358,23 +366,24 @@
       "files": [
         "pleadings-law.json"
       ],
-      "article_count": 242,
-      "fetched_at": "2026-12-13T18:03:46.955591+00:00",
+      "article_count": 243,
+      "fetched_at": "2026-12-15T06:52:41.886483+00:00",
       "source_sha256": {
-        "pleadings-law": "81962a19cd483222abd6f1a1414125211cdac855abcd878fae83bec7e455f92e"
+        "pleadings-law": "b9f88532c59811abd93e7018010c9e69b105c8ceaa4bca714e193e4c424a20e6"
       }
     },
     "name": "نظام المرافعات الشرعية",
     "decree": "م/1",
     "date": "1435/01/22هـ",
     "url": "https://laws.moj.gov.sa/ar",
+    "moj_api_url": "https://laws-gateway.moj.gov.sa/apis/legislations/v1/statute/get-Statute-gateway-Detail?Serial=sSe-gyvwrajdndY5P08WZg",
     "boe_reference_url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/f0eaae46-9f84-40ee-815e-a9a700f268b3/1",
     "citation": "Saudi Law of Civil Procedure / Pleadings Law (Royal Decree M/1 1435H)",
     "source_file": "saudi_legal_mcp/data/sources/pleadings-law.md",
     "url_confidence": "portal",
-    "change_detection_profile": "boe_law_details",
-    "url_rotation_note": "Wave G2: نظام المرافعات الشرعية (242 مادة منها 58 ملغاة و31 معدّلة) — رابط BOE محفوظ في boe_reference_url (محجوب عن CI) والهدف المراقب بوابة العدل (portal).",
-    "official_portals": ["https://laws.boe.gov.sa", "https://uqn.gov.sa", "https://laws.moj.gov.sa/ar", "https://www.najiz.sa"],
+    "change_detection_profile": "moj_gateway_json",
+    "url_rotation_note": "Phase 1 (v0.7.0): رُقّي المتن المحلي إلى النسخة الرسمية الموحّدة عبر بوابة العدل (243 مادة: 168 نافذة و75 ملغاة، 0 base_not_operative). رابط BOE محفوظ في boe_reference_url والهدف المراقَب في CI بوابة العدل (portal).",
+    "official_portals": ["https://laws.moj.gov.sa/legislation/sSe-gyvwrajdndY5P08WZg", "https://laws.boe.gov.sa", "https://uqn.gov.sa", "https://laws.moj.gov.sa/ar", "https://www.najiz.sa"],
     "sector_feed": "https://laws.moj.gov.sa/ar",
     "review_priority": "high",
     "monitor": {"enabled": true, "signals": ["moj_laws_portal", "uqn_gazette", "istitlaa"]}
@@ -728,22 +737,23 @@
         "real-estate-registration-law.json"
       ],
       "article_count": 40,
-      "fetched_at": "2026-12-14T02:43:12.129662+00:00",
+      "fetched_at": "2026-12-15T06:52:44.991348+00:00",
       "source_sha256": {
-        "real-estate-registration-law": "15558e3ad2f63b4ff99233fc9dab00ae991375215109c8f82d270c18f81c23d7"
+        "real-estate-registration-law": "abca3913e1996c4170014491d2a63c78f3c636810fdfe3970ff5b9fbd1254e90"
       }
     },
     "name": "نظام التسجيل العيني للعقار",
     "decree": "م/91 (وتعديل م/123 لعام 1447هـ)",
     "date": "1443/09/19هـ",
     "url": "https://laws.moj.gov.sa/ar",
+    "moj_api_url": "https://laws-gateway.moj.gov.sa/apis/legislations/v1/statute/get-Statute-gateway-Detail?Serial=R6fIk9qPUhuhF88Guk0ElQ",
     "boe_reference_url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/c9756bfb-ff81-4226-a820-ae8200dc074c/1",
     "citation": "Saudi Real Estate Registration Law (Royal Decree M/91 1443H, amended by M/123 1447H)",
     "source_file": "saudi_legal_mcp/data/sources/real-estate-registration-law.md",
     "url_confidence": "portal",
-    "change_detection_profile": "boe_law_details",
-    "url_rotation_note": "Wave G6: 40 مادة منها 3 معدّلة (6، 9، 11) بموجب م/123 بتاريخ 1447/6/10هـ. رابط BOE محفوظ في boe_reference_url والهدف المراقب بوابة العدل (portal).",
-    "official_portals": ["https://laws.boe.gov.sa", "https://www.rega.gov.sa", "https://laws.moj.gov.sa/ar"],
+    "change_detection_profile": "moj_gateway_json",
+    "url_rotation_note": "Phase 1 (v0.7.0): رُقّي المتن المحلي إلى النسخة الرسمية الموحّدة عبر بوابة العدل (40 مادة نافذة مدمجة حتى م/123 بتاريخ 1447/6/10هـ، 0 base_not_operative). رابط BOE محفوظ في boe_reference_url والهدف المراقَب في CI بوابة العدل (portal).",
+    "official_portals": ["https://laws.moj.gov.sa/legislation/R6fIk9qPUhuhF88Guk0ElQ", "https://laws.boe.gov.sa", "https://www.rega.gov.sa", "https://laws.moj.gov.sa/ar"],
     "sector_feed": "https://www.rega.gov.sa",
     "review_priority": "high",
     "monitor": {"enabled": true, "signals": ["boe_law_details", "moj_laws_portal", "uqn_gazette"]}

@@ -100,9 +100,20 @@ def _run_golden_cases() -> None:
         None,
     )
     check(
-        "pdpl-4 tagged base_not_operative",
-        pdpl4 is not None and pdpl4.get("text_status") == "base_not_operative",
+        "pdpl-4 official SDAIA consolidated operative with الحق في العلم",
+        pdpl4 is not None
+        and pdpl4.get("text_status") == "operative"
+        and "الحق في العلم" in (pdpl4.get("text") or ""),
         f"got {None if pdpl4 is None else pdpl4.get('text_status')}",
+    )
+    pdpl32 = next(
+        (a for a in pdpl_law.get("articles", []) if str(a.get("article")) == "32"),
+        None,
+    )
+    check(
+        "pdpl-32 marked canceled in official SDAIA PDF",
+        pdpl32 is not None and pdpl32.get("text_status") == "canceled",
+        f"got {None if pdpl32 is None else pdpl32.get('text_status')}",
     )
     # Positive control: in-force rows stay quotable (no over-blocking).
     labor84 = get_article("labor-law", "84")

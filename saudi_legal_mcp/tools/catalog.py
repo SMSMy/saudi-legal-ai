@@ -18,6 +18,8 @@ No network I/O happens here.
 from __future__ import annotations
 
 import json
+import re
+from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 from typing import Optional
@@ -84,6 +86,32 @@ MONITORING_STRENGTHS = frozenset({
     "unmonitored",
 })
 
+INSTRUMENT_STATUSES = frozenset({
+    "in_force",
+    "not_yet_effective",
+    "superseded",
+})
+
+PAIRED_RELATIONS = frozenset({
+    "implementing_regulation",
+    "parent_statute",
+    "related_statute",
+    "upcoming_successor",
+    "current_operative_predecessor",
+})
+
+_ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def _is_valid_iso_date(value: object) -> bool:
+    if not isinstance(value, str) or not _ISO_DATE_RE.match(value):
+        return False
+    try:
+        datetime.strptime(value, "%Y-%m-%d")
+        return True
+    except ValueError:
+        return False
+
 _REQUIRED_ENTRY_FIELDS = frozenset({
     "document_id",
     "title_ar",
@@ -139,6 +167,78 @@ def entries_for_runtime_source(source_id: str) -> list[dict]:
         entry for entry in catalog_entries()
         if entry.get("runtime_source_id") == source_id
     ]
+
+
+def instrument_effective_date(source_id_or_stem: str) -> Optional[str]:
+    """Return the declared ISO effective date (YYYY-MM-DD) for a corpus stem,
+    document_id, or runtime_source_id, or None when not set in the catalog."""
+    if not source_id_or_stem:
+        return None
+    for entry in catalog_entries():
+        if (
+            entry.get("corpus_stem") == source_id_or_stem
+            or entry.get("document_id") == source_id_or_stem
+            or entry.get("runtime_source_id") == source_id_or_stem
+        ):
+            val = entry.get("effective_on_iso")
+            if val:
+                return str(val)
+    return None
+
+
+def source_authority_type(source_id: str) -> Optional[str]:
+    """Return the primary catalog `authority_type` for a runtime `source_id`."""
+    entries = entries_for_runtime_source(source_id)
+    if entries:
+        return entries[0].get("authority_type")
+    entry = get_catalog_entry(source_id)
+    return entry.get("authority_type") if entry else None
+
+
+def paired_instruments(source_id: str) -> list[dict]:
+    """Return structured paired-instrument guidance (e.g., statute <-> exec reg)
+    enriched with the partner's runtime_source_id, title_ar, and effective date."""
+    primary = get_catalog_entry(source_id)
+    source_entries = [primary] if primary else entries_for_runtime_source(source_id)
+    if not source_entries:
+        return []
+    out: list[dict] = []
+    seen: set[tuple[str, str]] = set()
+    for entry in source_entries:
+        for pair in entry.get("paired_instruments") or []:
+            doc_id = str(pair.get("document_id") or "").strip()
+            rel = str(pair.get("relation") or "").strip()
+            if not doc_id or (doc_id, rel) in seen:
+                continue
+            seen.add((doc_id, rel))
+            target = get_catalog_entry(doc_id) or {}
+            out.append({
+                "document_id": doc_id,
+                "runtime_source_id": target.get("runtime_source_id") or doc_id,
+                "title_ar": target.get("title_ar") or doc_id,
+                "authority_type": target.get("authority_type"),
+                "relation": rel,
+                "effective_on_iso": target.get("effective_on_iso"),
+                "instrument_status": target.get("instrument_status"),
+                "note_ar": pair.get("note_ar") or "",
+            })
+    return out
+
+
+def temporal_routing_rules(source_id: str) -> list[dict]:
+    """Return all catalog `temporal_routing` rules applicable to `source_id`."""
+    doc_ids = {source_id} | {
+        str(e.get("document_id"))
+        for e in entries_for_runtime_source(source_id)
+        if e.get("document_id")
+    }
+    rules = load_catalog().get("temporal_routing") or []
+    matched: list[dict] = []
+    for rule in rules:
+        applies_to = set(rule.get("applies_to") or [])
+        if doc_ids & applies_to:
+            matched.append(dict(rule))
+    return matched
 
 
 def allows_verbatim_quotes(source_id: str) -> bool:
@@ -199,6 +299,8 @@ def browser_optional_guidance(
     has_verbatim_quotes: bool,
     insufficient_evidence: bool,
     stale_fallback: bool = False,
+    not_yet_effective: bool = False,
+    effective_on_iso: Optional[str] = None,
 ) -> dict:
     """Browser-optional contract for both offline agents and browser-capable agents.
 
@@ -210,9 +312,19 @@ def browser_optional_guidance(
         it chooses to verify live (`if_browser_available.verify_official_urls`).
     """
     self_contained = bool(
-        has_verbatim_quotes and not insufficient_evidence and not stale_fallback
+        has_verbatim_quotes
+        and not insufficient_evidence
+        and not stale_fallback
+        and not not_yet_effective
     )
-    if self_contained:
+    if not_yet_effective:
+        eff_clause = f" (تاريخ النفاذ المتوقع: {effective_on_iso})" if effective_on_iso else ""
+        no_browser_msg = (
+            f"هذا النظام منشور رسميًا لكنه لم يدخل حيّز النفاذ بعد{eff_clause} — "
+            "لا تقدّم نصوصه بوصفها نظامًا نافذًا اليوم، واستخدم النظام الساري "
+            "حاليًا للنزاعات القائمة."
+        )
+    elif self_contained:
         no_browser_msg = (
             "الاقتباس الحرفي الرسمي متوفر محليًا بالكامل — لا حاجة للمتصفح؛ "
             "انقل النص والرابط وتاريخ السحب كما وردت."
@@ -220,7 +332,7 @@ def browser_optional_guidance(
     elif stale_fallback:
         no_browser_msg = (
             "المادة المطابقة معدّلة وسجل تعديلها أحدث من النص المسحوب — التزم "
-            "بالملخص وتنبيه التعديل ولا تقتبس النص القديم كنافذ ولا تخترع نصًا من الذاكرة."
+            "بالملخص وسجل التعديل الرسمي (غير الموحّد) ولا تقتبس النص القديم كنافذ ولا تخترع نصًا من الذاكرة."
         )
     elif insufficient_evidence:
         no_browser_msg = (
@@ -236,6 +348,7 @@ def browser_optional_guidance(
     return {
         "offline_self_contained": self_contained,
         "requires_browser": False,
+        "not_yet_effective": bool(not_yet_effective),
         "if_no_browser": no_browser_msg,
         "if_browser_available": {
             "verify_official_urls": official_verification_urls(source_id),
@@ -406,6 +519,12 @@ def validate_catalog(
         profile = entry.get("change_detection_profile")
         if profile is not None and profile not in DETECTION_PROFILES:
             errors.append(f"{doc_id}: invalid change_detection_profile {profile!r}")
+        eff_iso = entry.get("effective_on_iso")
+        if eff_iso is not None and not _is_valid_iso_date(eff_iso):
+            errors.append(f"{doc_id}: invalid effective_on_iso {eff_iso!r} (expected YYYY-MM-DD)")
+        inst_status = entry.get("instrument_status")
+        if inst_status is not None and inst_status not in INSTRUMENT_STATUSES:
+            errors.append(f"{doc_id}: invalid instrument_status {inst_status!r}")
 
         # Anti-mixing guard 1: no summary_file / source_file under skills/
         for path_field in ("summary_file", "source_file"):
@@ -455,6 +574,62 @@ def validate_catalog(
             unknown_skills = set(entry.get("skill_links") or []) - valid_domains
             if unknown_skills:
                 errors.append(f"{doc_id}: unknown skill_links {sorted(unknown_skills)}")
+
+    # Cross-entry checks (require full `seen_ids`): paired_instruments + temporal_routing
+    for entry in entries:
+        doc_id = entry.get("document_id", "")
+        pairs = entry.get("paired_instruments")
+        if pairs is not None:
+            if not isinstance(pairs, list):
+                errors.append(f"{doc_id}: paired_instruments must be a list")
+            else:
+                for p in pairs:
+                    if not isinstance(p, dict):
+                        errors.append(f"{doc_id}: paired_instruments item must be an object")
+                        continue
+                    target_id = p.get("document_id")
+                    rel = p.get("relation")
+                    if not target_id or target_id not in seen_ids:
+                        errors.append(f"{doc_id}: paired_instruments references unknown document_id {target_id!r}")
+                    elif target_id == doc_id:
+                        errors.append(f"{doc_id}: paired_instruments must not reference itself")
+                    if rel not in PAIRED_RELATIONS:
+                        errors.append(f"{doc_id}: invalid paired_instruments relation {rel!r}")
+                    if not str(p.get("note_ar") or "").strip():
+                        errors.append(f"{doc_id}: paired_instruments[{target_id}] missing note_ar")
+
+    temporal_rules = data.get("temporal_routing")
+    if temporal_rules is not None:
+        if not isinstance(temporal_rules, list):
+            errors.append("catalog temporal_routing must be a list")
+        else:
+            seen_rules: set[str] = set()
+            for r in temporal_rules:
+                if not isinstance(r, dict):
+                    errors.append("temporal_routing entry must be an object")
+                    continue
+                rid = str(r.get("rule_id") or "").strip()
+                if not rid:
+                    errors.append("temporal_routing entry missing rule_id")
+                elif rid in seen_rules:
+                    errors.append(f"temporal_routing duplicate rule_id {rid!r}")
+                else:
+                    seen_rules.add(rid)
+                cutoff = r.get("cutoff_iso")
+                if not _is_valid_iso_date(cutoff):
+                    errors.append(f"temporal_routing[{rid}]: invalid cutoff_iso {cutoff!r}")
+                if not str(r.get("rule_ar") or "").strip():
+                    errors.append(f"temporal_routing[{rid}]: missing rule_ar")
+                for field in ("applies_to", "pre_cutoff_documents", "post_cutoff_documents"):
+                    refs = r.get(field)
+                    if not isinstance(refs, list) or not refs:
+                        errors.append(f"temporal_routing[{rid}]: {field} must be a non-empty list")
+                        continue
+                    for ref in refs:
+                        if ref not in seen_ids:
+                            errors.append(
+                                f"temporal_routing[{rid}]: {field} references unknown document_id {ref!r}"
+                            )
 
     if valid_regulations is not None:
         missing_runtime = valid_regulations - runtime_mapped

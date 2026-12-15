@@ -23,6 +23,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from datetime import date
 from functools import lru_cache
 from pathlib import Path
 from typing import Iterable, Optional
@@ -30,6 +31,7 @@ from typing import Iterable, Optional
 from saudi_legal_mcp.tools import get_repo_path
 from saudi_legal_mcp.tools.arabic import normalize_arabic, synonym_variants, tokenize_query
 from saudi_legal_mcp.tools.article_numbers import parse_arabic_article_number
+from saudi_legal_mcp.tools.catalog import instrument_effective_date
 from saudi_legal_mcp.tools.fts import clear_fts_cache, expand_query_term, get_fts_index
 from saudi_legal_mcp.tools.provenance import (
     DISCLAIMER,
@@ -195,7 +197,7 @@ def corpus_dir() -> Path:
     return get_repo_path() / "corpus"
 
 
-@lru_cache(maxsize=32)
+@lru_cache(maxsize=128)
 def load_corpus_file(stem: str) -> Optional[dict]:
     """Load one corpus JSON file, or None when absent/invalid."""
     path = corpus_dir() / f"{stem}.json"
@@ -266,23 +268,134 @@ def get_article(source_id: str, article_number: str | int) -> Optional[dict]:
     return found
 
 
-def _is_operative(article: dict) -> bool:
-    """Phase A + M0 gate: neither a canceled article nor a stale base text
-    predating a later amendment may ever be quoted as an in-force rule.
+_ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def _resolve_as_of_iso(as_of: Optional[str] = None) -> str:
+    """Resolve an ISO date string (YYYY-MM-DD) for effective-date gating."""
+    if as_of:
+        candidate = str(as_of).strip()[:10]
+        if _ISO_DATE_RE.match(candidate):
+            return candidate
+    return date.today().isoformat()
+
+
+def instrument_effective_status(
+    corpus: Optional[dict],
+    *,
+    as_of: Optional[str] = None,
+) -> dict:
+    """Evaluate instrument-level effective status dynamically as of `as_of`
+    (defaults to today's ISO date).
+
+    Returns:
+        {
+          "instrument_status": "in_force" | "not_yet_effective" | "superseded",
+          "not_yet_effective": bool,
+          "superseded": bool,
+          "is_operative_now": bool,
+          "effective_on_iso": Optional[str],
+          "as_of": str,
+          "published_at": Optional[str],
+          "effective_note": Optional[str],
+        }
+    """
+    ref_iso = _resolve_as_of_iso(as_of)
+    meta = corpus or {}
+    law_key = str(meta.get("law") or "").strip()
+    eff_iso = meta.get("effective_on_iso") or (
+        instrument_effective_date(law_key) if law_key else None
+    )
+    if eff_iso is not None:
+        eff_iso = str(eff_iso).strip()[:10]
+        if not _ISO_DATE_RE.match(eff_iso):
+            eff_iso = None
+
+    explicit_status = str(
+        meta.get("instrument_status")
+        or (meta.get("law_metadata") or {}).get("law_status")
+        or meta.get("law_status")
+        or ""
+    ).strip().lower()
+
+    if explicit_status in ("superseded", "canceled", "repealed"):
+        status = "superseded"
+    elif eff_iso and ref_iso < eff_iso:
+        status = "not_yet_effective"
+    else:
+        status = "in_force"
+
+    return {
+        "instrument_status": status,
+        "not_yet_effective": status == "not_yet_effective",
+        "superseded": status == "superseded",
+        "is_operative_now": status == "in_force",
+        "effective_on_iso": eff_iso,
+        "as_of": ref_iso,
+        "published_at": meta.get("published_at"),
+        "effective_note": meta.get("effective_note"),
+    }
+
+
+def source_effective_status(
+    source_id: str,
+    *,
+    as_of: Optional[str] = None,
+) -> dict:
+    """Evaluate instrument-level effective status for a runtime `source_id`."""
+    corpora = load_source_corpora(source_id)
+    if corpora:
+        return instrument_effective_status(corpora[0], as_of=as_of)
+    return instrument_effective_status({"law": source_id}, as_of=as_of)
+
+
+def _is_article_text_operative(article: dict) -> bool:
+    """Article-level check (independent of parent instrument effective date).
 
     Defense in depth (D-025): `status == "canceled"` ALWAYS fails closed here
-    even if a legacy corpus file still carries `text_status == "operative"`
-    (e.g., commercial-courts arts 38–39 prior to M0).
+    even if a legacy corpus file still carries `text_status == "operative"`.
     """
     if article.get("status") == "canceled":
         return False
     status = article.get("text_status")
-    if status in ("base_not_operative", "canceled", "historical_only"):
+    if status in (
+        "base_not_operative",
+        "canceled",
+        "historical_only",
+        "not_yet_effective",
+        "superseded",
+    ):
         return False
     if status == "operative":
         return True
     # Fail closed for legacy files without the tag.
     return article.get("status") not in ("amended", "canceled")
+
+
+def _is_operative(article: dict, *, as_of: Optional[str] = None) -> bool:
+    """Phase A + M0 + Phase 1 gate: neither a canceled article, nor a stale
+    base text predating a later amendment, nor an article from a deferred
+    instrument whose `effective_on_iso` has not yet arrived may be quoted as
+    an in-force operative rule."""
+    if not _is_article_text_operative(article):
+        return False
+    parent = article.get("_corpus")
+    if parent is not None:
+        inst = instrument_effective_status(parent, as_of=as_of)
+        if not inst["is_operative_now"]:
+            return False
+    return True
+
+
+def _is_upcoming_article(article: dict, *, as_of: Optional[str] = None) -> bool:
+    """True for non-canceled operative-wording articles belonging to a
+    published instrument that has NOT YET entered into force as of `as_of`."""
+    if not _is_article_text_operative(article):
+        return False
+    parent = article.get("_corpus")
+    if parent is None:
+        return False
+    return instrument_effective_status(parent, as_of=as_of)["not_yet_effective"]
 
 
 def _score_article(article: dict, query_terms: list[str]) -> int:
@@ -314,10 +427,16 @@ def _score_article(article: dict, query_terms: list[str]) -> int:
     return score
 
 
-def _fts_index_for(source_id: str):
+def _fts_index_for(source_id: str, *, as_of: Optional[str] = None):
     corpora = load_source_corpora(source_id)
     stems = CORPUS_FILES.get(source_id, ())
     corpora_ids = tuple(id(c) for c in corpora)
+    as_of_key = _resolve_as_of_iso(as_of)
+    content_hashes = tuple(str(c.get("content_sha256") or "") for c in corpora)
+    effective_states = tuple(
+        f"{c.get('law') or ''}:{instrument_effective_status(c, as_of=as_of_key)['instrument_status']}"
+        for c in corpora
+    )
     return get_fts_index(
         str(corpus_dir()),
         source_id,
@@ -325,6 +444,10 @@ def _fts_index_for(source_id: str):
         corpora_ids,
         iter_articles,
         _is_operative,
+        _is_upcoming_article,
+        as_of_key,
+        content_hashes,
+        effective_states,
     )
 
 
@@ -334,13 +457,16 @@ def search_articles(
     *,
     limit: int = 3,
     article_hints: Optional[Iterable[str]] = None,
+    include_upcoming: bool = False,
+    as_of: Optional[str] = None,
 ) -> list[dict]:
     """Return the best verbatim articles for a query via local SQLite FTS5/BM25.
 
     Uses an in-memory SQLite FTS5 index (zero external dependencies, 100%
     offline) combining BM25 IDF weighting, Arabic normalization/synonyms,
     direct article-number routing, and Phase A grounded hints.
-    Canceled and stale base articles never enter the operative index.
+    Canceled, stale base, and not-yet-effective articles NEVER enter the
+    default operative index (`include_upcoming=False`).
     """
     if not has_corpus(source_id):
         return []
@@ -357,14 +483,23 @@ def search_articles(
     norm_query = normalize_arabic(query.lower())
     definition_intent = any(m in norm_query for m in _DEF_MARKERS)
 
-    index = _fts_index_for(source_id)
-    return index.query_operative(
+    index = _fts_index_for(source_id, as_of=as_of)
+    results = index.query_operative(
         query,
         limit=limit,
         hint_numbers=hint_numbers,
         explicit_numbers=explicit_numbers,
         definition_intent=definition_intent,
     )
+    if not results and include_upcoming:
+        results = index.query_upcoming(
+            query,
+            limit=limit,
+            hint_numbers=hint_numbers,
+            explicit_numbers=explicit_numbers,
+            definition_intent=definition_intent,
+        )
+    return results
 
 
 def stale_matches(
@@ -372,6 +507,7 @@ def stale_matches(
     source_id: str,
     *,
     limit: int = 2,
+    as_of: Optional[str] = None,
 ) -> list[dict]:
     """Best base-scored stale rows (for the Phase A fallback gate).
 
@@ -381,7 +517,7 @@ def stale_matches(
     """
     if not has_corpus(source_id):
         return []
-    index = _fts_index_for(source_id)
+    index = _fts_index_for(source_id, as_of=as_of)
     return index.query_stale(query, limit=limit)
 
 
@@ -412,7 +548,7 @@ def article_citations(article: dict, corpus: Optional[dict] = None) -> list[dict
     return links
 
 
-def article_record(article: dict) -> dict:
+def article_record(article: dict, *, as_of: Optional[str] = None) -> dict:
     """Convert a corpus article into a quote record with provenance."""
     corpus = article.get("_corpus") or {}
     citations = article_citations(article, corpus)
@@ -422,18 +558,26 @@ def article_record(article: dict) -> dict:
         else PROVENANCE_FETCHED_OFFICIAL
     )
     fetched_at = article.get("fetched_at") or corpus.get("fetched_at")
+    inst_status = instrument_effective_status(corpus, as_of=as_of)
     is_canceled = article.get("status") == "canceled"
-    operative = _is_operative(article)
-    effective_text_status = (
-        "canceled"
-        if is_canceled
-        else article.get("text_status", "operative")
-    )
-    quote_policy = (
-        "historical_only"
-        if is_canceled
-        else ("allow_verbatim" if operative else "stale_base_not_quotable")
-    )
+    not_yet_effective = inst_status["not_yet_effective"]
+    superseded = inst_status["superseded"]
+    if is_canceled:
+        operative = False
+        effective_text_status = "canceled"
+        quote_policy = "historical_only"
+    elif not_yet_effective:
+        operative = False
+        effective_text_status = "not_yet_effective"
+        quote_policy = "not_yet_effective_notice"
+    elif superseded:
+        operative = False
+        effective_text_status = "superseded"
+        quote_policy = "historical_only"
+    else:
+        operative = _is_operative(article, as_of=as_of)
+        effective_text_status = article.get("text_status", "operative")
+        quote_policy = "allow_verbatim" if operative else "stale_base_not_quotable"
     return {
         "id": article.get("id"),
         "article_key": article.get("article_key") or article.get("id"),
@@ -443,6 +587,9 @@ def article_record(article: dict) -> dict:
         "text_origin": TEXT_ORIGIN_OFFICIAL,
         "text_status": effective_text_status,
         "is_operative": operative,
+        "instrument_status": inst_status["instrument_status"],
+        "not_yet_effective": not_yet_effective,
+        "effective_on_iso": inst_status["effective_on_iso"],
         "quote_policy": quote_policy,
         "provenance_level": provenance_level,
         "status": article.get("status", "in_force"),
@@ -467,11 +614,27 @@ def article_record(article: dict) -> dict:
     }
 
 
-def corpus_answer_markdown(quotes: list[dict], source_title: str) -> str:
+def corpus_answer_markdown(
+    quotes: list[dict],
+    source_title: str,
+    *,
+    not_yet_effective: bool = False,
+    effective_on_iso: Optional[str] = None,
+) -> str:
     """Build the ready-to-paste answer for verbatim quotes."""
     if not quotes:
         return ""
-    parts: list[str] = [f"## اقتباس رسمي — {source_title}"]
+    if not_yet_effective:
+        eff_suffix = f" — ينفذ في {effective_on_iso}" if effective_on_iso else ""
+        parts: list[str] = [
+            f"## نص رسمي منشور (غير نافذ بعد{eff_suffix}) — {source_title}",
+            (
+                f"**تنبيه نفاذ مؤجّل:** هذا النظام منشور في الجريدة الرسمية لكنه لم يدخل "
+                f"حيّز النفاذ بعد{eff_suffix}. لا يُستشهد به كحكم نافذ على الوقائع القائمة حاليًا."
+            ),
+        ]
+    else:
+        parts = [f"## اقتباس رسمي — {source_title}"]
     for quote in quotes:
         parts.append(
             build_answer_markdown(
@@ -506,14 +669,20 @@ def corpus_envelope(
     quotes: list[dict],
     *,
     citation_note: Optional[str] = None,
+    as_of: Optional[str] = None,
 ) -> dict:
     """Return the common fields for a corpus-backed response."""
     corpora = load_source_corpora(source_id)
     first = corpora[0] if corpora else {}
+    inst_status = instrument_effective_status(first, as_of=as_of)
     all_citations = [c for q in quotes for c in q.get("citations", [])]
     fetched_at = first.get("fetched_at")
     return {
         "as_of": (fetched_at or "")[:10] or None,
+        "instrument_status": inst_status["instrument_status"],
+        "not_yet_effective": inst_status["not_yet_effective"],
+        "effective_on_iso": inst_status["effective_on_iso"],
+        "effective_note": inst_status["effective_note"],
         "insufficient_evidence": not bool(quotes),
         "quotes": quotes,
         "commentary": [],
@@ -527,6 +696,8 @@ def corpus_envelope(
         "answer_markdown": corpus_answer_markdown(
             quotes,
             first.get("title_ar") or source_id,
+            not_yet_effective=inst_status["not_yet_effective"],
+            effective_on_iso=inst_status["effective_on_iso"],
         ),
         "text_origin": TEXT_ORIGIN_OFFICIAL,
         # Response-level level is only article_level when every quote has a
@@ -548,26 +719,38 @@ def corpus_envelope(
     }
 
 
-def _article_status_counts(articles: list[dict]) -> dict:
-    """Separate article counts by legal status (M0 / D-025).
+def _article_status_counts(
+    articles: list[dict],
+    *,
+    corpus: Optional[dict] = None,
+    as_of: Optional[str] = None,
+) -> dict:
+    """Separate article counts by legal status (M0 / D-025 + Phase 1 effective gate).
 
     `article_count` is total stored records (including canceled) and is never
     presented as the count of in-force articles.
     """
-    in_force = sum(1 for a in articles if a.get("status", "in_force") == "in_force")
-    amended = sum(1 for a in articles if a.get("status") == "amended")
-    added = sum(1 for a in articles if a.get("status") == "added")
-    canceled = sum(1 for a in articles if a.get("status") == "canceled")
-    active = sum(1 for a in articles if a.get("status") != "canceled")
-    operative = sum(1 for a in articles if _is_operative(a))
+    annotated = (
+        [{**a, "_corpus": corpus} if "_corpus" not in a else a for a in articles]
+        if corpus is not None
+        else articles
+    )
+    in_force = sum(1 for a in annotated if a.get("status", "in_force") == "in_force")
+    amended = sum(1 for a in annotated if a.get("status") == "amended")
+    added = sum(1 for a in annotated if a.get("status") == "added")
+    canceled = sum(1 for a in annotated if a.get("status") == "canceled")
+    active = sum(1 for a in annotated if a.get("status") != "canceled")
+    operative = sum(1 for a in annotated if _is_operative(a, as_of=as_of))
+    upcoming = sum(1 for a in annotated if _is_upcoming_article(a, as_of=as_of))
     return {
-        "article_count": len(articles),
+        "article_count": len(annotated),
         "active_count": active,
         "in_force_count": in_force,
         "amended_count": amended,
         "added_count": added,
         "canceled_count": canceled,
         "operative_count": operative,
+        "upcoming_count": upcoming,
         "status_breakdown": {
             "in_force": in_force,
             "amended": amended,
@@ -577,16 +760,20 @@ def _article_status_counts(articles: list[dict]) -> dict:
     }
 
 
-def corpus_file_stats(stem: str) -> dict:
+def corpus_file_stats(stem: str, *, as_of: Optional[str] = None) -> dict:
     """Counts for one corpus file (no merging). Used to avoid the ambiguous
     pdpl=81 single number: pdpl-law is 43, pdpl-exec-regulations is 38."""
     corpus = load_corpus_file(stem)
     if not corpus:
         return {}
     articles = corpus.get("articles", [])
+    inst_status = instrument_effective_status(corpus, as_of=as_of)
     return {
         "stem": stem,
-        **_article_status_counts(articles),
+        "instrument_status": inst_status["instrument_status"],
+        "not_yet_effective": inst_status["not_yet_effective"],
+        "effective_on_iso": inst_status["effective_on_iso"],
+        **_article_status_counts(articles, corpus=corpus, as_of=as_of),
         "verbatim_count": sum(
             1 for a in articles if a.get("text_origin") == TEXT_ORIGIN_OFFICIAL
         ),
@@ -596,15 +783,19 @@ def corpus_file_stats(stem: str) -> dict:
     }
 
 
-def corpus_stats(source_id: str) -> dict:
+def corpus_stats(source_id: str, *, as_of: Optional[str] = None) -> dict:
     """Counts used by list_legal_domains and tests."""
     corpora = load_source_corpora(source_id)
     if not corpora:
         return {}
-    articles = [a for c in corpora for a in c.get("articles", [])]
+    articles = [{**a, "_corpus": c} for c in corpora for a in c.get("articles", [])]
+    inst_status = instrument_effective_status(corpora[0], as_of=as_of)
     return {
         "instrument_count": len(corpora),
-        **_article_status_counts(articles),
+        "instrument_status": inst_status["instrument_status"],
+        "not_yet_effective": inst_status["not_yet_effective"],
+        "effective_on_iso": inst_status["effective_on_iso"],
+        **_article_status_counts(articles, as_of=as_of),
         "verbatim_count": sum(
             1 for a in articles if a.get("text_origin") == TEXT_ORIGIN_OFFICIAL
         ),

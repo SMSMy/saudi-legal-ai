@@ -159,7 +159,7 @@ def test_list_legal_domains_reports_provenance_distribution_not_verified_count()
     assert coverage["aml-law"]["article_count"] == 52
     assert coverage["civil-transactions-law"]["article_count"] == 721
     assert coverage["pdpl"]["article_count"] == 43 + 38
-    assert coverage["commercial-courts"]["article_count"] == 94
+    assert coverage["commercial-courts"]["article_count"] == 96
     assert coverage["commercial-courts-exec-reg"]["article_count"] == 281
     assert coverage["companies-law"]["article_count"] == 281
     assert coverage["arbitration-law"]["article_count"] == 58
@@ -169,7 +169,7 @@ def test_list_legal_domains_reports_provenance_distribution_not_verified_count()
     assert coverage["whistleblower-protection"]["article_count"] == 37
     assert coverage["enforcement-law"]["article_count"] == 65
     assert coverage["enforcement-exec-reg"]["article_count"] == 54
-    assert coverage["pleadings-law"]["article_count"] == 242
+    assert coverage["pleadings-law"]["article_count"] == 243
     assert coverage["pleadings-exec-reg"]["article_count"] == 639
     assert coverage["judicial-costs-law"]["article_count"] == 23
     assert coverage["judicial-costs-exec-reg"]["article_count"] == 17
@@ -207,7 +207,7 @@ def test_list_legal_domains_reports_provenance_distribution_not_verified_count()
     assert files["sports-law"]["article_count"] == 97
     assert files["aml-law"]["article_count"] == 52
     assert files["civil-transactions-law"]["article_count"] == 721
-    assert files["commercial-courts"]["article_count"] == 94
+    assert files["commercial-courts"]["article_count"] == 96
     assert files["commercial-courts-exec-reg"]["article_count"] == 281
     assert files["companies-law"]["article_count"] == 281
     assert files["arbitration-law"]["article_count"] == 58
@@ -217,7 +217,7 @@ def test_list_legal_domains_reports_provenance_distribution_not_verified_count()
     assert files["whistleblower-protection"]["article_count"] == 37
     assert files["enforcement-law"]["article_count"] == 65
     assert files["enforcement-exec-reg"]["article_count"] == 54
-    assert files["pleadings-law"]["article_count"] == 242
+    assert files["pleadings-law"]["article_count"] == 243
     assert files["pleadings-exec-reg"]["article_count"] == 639
     assert files["judicial-costs-law"]["article_count"] == 23
     assert files["judicial-costs-exec-reg"]["article_count"] == 17

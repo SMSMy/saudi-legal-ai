@@ -600,7 +600,7 @@ def build_article_ops(article: dict) -> list[dict]:
             "parse_note": "addition row: pulled text is the operative text; op is informational",
         }
         return [op]
-    if status != "amended":
+    if status != "amended" or article.get("text_status") == "operative":
         return []
     segments = split_segments(article.get("amendment_history") or "")
     ops: list[dict] = []

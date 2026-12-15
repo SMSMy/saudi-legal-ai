@@ -21,12 +21,15 @@ from typing import Optional
 from saudi_legal_mcp.tools import get_repo_path
 from saudi_legal_mcp.tools.provenance import (
     DISCLAIMER,
+    PROVENANCE_FETCHED_OFFICIAL,
     PROVENANCE_LINKED_DOCUMENT,
     PROVENANCE_LINKED_PORTAL,
     PROVENANCE_UNLINKED,
+    TEXT_ORIGIN_CORPUS_METADATA,
     TEXT_ORIGIN_HAND_WRITTEN,
     best_provenance_level,
     build_answer_markdown,
+    build_status_banner,
     citation,
     citations_for_document,
     document_reference,
@@ -142,27 +145,330 @@ _LEGAL_FIELDS = frozenset({
 # Core read function (graduated interface — step 4 of implementation plan)
 # ---------------------------------------------------------------------------
 
+def _corpus_doc_citations(corpora: list[dict]) -> list[dict]:
+    """Build deduplicated official document citations from corpus metadata."""
+    out: list[dict] = []
+    seen: set[str] = set()
+    for corpus in corpora:
+        url = (corpus.get("document_url") or "").strip()
+        if not url or url in seen:
+            continue
+        seen.add(url)
+        out.append(citation(url, title=corpus.get("title_ar")))
+    return out
+
+
+def _build_corpus_overview_markdown(
+    regulation: str,
+    corpora: list[dict],
+    stats: dict,
+    inst_status: dict,
+    related: list[dict],
+    temporal: list[dict],
+) -> str:
+    """Generate a clean, single-source-of-truth structural overview strictly
+    from the official fetched corpus JSON and unified catalog — never from
+    stale hand-written Markdown summaries (zero hand-typed article numbers,
+    zero `[يحتاج تحقق]` placeholders)."""
+    primary = corpora[0] if corpora else {}
+    title_ar = primary.get("title_ar") or regulation
+    lines: list[str] = [f"# {title_ar} (`{regulation}`)", ""]
+
+    lines.append("## البيانات الرسمية (مُولَّدة من المتن المسحوب)")
+    for idx, corpus in enumerate(corpora):
+        if len(corpora) > 1:
+            lines.append(f"### الوثيقة {idx + 1}: {corpus.get('title_ar') or corpus.get('law')}")
+        if corpus.get("instrument"):
+            lines.append(f"- **أداة الإصدار:** {corpus['instrument']}")
+        if corpus.get("publisher"):
+            lines.append(f"- **الجهة الناشرة:** {corpus['publisher']}")
+        if corpus.get("document_url"):
+            lines.append(f"- **الرابط الرسمي للوثيقة:** {corpus['document_url']}")
+        if corpus.get("fetched_at"):
+            lines.append(f"- **تاريخ سحب المتن:** {str(corpus['fetched_at'])[:10]}")
+        if corpus.get("published_at"):
+            lines.append(f"- **تاريخ النشر:** {corpus['published_at']}")
+        eff = corpus.get("effective_on_iso") or (
+            inst_status.get("effective_on_iso") if idx == 0 else None
+        )
+        if eff:
+            lines.append(f"- **تاريخ النفاذ:** {eff}")
+        if corpus.get("effective_note"):
+            lines.append(f"- **ملاحظة النفاذ:** {corpus['effective_note']}")
+
+    status_code = inst_status.get("instrument_status", "in_force")
+    if status_code == "not_yet_effective":
+        eff_iso = inst_status.get("effective_on_iso") or "غير محدد"
+        status_label = f"منشور رسمياً ولم يدخل حيّز النفاذ بعد (النفاذ المتوقع: {eff_iso})"
+    elif status_code == "superseded":
+        status_label = "ملغى أو مستبدل — للعلم التاريخي فقط"
+    else:
+        status_label = "نافذ حاليًا"
+    lines.append(f"- **حالة النفاذ على مستوى النظام:** {status_label}")
+    lines.append("")
+
+    lines.append("## إحصاءات المتن الرسمي المسحوب")
+    lines.append(f"- **إجمالي المواد المسحوبة:** {stats.get('article_count', 0)}")
+    lines.append(f"- **المواد النافذة القابلة للاقتباس الحرفي الآن:** {stats.get('operative_count', 0)}")
+    if stats.get("upcoming_count", 0) > 0:
+        lines.append(f"- **مواد منشورة بانتظار دخول النفاذ:** {stats['upcoming_count']}")
+    non_op_amended = max(
+        0,
+        stats.get("active_count", 0)
+        - stats.get("operative_count", 0)
+        - stats.get("upcoming_count", 0),
+    )
+    if non_op_amended > 0:
+        lines.append(
+            f"- **مواد معدّلة بنص أساسي غير موحّد (تُعرض بسجل التعديل الرسمي فقط):** {non_op_amended}"
+        )
+    if stats.get("canceled_count", 0) > 0:
+        lines.append(f"- **مواد ملغاة معزولة عن الاسترجاع النافذ:** {stats['canceled_count']}")
+    lines.append(
+        f"- **طريقة الاقتباس الموثّق:** استخدم الأداة "
+        f"`search_legal_provision(query=..., source_id='{regulation}')` "
+        "للوصول إلى النص الحرفي الرسمي لأي مادة."
+    )
+    lines.append("")
+
+    chapters: list[str] = []
+    seen_ch: set[str] = set()
+    for corpus in corpora:
+        for art in corpus.get("articles", []):
+            ch = (art.get("chapter") or "").strip()
+            if ch and ch not in seen_ch:
+                seen_ch.add(ch)
+                chapters.append(ch)
+    if chapters:
+        lines.append("## الفهرس الهيكلي للأبواب والفصول")
+        for ch in chapters:
+            lines.append(f"- {ch}")
+        lines.append("")
+
+    if related:
+        lines.append("## الأنظمة واللوائح المرتبطة")
+        for item in related:
+            sid = item.get("runtime_source_id") or item.get("document_id")
+            rel_title = item.get("title_ar") or sid
+            note = item.get("note_ar") or ""
+            suffix = f" — {note}" if note else ""
+            lines.append(f"- **{rel_title}** (`{sid}`){suffix}")
+        lines.append("")
+
+    if temporal:
+        lines.append("## قواعد التوجيه الزمني")
+        for rule in temporal:
+            cutoff = rule.get("cutoff_iso") or ""
+            guide = rule.get("guidance_ar") or ""
+            prefix = f"تاريخ الفصل `{cutoff}`: " if cutoff else ""
+            lines.append(f"- {prefix}{guide}")
+        lines.append("")
+
+    return "\n".join(lines).strip()
+
+
+def _read_corpus_source_overview(
+    regulation: str,
+    *,
+    verification_status: str,
+    section: Optional[str],
+    include_content: bool,
+    max_chars: int,
+) -> dict:
+    """Single-source-of-truth view for corpus-backed instruments.
+
+    Never serves stale hand-written Markdown summaries (`sources/<id>.md`)
+    when an official verbatim corpus exists.  Returns official metadata,
+    official document URL(s), corpus statistics, paired instruments, temporal
+    routing rules, and — when `include_content=True` — an auto-generated
+    structural overview built exclusively from `corpus/` + `catalog.json`.
+    """
+    from saudi_legal_mcp.tools.catalog import (
+        paired_instruments,
+        temporal_routing_rules,
+    )
+    from saudi_legal_mcp.tools.corpus import (
+        corpus_stats,
+        load_source_corpora,
+        source_effective_status,
+    )
+
+    corpora = load_source_corpora(regulation)
+    stats = corpus_stats(regulation)
+    inst_status = source_effective_status(regulation)
+    related = paired_instruments(regulation)
+    temporal = temporal_routing_rules(regulation)
+    doc_citations = _corpus_doc_citations(corpora)
+
+    primary_doc: Optional[dict] = None
+    if doc_citations:
+        first = doc_citations[0]
+        primary_doc = {
+            "url": first["url"],
+            "link_type": first["link_type"],
+            "is_deep_link": first["is_deep_link"],
+            "label": first["label"],
+            "title": corpora[0].get("title_ar") if corpora else None,
+        }
+
+    full_overview = _build_corpus_overview_markdown(
+        regulation, corpora, stats, inst_status, related, temporal
+    )
+
+    content: Optional[str] = None
+    content_truncated = False
+    sections_index: Optional[list[str]] = None
+    legacy_summary_suppressed = False
+
+    if section:
+        extracted = _extract_section(full_overview, section, max_chars)
+        if extracted is not None:
+            content = extracted
+            content_truncated = len(content) >= max_chars
+            if content_truncated:
+                sections_index = _extract_headings(full_overview)
+        else:
+            content = None
+            legacy_summary_suppressed = True
+        citations = doc_citations
+    elif include_content:
+        if len(full_overview) > max_chars:
+            content = full_overview[:max_chars]
+            content_truncated = True
+            sections_index = _extract_headings(full_overview)
+        else:
+            content = full_overview
+        citations = doc_citations
+    else:
+        citations = []
+
+    fetched_at = stats.get("fetched_at")
+    provenance_level = PROVENANCE_FETCHED_OFFICIAL if citations else PROVENANCE_UNLINKED
+
+    if inst_status["not_yet_effective"]:
+        banner = build_status_banner(
+            code="not_yet_effective",
+            effective_on_iso=inst_status["effective_on_iso"],
+            fetched_at=fetched_at,
+        )
+    else:
+        banner = build_status_banner(
+            code="official_operative",
+            fetched_at=fetched_at,
+            note_ar=(
+                "بطاقة تعريف وفهرس هيكلي مُولَّد من المتن الرسمي المسحوب — "
+                "للاقتباس الحرفي من مادة محددة استخدم search_legal_provision"
+            ),
+        )
+
+    if legacy_summary_suppressed:
+        retrieval_hint = (
+            f"تم إيقاف عرض الملخص اليدوي القديم لهذا النظام حفاظاً على مصدر حقيقة واحد. "
+            f"للبحث عن «{section}» واقتباس النص الرسمي الحرفي، استخدم "
+            f"search_legal_provision(query='{section}', source_id='{regulation}')."
+        )
+        answer_body = retrieval_hint
+    elif not include_content and not section:
+        retrieval_hint = (
+            f"للاقتباس الحرفي الموثّق استخدم search_legal_provision(query=..., source_id='{regulation}'). "
+            "ولعرض البطاقة التعريفية والفهرس الهيكلي المُولَّد من المتن الرسمي مرّر include_content=True."
+        )
+        answer_body = None
+    else:
+        retrieval_hint = (
+            f"للاقتباس الحرفي الموثّق من مادة محددة استخدم "
+            f"search_legal_provision(query=..., source_id='{regulation}')."
+        )
+        answer_body = content
+
+    answer_core = build_answer_markdown(
+        title=f"{regulation}" + (f" — {section}" if section else ""),
+        content=answer_body,
+        citations=citations,
+        text_origin=TEXT_ORIGIN_CORPUS_METADATA,
+        provenance_level=provenance_level,
+        fetched_at=fetched_at,
+        citation_note=None,
+    )
+    answer = f"{banner['markdown']}\n\n{answer_core}"
+
+    primary_sha = corpora[0].get("content_sha256") if corpora else None
+    return {
+        "source_id": regulation,
+        "verification_status": verification_status,
+        "verification_status_explanation": human_status(verification_status),
+        "single_source_of_truth": "verbatim_corpus",
+        "preferred_tool": "search_legal_provision",
+        "legacy_summary_suppressed": legacy_summary_suppressed,
+        "content": content,
+        "content_available": True,
+        "content_truncated": content_truncated,
+        "sections_index": sections_index,
+        "retrieval_hint": retrieval_hint,
+        "citations": citations,
+        "citation_note": None,
+        "text_origin": TEXT_ORIGIN_CORPUS_METADATA,
+        "provenance_level": provenance_level,
+        "fetched_at": fetched_at,
+        "corpus_stats": stats,
+        "instrument_status": inst_status["instrument_status"],
+        "not_yet_effective": inst_status["not_yet_effective"],
+        "effective_on_iso": inst_status["effective_on_iso"],
+        "related_instruments": related,
+        "temporal_routing": temporal,
+        "status_banner": banner,
+        "provenance": provenance_envelope(
+            citations,
+            fetched_at=fetched_at,
+            sha256=primary_sha,
+            freshness="fetched_official",
+            citation_note=None,
+        ),
+        "source_document": primary_doc,
+        "answer_markdown": answer,
+        "quotes": [],
+        "commentary": [],
+        "disclaimer": DISCLAIMER,
+    }
+
+
 def read_source(
     regulation: str,
     section: Optional[str] = None,
     include_content: bool = False,
     max_chars: int = 6000,
+    *,
+    allow_legacy_summary: bool = False,
 ) -> dict:
     """Return structured information about an official Saudi regulation.
 
-    Text returned here is a HAND-WRITTEN SUMMARY of the current corpus, not an
-    official verbatim text.  The response says so in `text_origin` and in
-    `answer_markdown`.  Article-level verbatim quotes live in `corpus/` and are
-    served by `search_legal_provision` / `get_legal_article`.
+    Single-source-of-truth contract (v0.7 Phase 2):
+      - When an official verbatim corpus exists for `regulation` (and
+        `allow_legacy_summary` is False), returns official metadata, official
+        document URL(s), corpus statistics, paired instruments, temporal
+        routing, and (when `include_content=True`) a clean structural overview
+        generated directly from `corpus/` + `catalog.json` — NEVER the stale
+        hand-written Markdown summary file.
+      - When no verbatim corpus exists (summary-only sources, private
+        rulebooks, or reference indices), returns the labelled hand-written
+        summary (`text_origin: "hand_written_summary"`).
+
+    Article-level verbatim quotes live in `corpus/` and are served by
+    `search_legal_provision`.
 
     Args:
-        regulation:      A key from VALID_REGULATIONS.
-        section:         Optional section hint (e.g. "المادة 74").
-                         When provided, only lines near that heading are returned.
-        include_content: When True, full text is included (capped at max_chars).
-                         Default False — returns metadata + summary only.
-        max_chars:       Maximum characters of content to return when
-                         include_content=True (default 6000).
+        regulation:           A key from VALID_REGULATIONS.
+        section:              Optional section hint. For corpus-backed laws,
+                              searches the generated structural overview and
+                              directs article/topic queries to
+                              `search_legal_provision`.
+        include_content:      When True, includes overview/summary content
+                              (capped at max_chars). Default False.
+        max_chars:            Maximum characters of content to return
+                              (default 6000).
+        allow_legacy_summary: Internal opt-in for backwards-compatible tests
+                              explicitly inspecting legacy summary files.
+                              Not exposed on the MCP tool surface.
 
     Returns:
         dict matching SourceResponse schema (see schemas.py).
@@ -186,6 +492,24 @@ def read_source(
     # Load manifest if available (populated in step 3)
     manifest = _load_manifest(regulation)
     verification_status = manifest.get("verification_status", "unverified") if manifest else "unverified"
+
+    from saudi_legal_mcp.tools.catalog import (
+        allows_verbatim_quotes,
+        paired_instruments,
+        source_authority_type,
+        temporal_routing_rules,
+    )
+    from saudi_legal_mcp.tools.corpus import has_corpus
+
+    corpus_backed = has_corpus(regulation) and allows_verbatim_quotes(regulation)
+    if corpus_backed and not allow_legacy_summary:
+        return _read_corpus_source_overview(
+            regulation,
+            verification_status=verification_status,
+            section=section,
+            include_content=include_content,
+            max_chars=max_chars,
+        )
 
     full_text = source_path.read_text(encoding="utf-8")
     document = document_reference(full_text)
@@ -228,8 +552,16 @@ def read_source(
             "مباشرة. ابحث داخل البوابة للوصول للنص الدقيق."
         )
 
+    auth_type = source_authority_type(regulation)
+    banner_code = (
+        "private_rulebook"
+        if auth_type in ("private_rulebook", "institutional_rules")
+        else "summary_only"
+    )
+    banner = build_status_banner(code=banner_code)
+
     provenance_level = best_provenance_level(citations)
-    answer = build_answer_markdown(
+    answer_core = build_answer_markdown(
         title=f"{regulation}" + (f" — {section}" if section else ""),
         content=content,
         citations=citations,
@@ -238,11 +570,19 @@ def read_source(
         fetched_at=None,
         citation_note=citation_note,
     )
+    answer = f"{banner['markdown']}\n\n{answer_core}"
 
     return {
         "source_id": regulation,
         "verification_status": verification_status,
         "verification_status_explanation": human_status(verification_status),
+        "single_source_of_truth": (
+            "legacy_summary_override" if corpus_backed else "hand_written_summary"
+        ),
+        "preferred_tool": (
+            "search_legal_provision" if corpus_backed else "get_regulation_source"
+        ),
+        "legacy_summary_suppressed": False,
         "content": content,
         "content_available": True,
         "content_truncated": content_truncated,
@@ -256,6 +596,9 @@ def read_source(
         "text_origin": TEXT_ORIGIN_HAND_WRITTEN,
         "provenance_level": provenance_level,
         "fetched_at": None,
+        "related_instruments": paired_instruments(regulation),
+        "temporal_routing": temporal_routing_rules(regulation),
+        "status_banner": banner,
         "provenance": provenance_envelope(
             citations,
             fetched_at=None,

@@ -24,16 +24,16 @@
 > network calls in the request path.
 
 **ما يميزها:**
-- ✅ **اقتباس رسمي حرفي** من **46 ملف متن (4,584 مادة رسمية)** في `corpus/` مع رابط وتاريخ سحب و`sha256` وعزل تلقائي للمواد الملغاة والمعدّلة، لا ملخص يُقدَّم كنص نظامي
-- ✅ **إسناد وسجل موحّد (`catalog.json`)**: فصل صريح بين الصكوك السعودية الحرفية (`46`) والملخص الوحيد (`zatca-e-invoicing`) والقواعد الرياضية (`fifa-rstp` / `sports-law-saff`) والمراجع، مع **9 من 10 مهارات بلا فجوات**
-- ✅ **بحث محلي فائق السرعة (FTS5/BM25)** بمتوسط `P95 ≈ 12ms < 50ms`، مع عقد `agent_retrieval_mode` يعمل ذاتيًا دون متصفح ويزوّد الوكيل ذي المتصفح بروابط التحقق الرسمية عند المواد المعدّلة أو الملغاة
-- ✅ سيرفر استرجاع خالص — أي نموذج يعمل، والمفاتيح خارج النواة، بلا Docker ولا مفاتيح خارجية
+- ✅ **اقتباس رسمي حرفي مع فصل صارم للنفاذ والتعديل**: **46 ملف متن (4,587 مادة رسمية)**: **4,127** مادة نافذة قابلة للاقتباس الآن (تشمل 6 أنظمة بنسخها الرسمية الموحّدة من وزارة العدل وسدايا)، و**176** مادة لثلاثة أنظمة ملكية فكرية منشورة مؤجَّلة النفاذ حتى `2027-05-26` معزولة ببوابة نفاذ، و**121** مادة معدّلة في هيئة الخبراء تُعرض بسجل تعديلها الرسمي الكامل (موسومًا «ليس نصًا موحّدًا»)، و**163** مادة ملغاة معزولة تمامًا
+- ✅ **مصدر حقيقة واحد + سجل موحّد (`catalog.json`)**: الأنظمة ذات المتن الرسمي لا تعيد الملخصات اليدوية القديمة في `get_regulation_source` بل بطاقة تعريف وفهرسًا هيكليًا مُولَّدًا من `corpus/`؛ مع فصل واضح بين الصكوك السعودية الحرفية (`46`) والملخص الوحيد (`zatca-e-invoicing`) والقواعد الرياضية (`fifa-rstp` / `sports-law-saff`) والمراجع، وقواعد `paired_instruments` و`temporal_routing` و**9 من 10 مهارات بلا فجوات**
+- ✅ **بحث محلي فائق السرعة (FTS5/BM25)** مع كاش SQLite دائم على القرص بمفتاح `content_sha256` (`P95 ≈ 12ms < 50ms`)، وعقد `agent_retrieval_mode` يعمل ذاتيًا دون متصفح
+- ✅ سيرفر استرجاع خالص لأي عميل MCP — أي نموذج يعمل، بلا Docker وبلا مفاتيح API، وبلا ادعاء بوجود قضاء/أحكام منشورة حتى بناء مسار أحكام موثّق
 
 **What it does:**
-- ✅ **Official verbatim quotes** from **46 corpus files (4,584 official articles)** in `corpus/` with official URL, fetch timestamp, `sha256`, and automatic fail-closed isolation of canceled/amended articles — not a summary dressed as statute
-- ✅ **Unified catalog & honest provenance (`catalog.json`)**: strict separation across Saudi legislation (`46` verbatim, `1` summary-only), private sports rulebooks (`2`), and reference indices (`5`), with **9 of 10 domains at zero gaps**
-- ✅ **Fast local FTS5/BM25 retrieval** (`P95 ≈ 12ms < 50ms`) plus `agent_retrieval_mode` (fully self-contained offline, while supplying official verification URLs when a browser-capable agent needs to inspect amended/canceled articles)
-- ✅ Pure retrieval — any model works; no Docker, no Anthropic SDK, no external keys
+- ✅ **Official verbatim quotes with operative/effective-date gates**: **46 corpus files (4,587 official articles)** — **4,127** currently in-force operative articles (including 6 MOJ/SDAIA officially consolidated statutes), **176** published-but-not-yet-effective IP articles gated until `2027-05-26`, **121** BOE amended articles transparently surfacing full non-consolidated amendment records, and **163** canceled articles isolated fail-closed
+- ✅ **Single source of truth & unified catalog (`catalog.json`)**: corpus-backed statutes return auto-generated official metadata/overviews in `get_regulation_source` (never stale hand-written summaries); strict separation across Saudi legislation (`46` verbatim, `1` summary-only), private sports rulebooks (`2`), and reference indices (`5`), plus catalog-driven `paired_instruments` and `temporal_routing` rules, with **9 of 10 domains at zero gaps**
+- ✅ **Fast local FTS5/BM25 retrieval** with persistent on-disk SQLite caching keyed by `content_sha256` (`P95 ≈ 12ms < 50ms`) and offline-first `agent_retrieval_mode`
+- ✅ Pure retrieval for any MCP client — any model works; no Docker, no external SDKs or keys, and no fabricated judicial-precedent coverage until an official verified precedent source is added
 
 ---
 
@@ -78,17 +78,19 @@ openclaw mcp reload
 
 ## 🛠️ الأدوات | Tools
 
+> **المسار الافتراضي للوكيل:** ابدأ دائمًا بـ `search_legal_provision` للحصول على اقتباسات حرفية نافذة (`quotes[]`) مع `status_banner` و`related_instruments`، واستدعِ `get_legal_skill` عند الحاجة إلى منهجية التحليل المجالي، و`list_legal_domains` لاكتشاف `source_id` الصالحة.
+
 | الأداة | الوصف |
 |--------|---------|
-| `get_legal_skill` | استرجاع/تحميل المهارات القانونية المجالية بالكامل (أو metadata / section فقط) |
-| `get_regulation_source` | قراءة **الملخص المكتوب يدوياً** لمصدر نظامي (metadata افتراضياً؛ include_content للنص). كل نتيجة تحمل `text_origin: hand_written_summary` و`provenance_level`، ولا تُقدَّم كنص رسمي. **روابط موثقة**: `link_type` يميّز `portal` عن `law_document_url` عن `direct_article_url` |
-| `get_legal_context` | تجميع سياق قانوني موحّد (مهارة + مصدر + حالة في استدعاء واحد) |
-| `search_contract_risks` | بحث في مخاطر العقود مع policy enforcement (evidence إلزامي) |
-| `list_legal_domains` | قائمة المجالات والمصادر مع **توزيع مستويات الإسناد** (وثيقة/بوابة/مُسحوب/مادة)، لا `verified_count` |
-| `get_source_status` | حالة المصدر: verification_status + صياغة عربية مفهومة (لا مصطلحات داخلية) + تحذير منتهي الصلاحية |
-| `report_source_issue` | تسجيل مشكلة في مصدر (يتطلب ENABLE_LOCAL_REPORTS=true) |
-| `search_legal_provision` | **يبحث المخزن الحرفي أولاً**: يعيد `quotes[]` بـ`text_origin: official_verbatim` مع رابط وتاريخ سحب. إن لم يجد، يبحث في الملخص موسوماً `hand_written_summary`. بوابة 0.7 تبقى على الملخص فقط، لا على الاقتباس الحرفي |
-| `get_legal_brief` | مذكرة موحّدة من مهارة + نصوص + مخاطر تختتم بقسم "المصادر والروابط". **بوابات إلزامية**: `insufficient_evidence` عند نقص الدليل أو هيمنة `[يحتاج تحقق]` |
+| `search_legal_provision` | **الأداة الأساسية (Corpus-first)**: تبحث في المتن الرسمي النافذ أولاً وتعيد `quotes[]` بـ`text_origin: official_verbatim` مع رابط رسمي وتاريخ سحب وشريط `status_banner` وقواعد `related_instruments` / `temporal_routing`. تعزل الأنظمة المؤجّلة النفاذ (`require_in_force=True` يمتنع صراحةً) والمواد الملغاة والمعدّلة (مع إظهار سجل تعديل BOE الكامل موسوماً غير موحّد) |
+| `get_legal_skill` | استرجاع/تحميل أدلة التفكير المجالية (`text_origin: reasoning_guide` — ليست نصًا نظاميًا ولا تُقتبس كحكم) |
+| `get_regulation_source` | **مصدر حقيقة واحد**: للأنظمة ذات المتن الرسمي، تُرجع الميتاداتا الرسمية والرابط وإحصاءات المتن وفهرسًا هيكليًا مُولَّدًا آليًا (`text_origin: corpus_metadata_generated`) بلا ملخصات يدوية قديمة ولا `[يحتاج تحقق]`. أما المصادر بلا متن محلي فترجع ملخصها اليدوي (`hand_written_summary`) موسوماً صراحةً |
+| `list_legal_domains` | قائمة المجالات والمصادر مع `catalog_counts` وتغطية المهارات وتوزيع مستويات الإسناد (لا `verified_count`) |
+| `get_legal_brief` | مذكرة موحّدة من مهارة + نصوص + مخاطر مع شريط `status_banner` وبوابات الامتناع عند نقص الدليل أو هيمنة `[يحتاج تحقق]` |
+| `get_legal_context` | حزمة ميتاداتا سريعة لمراجعة العقود (مهارة + مصدر + أنماط مخاطر العقد؛ للاقتباس الحرفي اتبعها بـ `search_legal_provision`) |
+| `search_contract_risks` | بحث في مخاطر العقود (`saudi-contract-risk-dataset.csv` فقط، بـ 0 علامات `[يحتاج تحقق]`) مع `enforce_evidence` |
+| `get_source_status` | حالة المصدر بصياغة عربية واضحة (`verification_status_explanation`) بلا مصطلحات داخلية خام |
+| `report_source_issue` | تسجيل تقرير محلي بمشكلة في مصدر (معطَّل افتراضيًا؛ يتطلب `ENABLE_LOCAL_REPORTS=true`) |
 
 **سياسة الأدلة (evidence policy):** لا ادعاء بلا citation داخل المستودع. أي نتيجة يجب أن تحمل `evidence[]` أو `insufficient_evidence: true`. عند اقتطاع المحتوى الطويل يُعاد `sections_index` (فهرس العناوين) ليكتشف الوكيل الأقسام البعيدة بدل تخمينها.
 
@@ -106,8 +108,8 @@ python scripts/verify_release.py
 |---------|-----------|
 | `generate_manifests.py --check` | تعديل مصدر بدون تحديث الـmanifest (sha256 غير متطابق → exit 1 برسالة إرشادية دقيقة) |
 | `validate_manifests.py` | manifests ناقصة/يتيمة/ذات حقول قانونية بلا مراجعة بشرية |
-| `pytest tests/ -q` | **323 اختبارًا** — تشمل حراسة تسجيل الأدوات، بوابات الصدق وعزل المواد الملغاة/المعدّلة، فصل القواعد الخاصة عن التشريع السعودي، الفهرسة المحلية FTS5، تغطية المصادر بأسئلة eval، وحقن الأوامر |
-| حالات Phase A الذهبية + مقارنة الـeval | التحقق السلوكي من عزل المواد المعدّلة (`stale-wins`)، وتقييم **104 أسئلة** (انحدار `citation_precision`/`source_recall` بأكثر من 1% → تنبيه/فشل صريح) |
+| `pytest tests/ -q` | اختبارات آلية شاملة — حراسة تسجيل الأدوات، مصدر الحقيقة الواحد، بوابة النفاذ المؤجّل، عزل المواد الملغاة/المعدّلة، كاش FTS5 الدائم، فصل القواعد الخاصة عن التشريع السعودي، وحقن الأوامر |
+| حالات Phase A الذهبية + تقييم الانحدار الأساسي (`evals/`) | التحقق السلوكي من عزل المواد المعدّلة (`stale-wins`)، إضافةً إلى تقييم انحدار أساسي على **104 أسئلة** بمسار الملخص (مطابقة كلمات مفتاحية: `precision = 98.3%`, `recall = 92.5%` — **ليس** تقييمًا صارمًا لأرقام المواد؛ ستضيف المرحلة 3 مجموعة محجوبة صارمة لـ `expected_article_id` والامتناع وأزواج القديم/المعدّل) |
 
 **Evidence bundle:** `generate_release_evidence.py` ينتج `releases/<version>-evidence.json` —
 مصدر الحقيقة المعلن لأي إصدار، وكل رقم فيه مسحوب من تشغيل فعلي
@@ -121,15 +123,15 @@ python scripts/verify_release.py
 |--------|---------|
 | `skills/` | **10 مهارات قانونية** (تضم `statement-of-claim` لصحيفة الدعوى القضائية — وتُضاف أمثلة الصحائف المجهّلة في التحديث القادم) — **9 من أصل 10 مهارات بلا فجوات**؛ كل ملف يبدأ بتنبيه أنه **دليل تفكير لا نص نظامي** |
 | `catalog/` | سجل موحّد (`catalog.json`) بـ **54 مدخلًا** يفصل بين الصكوك السعودية الحرفية (`46`)، والملخص الوحيد (`zatca-e-invoicing`)، والقواعد الرياضية (`fifa-rstp`، `sports-law-saff`)، والمراجع (`5`)؛ مع فجوة تقنية وحيدة موثّقة (`vat-exec-regulations` لفساد ترميز RTL في ملفات PDF ZATCA) |
-| `corpus/` | **46 ملف متن رسمي (45 مصدرًا تشغيلًا / 4,584 مادة)** مسحوبة حرفيًا من BOE وMOJ وUQN وHRSD (تشمل المعاملات المدنية 721، العمل 245 ولوائحه، التأمينات وساند، الإثبات، المرافعات ولائحتها، المحاكم التجارية ولائحتها، التنفيذ الجديد 1447هـ ولائحته 1448هـ، التكاليف القضائية، الشركات، الإفلاس، التحكيم، العقار الكامل، الضريبة VAT/RETT، الملكية الفكرية الخماسية 1447–1448هـ، المحاماة ولائحتها، الرياضة 1447هـ، المنافسة، مكافحة غسل الأموال، الوكالات التجارية، التعاملات الإلكترونية، وحماية البيانات وحماية المبلغين) — مع `fetched_at` و`sha256` وعزل الملغى والمعدّل وفهرس محلي FTS5/BM25 |
-| `sources/` | **53 ملخصًا/مرجعًا مصاحبًا** (`hand_written_summary`) تحمل روابط الوثائق الرسمية في جسمها المباشر |
+| `corpus/` | **46 ملف متن رسمي (45 مصدرًا تشغيليًا / 4,587 مادة: 4,127 نافذة + 176 مؤجَّلة النفاذ 2027-05-26 + 121 معدّلة مع سجل BOE الكامل + 163 ملغاة معزولة)** مسحوبة حرفيًا من BOE وMOJ وUQN وHRSD وSDAIA — مع `fetched_at` و`sha256` وفهرس محلي FTS5/BM25 بكاش دائم على القرص |
+| `sources/` | **53 ملف مصدر/مرجع مصاحب** (`sources/<id>.md`)؛ لا تُقدَّم الملخصات اليدوية للأنظمة ذات المتن الرسمي عبر `get_regulation_source` (يُولَّد فهرس هيكلي من `corpus/` بدلاً منها) |
 | `sources/manifests/` | **53 manifest JSON** (`20 field_tested`، `33 unverified`، و`0 verified` لحين المراجعة المهنية — لا ترقية صامتة) |
-| `datasets/` | مجموعة مخاطر تعاقدية + فهارس ومفاهيم مرجعية + تعريفات المجال |
+| `datasets/` | مجموعة مخاطر العقود التعاقدية [`saudi-contract-risk-dataset.csv`](saudi_legal_mcp/data/datasets/saudi-contract-risk-dataset.csv) (الملف الوحيد المقروء تشغيليًا، بـ 0 `[يحتاج تحقق]`)؛ ملفات المسودات القديمة `datasets/*.md` ومجلدات الأحكام غير المأهولة (`judicial-*`) خارج مسار الأدوات ومستبعدة من حزم التوزيع |
 | `examples/` | 14 مثالًا تفاعليًا مع الأدوات + مسار `examples/statement-of-claim/` المجهّز لنماذج صحائف الدعوى في التحديث القادم |
 | `prompts/` | نصوص التوجيه (الإجابة الآمنة، الصياغة المقيدة، الكشف عن المخاطر) |
-| `scripts/` | `verify_release.py` · `generate_release_evidence.py` · `generate_manifests.py` · `validate_manifests.py` · `ingest_laws.py` (BOE / MOJ / UQN / HRSD PDF) · `build_amendments.py` · `watch_uqn_rss.py` · `check_regulation_updates.py` · `measure_retrieval_perf.py` · والبقية |
-| `tests/` | **323 اختبارًا آليًا** (بدون API خارجي) — تشمل بوابات السلامة والصدق، عزل الملغى/المعدّل، FTS5، كشف التغييرات، تغطية الموجات، و`tests/adversarial/` (حقن الأوامر ومنع استيراد HTTP/LLM) |
-| `evals/` | **104 أسئلة تقييم** (`precision = 98.3%`, `recall = 92.5%`) + سجل المراقبة `source-registry.json` (**51 مصدرًا**) وملفات قدرات كشف التغييرات الخمسة (`change_detection.py`) |
+| `scripts/` | `verify_release.py` · `generate_release_evidence.py` · `generate_manifests.py` · `validate_manifests.py` · `ingest_laws.py` (BOE / MOJ / UQN / HRSD PDF / SDAIA PDF) · `build_amendments.py` · `watch_uqn_rss.py` · `check_regulation_updates.py` · `measure_retrieval_perf.py` · والبقية |
+| `tests/` | اختبارات آلية شاملة (بدون API خارجي) — تشمل بوابات الصدق والنفاذ المؤجّل، مصدر الحقيقة الواحد، عزل الملغى/المعدّل، كاش FTS5، كشف التغييرات، تغطية الموجات، و`tests/adversarial/` (حقن الأوامر ومنع استيراد HTTP/LLM) |
+| `evals/` | تقييم انحدار أساسي على **104 أسئلة** بمسار الملخص (`precision = 98.3%`, `recall = 92.5%` — مقياس كلمات مفتاحية، لا يقيس رقم المادة ولا الامتناع؛ راجع خارطة الطريق للمرحلة 3) + سجل المراقبة `source-registry.json` (**51 مصدرًا**) وملفات قدرات كشف التغييرات (`change_detection.py`) |
 | `releases/` | evidence bundles (`0.6.0-evidence.json`، `0.5.1`، `0.5.0`، `0.4.0`) — المصدر المعلن للحقائق لكل إصدار |
 | `memory/` | دروس الجلسات الحرجة — ما تعلمه المشروع من اكتشافات الاستخدام الفعلي |
 
@@ -143,7 +145,8 @@ python scripts/verify_release.py
 | `law_document_url` | الرابط يفتح وثيقة النظام كاملة، **لا مادة محددة** |
 | `direct_article_url` | رابط BOE Viewer يفتح أصل المادة الممسوح — لا مرساة نصية مخترعة |
 | `portal` | بوابة عامة؛ ابحث داخلها للوصول للنص الدقيق |
-| `hand_written_summary` | ملخص بشري. يُعرض كملخص، ولا يُنسب إلى النظام كاقتباس |
+| `corpus_metadata_generated` | بطاقة تعريف وفهرس هيكلي مُولَّد آليًا من المتن الرسمي (`corpus/`) في `get_regulation_source` — بلا ملخصات قديمة ولا أرقام مواد يدوية |
+| `hand_written_summary` | ملخص بشري للمصادر التي لا يتوفر لها متن محلي بعد. يُعرض كملخص فقط، ولا يُنسب إلى النظام كاقتباس |
 
 `answer_markdown` يُبنى في الخادم من هذه الحقول: الاقتباس، ثم الرابط، ثم تاريخ
 السحب، ثم إخلاء المسؤولية. التفاصيل في [docs/corpus.md](docs/corpus.md) و
@@ -238,9 +241,9 @@ MIT License ([LICENSE](LICENSE)) for code and skills — free to use with attrib
 |---|---|---|
 | طريقة الاستخدام | نسخ ملف المهارة ولصقه في Claude/ChatGPT/Gemini | سيرفر MCP محلي (stdio) يعمل مع أي عميل: OpenClaw وClaude Desktop وCursor وغيرها |
 | خادم MCP | Docker + 3 أدوات + `.env` | Python مباشر + **9 أدوات**، بلا Docker وبلا مفاتيح |
-| النص النظامي | ملخصات مرجعية فقط | **46 ملف متن حرفي (4,584 مادة رسمية)** في `corpus/` مع `sha256` وعزل الملغى/المعدّل وفهرس FTS5/BM25 (`P95 ≈ 12ms`) |
-| الإسناد | روابط عامة | سجل موحّد `catalog.json` + تصنيف صريح: `portal` / `law_document_url` / `direct_article_url` + 5 ملفات كشف تغييرات |
-| الضمان | — | بوابة إصدار + **323 اختبارًا** + **104 أسئلة eval** (`precision 98.3%` / `recall 92.5%`) + 10 مهارات (9/10 بلا فجوات) |
+| النص النظامي | ملخصات مرجعية فقط | **46 ملف متن حرفي (4,587 مادة رسمية: 4,127 نافذة + 176 مؤجَّلة النفاذ + 121 معدّلة مع سجل BOE + 163 ملغاة)** في `corpus/` مع `sha256` وفهرس FTS5/BM25 بكاش دائم (`P95 ≈ 12ms`) |
+| الإسناد | روابط عامة | سجل موحّد `catalog.json` + مصدر حقيقة واحد + تصنيف صريح: `portal` / `law_document_url` / `direct_article_url` + كشف تغييرات متعدد المصادر |
+| الضمان | — | بوابة إصدار + اختبارات آلية شاملة + تقييم انحدار أساسي (104 أسئلة كلمات مفتاحية بمسار الملخص: `precision 98.3%` / `recall 92.5%`؛ وتقييم صارم للمادة والامتناع في المرحلة 3) + 10 مهارات (9/10 بلا فجوات) |
 
 إن كنت تريد اللصق اليدوي في المحادثة فالأصلي يكفيك;
 وإن كنت تريد استرجاعًا موثّقًا عبر MCP فهذا المستودع.

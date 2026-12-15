@@ -1,6 +1,10 @@
 # Saudi Contract Risk Dataset
 # مجموعة بيانات مخاطر العقود السعودية
 
+> **حدود التشغيل (Runtime Boundary — Phase 2):** الملف **الوحيد** في هذا المجلد الذي تقرأه أدوات خادم MCP (`search_contract_risks`) هو [`saudi-contract-risk-dataset.csv`](saudi-contract-risk-dataset.csv) (بـ 0 علامات `[يحتاج تحقق]`). أما ملفات `*.md` الإرشادية القديمة ومجلدات `judicial-*` فهي مسودات مرجعية تاريخية **لا تُحمَّل في مسار الأدوات** وتُستبعد من حزم التوزيع (`pyproject.toml`).
+>
+> **Runtime Boundary:** Only [`saudi-contract-risk-dataset.csv`](saudi-contract-risk-dataset.csv) is read by MCP runtime tools (`search_contract_risks`). Legacy Markdown checklists (`datasets/*.md`) and unpopulated `judicial-*` directories are archived reference drafts excluded from runtime retrieval and packaged wheels.
+
 ---
 
 ## ⚠️ تحذير صارم / Critical Warning

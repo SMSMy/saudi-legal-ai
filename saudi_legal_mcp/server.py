@@ -1,5 +1,5 @@
 """
-server.py — Saudi Legal AI MCP Server (v0.4)
+server.py — Saudi Legal AI MCP Server (v0.7)
 Pure local retrieval for any MCP client. No external API calls, no LLM keys.
 """
 from __future__ import annotations
@@ -65,35 +65,27 @@ _VALID_ISSUE_TYPES = frozenset({
 mcp = FastMCP(
     "Saudi Legal AI Framework",
     instructions=(
-        "Saudi legal knowledge retrieval server for OpenClaw. "
-        "All tools return structured JSON from official Saudi sources. "
-        "The OpenClaw agent performs legal analysis using its active model — "
-        "this server never calls an external LLM and requires no API keys. "
-        "POLICY: no legal claim is returned without a source citation. "
-        "When evidence is insufficient, tools return insufficient_evidence:true. "
-        "Always pair retrieval with the mandatory disclaimer: "
-        "'هذه معلومات قانونية عامة وليست استشارة قانونية.' "
-        "CITATION WORDING RULE: citations carry link_type. A `portal` link "
-        "opens the authority's general gateway; a `law_document_url` opens the "
-        "law document itself; only `direct_article_url` opens a specific "
-        "article. Copy the citation label verbatim and NEVER present a portal "
-        "or document link as if it opened the article directly. "
-        "TEXT ORIGIN RULE: `text_origin: official_verbatim` is a real quote; "
-        "`hand_written_summary` is commentary and must not be presented as "
-        "the official text. "
-        "STATUS WORDING RULE: never write raw internal status terms "
-        "(field_tested, verification_status, unverified...) into user-facing "
-        "answers. Use the provided verification_status_explanation text — "
-        "it is already plain Arabic for the user. "
-        "DRAFTING RULES (default guidance, overridable by the user's own "
-        "system prompt): (1) tag facts NOT present in any tool output as "
-        "'معلومة عامة خارج قاعدة المعرفة الموثَّقة' — never blend them with "
-        "retrieved evidence; (2) never state uncited numbers/dates/legal "
-        "conditions — omit them or tag 'غير موثَّق'; (3) relay citation_note "
-        "verbatim when a result has no direct link; (4) when "
-        "insufficient_evidence is true, prefer abstention — never pad with "
-        "your own knowledge. Full reference: prompts/answer-drafting-"
-        "discipline.md."
+        "Offline Saudi legal knowledge retrieval server for any MCP client or agent. "
+        "All tools return structured JSON from local Saudi statutory corpora and guides — "
+        "no external LLM calls, no network access, no API keys. "
+        "DEFAULT WORKFLOW: start with `search_legal_provision` to retrieve verbatim "
+        "operative articles (`quotes[]`), call `get_legal_skill` when domain reasoning "
+        "guidance is needed, and call `list_legal_domains` to discover valid `source_id`s. "
+        "POLICY: never make a legal claim without a source citation. "
+        "Always pair answers with: 'هذه معلومات قانونية عامة وليست استشارة قانونية.' "
+        "CITATION WORDING RULE: respect `link_type` (`portal`, `law_document_url`, "
+        "`direct_article_url`); copy citation labels verbatim and never claim a portal "
+        "or document link opens a specific article. "
+        "TEXT ORIGIN RULE: only `text_origin: official_verbatim` (with `is_operative: true`) "
+        "is an operative legal quote; `corpus_metadata_generated`, `hand_written_summary`, "
+        "and `reasoning_guide` are never official quotes. "
+        "STATUS WORDING RULE: never expose raw internal status names (`field_tested`, "
+        "`unverified`...); use `status_banner` and `verification_status_explanation`. "
+        "DRAFTING RULES (overridable by caller system prompt): (1) tag facts NOT in any "
+        "tool output as 'معلومة عامة خارج قاعدة المعرفة الموثَّقة'; (2) never state uncited "
+        "numbers/dates/conditions — omit or tag 'غير موثَّق'; (3) relay citation_note "
+        "verbatim when no direct link exists; (4) when insufficient_evidence is true, "
+        "abstain rather than padding from memory. Ref: prompts/answer-drafting-discipline.md."
     ),
 )
 
@@ -106,23 +98,19 @@ def get_legal_skill(
     section: str = None,
     include_content: bool = False,
 ) -> dict:
-    """Returns the Saudi legal skill/guide for a legal domain.
+    """Returns a domain reasoning guide (`text_origin: reasoning_guide`).
 
-    The skill tells the agent HOW to reason about that domain under Saudi law:
-    scope, key rules, red flags, recommended structure. Content is factual
-    reference only — never legal advice. Note: Skills are reasoning guides,
-    not legal texts, so they intentionally do not require manifests or 
-    verification_status.
+    Consult alongside `search_legal_provision` when you need Saudi-law analysis
+    steps, red flags, or structuring guidance. Skills are reasoning guides —
+    never quote them as statutory text.
 
     Args:
-        domain:          One of: arbitration, commercial-dispute, compliance-check,
-                         contract-review, intellectual-property-law, labor-law-analysis,
-                         legal-drafting, real-estate-contracts, sports-dispute,
-                         statement-of-claim
+        domain:          Domain skill ID (e.g. "labor-law-analysis",
+                         "commercial-dispute", "contract-review"). Call
+                         `list_legal_domains` for the full list.
         section:         Optional section heading to extract (e.g. "المخاطر الشائعة").
-                         Returns only that section, not the full file.
-        include_content: If True, returns full skill text (capped at 6000 chars).
-                         Default False returns metadata only (saves context).
+        include_content: If True, returns guide text (capped at 6000 chars).
+                         Default False returns metadata only.
     """
     return read_skill(domain, section=section, include_content=include_content)
 
@@ -135,12 +123,16 @@ def get_regulation_source(
     section: str = None,
     include_content: bool = False,
 ) -> dict:
-    """Returns reference information about an official Saudi regulation.
+    """Returns official metadata and structural overview for a regulation.
 
-    Returns the hand-written summary: decree numbers, key articles, competent
-    authority, and deadlines.  The response is marked
-    `text_origin: hand_written_summary` and is NOT the official verbatim text.
-    Use `search_legal_provision` for `quotes` from the verbatim corpus.
+    Single-source-of-truth: for corpus-backed Saudi laws, this tool does NOT
+    return stale hand-written summaries — it returns official metadata, document
+    URL(s), live corpus statistics, paired instruments, temporal routing rules,
+    and (when `include_content=True`) a structural overview generated from
+    `corpus/` (`text_origin: corpus_metadata_generated`). For verbatim article
+    quotes, ALWAYS use `search_legal_provision` instead.
+    For summary-only sources, private rulebooks, or indices without a local
+    corpus, returns `text_origin: hand_written_summary`.
 
     DRAFTING RULES (verified delivery channel): (1) tag facts NOT present
     in any tool output as 'معلومة عامة خارج قاعدة المعرفة الموثَّقة';
@@ -150,32 +142,14 @@ def get_regulation_source(
     own knowledge.
 
     Args:
-        regulation:      One of: aml-law, arbitration-law, bankruptcy-law,
-                         civil-transactions-law, commercial-agency-law,
-                         commercial-courts, commercial-courts-exec-reg,
-                         companies-law, competition-law, copyright-law,
-                         designs-law, e-commerce-law, e-transactions-law,
-                         enforcement-exec-reg, enforcement-law, evidence-law,
-                         fifa-rstp, gosi-exec-reg, gosi-law, gosi-law-1421,
-                         intellectual-property-law, judicial-costs-exec-reg,
-                         judicial-costs-law, labor-exec-reg,
-                         labor-inspection-reg, labor-law,
-                         legal-profession-exec-reg, legal-profession-law,
-                         non-saudi-property-law, off-plan-sales-law,
-                         open-data-judicial-sources, patents-law-1425,
-                         patents-utility-models-law, pdpl,
-                         plant-varieties-law, pleadings-exec-reg,
-                         pleadings-law, real-estate-arbitration-reac,
-                         real-estate-brokerage-law,
-                         real-estate-registration-exec-reg,
-                         real-estate-registration-law, regulation-index,
-                         rett-law, saned-law, saudi-laws, sports-law,
-                         sports-law-saff, trademarks-law,
-                         unit-ownership-exec-reg, unit-ownership-law, vat-law,
-                         whistleblower-protection, zatca-e-invoicing
-        section:         Optional section heading to extract (e.g. "المادة 74").
-        include_content: If True, returns full text (capped at 6000 chars).
-                         Default False returns metadata only.
+        regulation:      Valid `source_id` (e.g. "labor-law", "pdpl",
+                         "zatca-e-invoicing"). Call `list_legal_domains` for
+                         all valid IDs.
+        section:         Optional section heading inside the structural overview
+                         (or summary for non-corpus sources). For article lookup
+                         on corpus-backed laws, use `search_legal_provision`.
+        include_content: If True, returns the overview/summary text (capped at
+                         6000 chars). Default False returns metadata only.
     """
     return read_source(regulation, section=section, include_content=include_content)
 
@@ -184,11 +158,11 @@ def get_regulation_source(
 
 @mcp.tool()
 def get_legal_context(contract_type: str) -> dict:
-    """One-call retrieval of everything needed to analyze a contract type.
+    """Convenience bundle for contract review: skill metadata + regulation
+    metadata + known Saudi contract risk patterns.
 
-    Returns: matching skill (reasoning guide) + relevant regulation summary
-    + known risk patterns. Each source is capped at 6000 chars to avoid
-    context bloat (~12K chars total before risks — see implementation notes).
+    For verbatim statutory articles supporting a risk flag, follow up with
+    `search_legal_provision`.
 
     Args:
         contract_type: One of: Employment Contract, Lease Agreement,
@@ -527,14 +501,19 @@ def search_legal_provision(
     source_id: str,
     max_sections: int = 3,
     max_chars_per_section: int = 1500,
+    require_in_force: bool = False,
 ) -> dict:
-    """Searches the legal corpus for the best matching provisions.
+    """PRIMARY TOOL: Searches the Saudi legal corpus for verbatim provisions.
 
-    Corpus-first: for labor-law, civil-transactions-law, and pdpl the verbatim
-    articles are searched first.  A hit returns `quotes[]` with
+    Corpus-first: for corpus-backed sources the verbatim operative articles
+    are searched first. A hit returns `quotes[]` with
     `text_origin: official_verbatim`, the article number, the document
-    (and article link where BOE exposes one), `fetched_at`, and
-    `answer_markdown`.  When the corpus cannot answer, the hand-written
+    (and article link where BOE exposes one), `fetched_at`, `status_banner`,
+    and `answer_markdown`. When an instrument has a future `effective_on_iso`
+    (not yet in force), it is excluded from the operative index: setting
+    `require_in_force=True` returns `insufficient_evidence: true`, while the
+    default returns published text explicitly flagged `not_yet_effective: true`
+    and `is_operative: false`. When no local corpus exists, the hand-written
     summary is searched and explicitly marked `hand_written_summary`.
 
     The legacy confidence gate (0.7) still applies to SUMMARY sections only —
@@ -542,10 +521,12 @@ def search_legal_provision(
     never discarded for scoring below 0.7.
 
     The response includes:
+      - status_banner: upfront Arabic status header (operative / not yet effective / amended / canceled / summary / rulebook)
       - quotes: official verbatim articles (the only place for legal quotes)
       - matched_sections: the same quotes (or summary sections) with citations
+      - related_instruments / temporal_routing: paired statute/exec-reg links and dual-regime cutoffs
       - provenance / provenance_level / fetched_at / as_of
-      - answer_markdown: ready-to-paste quote + link + date + disclaimer
+      - answer_markdown: ready-to-paste status banner + quote + link + date + disclaimer
       - excluded_low_confidence_count: summary sections dropped by the gate
       - insufficient_evidence: true when nothing usable was found
       - placeholder_warning: set when summary sections contain [يحتاج تحقق]
@@ -562,6 +543,7 @@ def search_legal_provision(
         source_id:  A key from VALID_REGULATIONS (e.g. "labor-law", "pdpl").
         max_sections: Maximum sections to return (default 3).
         max_chars_per_section: Cap on returned summary body length (default 1500).
+        require_in_force: If True, refuse instruments whose effective_on_iso is in the future.
     """
     return search_provisions(
         query=query,
@@ -570,6 +552,7 @@ def search_legal_provision(
         max_chars_per_section=max_chars_per_section,
         apply_confidence_gate=True,
         prefer_corpus=True,
+        require_in_force=require_in_force,
     )
 
 

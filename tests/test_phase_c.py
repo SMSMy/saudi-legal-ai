@@ -34,13 +34,15 @@ def test_vague_limitation_queries_yield_no_unrelated_quotes():
 
 def test_hint_anchored_quote_survives_alone():
     """'المادة 24 خمس سنوات' keeps ONLY the corroborated quote; unanchored
-    candidates in the top-3 BM25 pool are dropped."""
+    candidates in the top-3 BM25 pool are dropped, and canceled articles
+    (such as 50/54 in MOJ consolidated commercial-courts) never enter the pool."""
     result = search_legal_provision("المادة 24 خمس سنوات", "commercial-courts")
     quoted = [q.get("article") for q in result.get("quotes", [])]
     assert quoted == ["24"], f"expected anchored ['24'], got {quoted}"
     dropped = result.get("dropped_unanchored_quotes")
-    assert dropped == ["50", "54"]
+    assert dropped and len(dropped) == 2
     assert "24" not in dropped
+    assert not ({"50", "54"} & set(dropped))
     assert result.get("summary_supplement") is True
 
 

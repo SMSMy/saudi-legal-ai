@@ -38,16 +38,16 @@ from saudi_legal_mcp.tools.reasoning import build_legal_brief, search_legal_prov
 
 def test_wave_s1_corpora_counts_hashes_and_clean_text():
     expected = {
-        "evidence-law": (129, 129, 0),
-        "bankruptcy-law": (231, 229, 2),
-        "whistleblower-protection": (37, 37, 0),
+        "evidence-law": (129, 129, 0, "https://laws.boe.gov.sa/"),
+        "bankruptcy-law": (231, 229, 2, "https://laws.moj.gov.sa/legislation/"),
+        "whistleblower-protection": (37, 37, 0, "https://laws.boe.gov.sa/"),
     }
-    for stem, (total, in_force, amended) in expected.items():
+    for stem, (total, in_force, amended, url_prefix) in expected.items():
         corpus = load_corpus_file(stem)
         assert corpus is not None, f"missing Wave S1 corpus {stem}"
         assert corpus["article_count"] == total
         assert len(corpus["articles"]) == total
-        assert corpus["document_url"].startswith("https://laws.boe.gov.sa/")
+        assert corpus["document_url"].startswith(url_prefix)
         assert corpus["fetched_at"]
 
         stats = corpus_file_stats(stem)
@@ -84,25 +84,28 @@ def test_evidence_law_verbatim_digital_evidence_quotes():
     )
 
 
-def test_bankruptcy_law_verbatim_and_amended_rows_stay_non_operative():
-    # Amended articles 46 & 147 (م/89) must fail closed as base_not_operative
-    # with Phase B structured amendments[] attached and never verified.
+def test_bankruptcy_law_verbatim_and_moj_consolidated_amended_rows_are_operative():
+    # Phase 1 upgrade: MOJ consolidated bankruptcy-law incorporates م/89 on
+    # Arts 46 & 147, making all 231 articles operative verbatim.
     for num in ("46", "147"):
         art = get_article("bankruptcy-law", num)
         assert art is not None
         assert art["status"] == "amended"
-        assert art["text_status"] == "base_not_operative"
-        assert _is_operative(art) is False
-        assert art["consolidation_status"] == "needs_review"
-        assert any(o.get("instrument") == "م/89" for o in art.get("amendments", []))
+        assert art["text_status"] == "operative"
+        assert _is_operative(art) is True
+        assert art["consolidation_status"] == "not_required"
+        res_direct = search_legal_provision(f"المادة {num}", "bankruptcy-law")
+        assert res_direct["retrieval_scope"] == "verbatim_corpus"
+        assert any(q.get("article") == num for q in res_direct["quotes"])
 
-    # Operative search returns verbatim quotes and never quotes stale 46/147.
+    # Operative search returns verbatim quotes (including MOJ consolidated 46/147).
     result = search_legal_provision("تعليق المطالبات في إعادة التنظيم المالي", "bankruptcy-law")
+    assert result["retrieval_scope"] == "verbatim_corpus"
+    assert result["quotes"]
     for q in result.get("quotes", []):
-        assert q.get("article") not in ("46", "147")
-        assert q.get("text_status") != "base_not_operative"
+        assert q.get("text_status") == "operative"
 
-    # Real creditor objection query in bankruptcy-law now answers from official statute.
+    # Real creditor objection query in bankruptcy-law answers from official statute.
     brief = build_legal_brief(
         scenario="اعتراض الدائنين على حكم المحكمة في نظام الإفلاس",
         domain="commercial-dispute",
@@ -150,10 +153,10 @@ def test_fts5_direct_article_number_routing_numeric_and_arabic_words():
 def test_explicit_stale_article_request_never_hijacks_compound_number():
     """Falsification regression: asking directly for a stale amended article
     by digits or Arabic words must enter summary_after_stale_fallback with
-    amendment_notices and offline_self_contained=False — never return 153/146."""
+    amendment_notices and offline_self_contained=False — never return 153/175."""
     for source_id, art_num, queries in (
         ("labor-law", "53", ("المادة 53", "المادة الثالثة والخمسون")),
-        ("bankruptcy-law", "46", ("المادة 46", "المادة السادسة والأربعون")),
+        ("labor-law", "75", ("المادة 75", "المادة الخامسة والسبعون")),
     ):
         for q in queries:
             res = search_legal_provision(q, source_id)
@@ -199,15 +202,21 @@ def test_fts5_colloquial_attached_pronoun_query_finds_labor_article_84():
 def test_fts5_excludes_canceled_and_stale_from_operative_index():
     cc_idx = _fts_index_for("commercial-courts")
     cc_nums = {a["article"] for a in cc_idx.operative_rows}
-    assert "38" not in cc_nums
-    assert "39" not in cc_nums
+    for canceled_num in ("38", "39", "50", "57"):
+        assert canceled_num not in cc_nums
 
+    # MOJ consolidated bankruptcy-law Arts 46 & 147 ARE operative in operative_rows.
     bk_idx = _fts_index_for("bankruptcy-law")
     bk_nums = {a["article"] for a in bk_idx.operative_rows}
-    assert "46" not in bk_nums
-    assert "147" not in bk_nums
-    stale_nums = {a["article"] for a in bk_idx.stale_rows}
-    assert {"46", "147"} <= stale_nums
+    assert {"46", "147"} <= bk_nums
+
+    # BOE stale labor-law Arts 53 & 75 are excluded from operative_rows and isolated in stale_rows.
+    lb_idx = _fts_index_for("labor-law")
+    lb_op_nums = {a["article"] for a in lb_idx.operative_rows}
+    assert "53" not in lb_op_nums
+    assert "75" not in lb_op_nums
+    lb_stale_nums = {a["article"] for a in lb_idx.stale_rows}
+    assert {"53", "75"} <= lb_stale_nums
 
 
 def test_fts5_handles_hostile_query_punctuation_without_operational_error():

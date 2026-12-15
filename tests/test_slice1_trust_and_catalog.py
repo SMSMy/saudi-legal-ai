@@ -80,12 +80,13 @@ def test_commercial_courts_canceled_articles_38_39_are_non_operative_and_exclude
 def test_corpus_stats_separate_in_force_amended_added_canceled():
     """Review #2 / D-025: article_count is total stored records, never in-force count."""
     cc = corpus_file_stats("commercial-courts")
-    assert cc["article_count"] == 94
-    assert cc["active_count"] == 92
-    assert cc["in_force_count"] == 91
+    assert cc["article_count"] == 96
+    assert cc["active_count"] == 76
+    assert cc["in_force_count"] == 75
     assert cc["amended_count"] == 1
     assert cc["added_count"] == 0
-    assert cc["canceled_count"] == 2
+    assert cc["canceled_count"] == 20
+    assert cc["operative_count"] == 76  # MOJ consolidated: 75 in_force + 1 operative amended (Art 16)
     assert (
         cc["in_force_count"] + cc["amended_count"] + cc["added_count"] + cc["canceled_count"]
         == cc["article_count"]

@@ -43,7 +43,7 @@ from saudi_legal_mcp.tools.skills import read_skill
 @pytest.mark.parametrize(
     "stem,expected_total,expected_operative,expected_amended,expected_profile",
     [
-        ("real-estate-registration-law", 40, 37, 3, "boe_law_details"),
+        ("real-estate-registration-law", 40, 40, 3, "moj_gateway_json"),
         ("real-estate-registration-exec-reg", 51, 51, 0, "moj_gateway_json"),
         ("unit-ownership-law", 33, 33, 0, "boe_law_details"),
         ("unit-ownership-exec-reg", 41, 41, 2, "moj_gateway_json"),
@@ -95,14 +95,16 @@ def test_real_estate_registration_retrieval_and_m123_stale_protection():
     res16 = search_legal_provision("لا تسمع الدعوى التأشير بالدعاوى المتعلقة بحق عيني عقاري", "real-estate-registration-law")
     assert any(q["article"] == "16" for q in res16["quotes"])
 
-    # Amended Arts 6, 9, 11 (Royal Decree M/123 1447H) must fail closed on base text
+    # Phase 1 upgrade: MOJ consolidated real-estate-registration-law bakes in
+    # Royal Decree M/123 (1447H), so Arts 6, 9, 11 are now operative verbatim.
     for num in ("6", "9", "11"):
         art = get_article("real-estate-registration-law", num)
-        assert art is not None and _is_operative(art) is False
-        assert art.get("amendments"), f"Phase B should parse M/123 op on art-{num}"
-        res_stale = search_legal_provision(f"المادة {num}", "real-estate-registration-law")
-        assert res_stale["retrieval_scope"] == "summary_after_stale_fallback", num
-        assert res_stale["quotes"] == [], num
+        assert art is not None and _is_operative(art) is True
+        assert art["status"] == "amended"
+        assert art["text_status"] == "operative"
+        res_op = search_legal_provision(f"المادة {num}", "real-estate-registration-law")
+        assert res_op["retrieval_scope"] == "verbatim_corpus", num
+        assert any(q["article"] == num for q in res_op["quotes"]), num
 
     # Implementing regulation (MOJ): Art 19 title deed fields, Art 23 pre-emption
     res_shufa = search_legal_provision("التأشير بإعلان رغبته في الأخذ بالشفعة في السجل العقاري", "real-estate-registration-exec-reg")
@@ -170,9 +172,16 @@ def test_phase_c_dual_and_plural_arabic_article_references():
     assert res_dual_op["retrieval_scope"] == "verbatim_corpus"
     assert {"14", "15"} <= {q["article"] for q in res_dual_op["quotes"]}
 
-    res_dual_stale = search_legal_provision("المادتان 6 و9", "real-estate-registration-law")
+    # Dual operative query on MOJ consolidated Arts 6 & 9 returns both verbatim;
+    # dual stale query on BOE labor-law Arts 53 & 75 triggers stale fallback.
+    res_dual_consolidated = search_legal_provision("المادتان 6 و9", "real-estate-registration-law")
+    assert res_dual_consolidated["retrieval_scope"] == "verbatim_corpus"
+    assert {"6", "9"} <= {q["article"] for q in res_dual_consolidated["quotes"]}
+
+    res_dual_stale = search_legal_provision("المادتان 53 و75", "labor-law")
     assert res_dual_stale["retrieval_scope"] == "summary_after_stale_fallback"
     assert res_dual_stale["quotes"] == []
+    assert {"53", "75"} <= {n["article"] for n in (res_dual_stale.get("amendment_notices") or [])}
 
     res_train = search_legal_provision("تدريب الطلاب والخريجين في المنشآت", "labor-exec-reg")
     assert res_train["retrieval_scope"] == "verbatim_corpus"

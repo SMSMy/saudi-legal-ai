@@ -5,13 +5,9 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "saudi-legal-ai"
 version = "0.6.0"
-# NOTE: v0.2/v0.3/v0.4 were internal development phase labels, not semver releases.
-# This is the first installable package release — semver starts at 0.4.0.
-# When publishing to PyPI or GitHub Releases, this version IS the official tag.
-# v0.4.13 decision (2026-08-13): commit labels v0.4.x are INTERNAL change
-# markers, not releases.  semver stays 0.4.0 until the first official
-# release, at which point it is bumped and an evidence bundle is generated
-# via scripts/generate_release_evidence.py (see README "Versioning").
+# Semver tracks official tagged releases (see releases/<version>-evidence.json
+# and README "Versioning"). Internal commit/phase labels are not separate
+# package versions until an official tag + evidence bundle is cut.
 description = "Saudi Legal AI — local MCP retrieval server, verbatim quotes with provenance, no LLM keys"
 readme = "README.md"
 license = { text = "MIT" }
@@ -31,10 +27,29 @@ where = ["."]
 include = ["saudi_legal_mcp*"]
 
 [tool.setuptools.package-data]
-# data/**/* ensures ALL subdirectories are included:
-#   data/sources/manifests/          (manifests JSON)
-#   data/sources/fiqh-judicial-references/
-#   data/sources/judicial-decisions/
-#   data/datasets/build/, contributions/, enums/, judicial-decisions/, ...
-#   data/datasets/judicial-index/, judicial-reasoning/
+# Runtime data shipped in wheels:
+#   data/corpus/                     (official verbatim statutory corpora JSON)
+#   data/catalog/                    (unified catalog.json)
+#   data/sources/ + manifests/       (source registries, summaries, manifests)
+#   data/skills/ + data/prompts/     (domain reasoning guides & drafting rules)
+#   data/datasets/saudi-contract-risk-dataset.csv (sole runtime risk dataset)
 saudi_legal_mcp = ["data/**/*"]
+
+[tool.setuptools.exclude-package-data]
+# Exclude legacy non-runtime draft checklists (datasets/*.md) and unpopulated
+# judicial placeholder directories from built distributions (D-020 / Phase 2).
+saudi_legal_mcp = [
+    "data/datasets/*.md",
+    "data/datasets/judicial-decisions/*",
+    "data/datasets/judicial-decisions/**/*",
+    "data/datasets/judicial-index/*",
+    "data/datasets/judicial-index/**/*",
+    "data/datasets/judicial-reasoning/*",
+    "data/datasets/judicial-reasoning/**/*",
+    "data/datasets/contributions/*",
+    "data/datasets/contributions/**/*",
+    "data/datasets/build/*",
+    "data/datasets/build/**/*",
+    "data/sources/judicial-decisions/*",
+    "data/sources/judicial-decisions/**/*",
+]

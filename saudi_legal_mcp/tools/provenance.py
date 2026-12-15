@@ -27,6 +27,7 @@ LINK_ARTICLE = "direct_article_url"
 TEXT_ORIGIN_HAND_WRITTEN = "hand_written_summary"
 TEXT_ORIGIN_OFFICIAL = "official_verbatim"
 TEXT_ORIGIN_REASONING_GUIDE = "reasoning_guide"
+TEXT_ORIGIN_CORPUS_METADATA = "corpus_metadata_generated"
 
 PROVENANCE_UNLINKED = "unlinked"
 PROVENANCE_LINKED_PORTAL = "linked_portal"
@@ -358,6 +359,14 @@ def build_answer_markdown(
         )
         if content:
             parts.append(content)
+    elif text_origin == TEXT_ORIGIN_CORPUS_METADATA:
+        parts.append(
+            "**بطاقة تعريف وفهرس هيكلي مُولَّد آلياً من المتن الرسمي المسحوب (`corpus/`) "
+            "— بلا أرقام مواد مكتوبة يدوياً وبلا ملخصات قديمة. "
+            "للاقتباس الحرفي من مادة محددة استخدم `search_legal_provision`.**"
+        )
+        if content:
+            parts.append(content)
     else:
         parts.append(
             "**ملخص مكتوب يدوياً — ليس نصاً رسمياً حرفياً، ولا يُنسب إلى النظام "
@@ -377,6 +386,8 @@ def build_answer_markdown(
         parts.append(f"**تاريخ السحب:** {fetched_at}")
     elif text_origin == TEXT_ORIGIN_REASONING_GUIDE:
         parts.append("**تاريخ السحب:** لا ينطبق — دليل تفكير لا نص مسحوب.")
+    elif text_origin == TEXT_ORIGIN_CORPUS_METADATA:
+        parts.append("**تاريخ السحب:** غير متوفر في بيانات المتن.")
     else:
         parts.append(
             "**تاريخ السحب:** غير متوفر — هذا المحتوى ملخص يدوي لم تُسحب له نسخة مؤرخة."
@@ -388,3 +399,82 @@ def build_answer_markdown(
     if include_disclaimer:
         parts.append(f"**إخلاء المسؤولية:** {DISCLAIMER} {RESEARCH_NOTICE}")
     return "\n\n".join(parts)
+
+
+STATUS_BANNER_CODES = frozenset({
+    "official_operative",
+    "not_yet_effective",
+    "amended_base_not_operative",
+    "canceled_article",
+    "private_rulebook",
+    "summary_only",
+    "insufficient_evidence",
+})
+
+
+def build_status_banner(
+    *,
+    code: str,
+    effective_on_iso: Optional[str] = None,
+    fetched_at: Optional[str] = None,
+    note_ar: Optional[str] = None,
+) -> dict:
+    """Build a structured upfront Arabic status banner for legal outputs.
+
+    Appears as `status_banner` in JSON responses and as line 1 of
+    `answer_markdown` / `brief` so users and agents immediately see the
+    operative status before reading a single word of text.
+    """
+    if code not in STATUS_BANNER_CODES:
+        raise ValueError(f"Unsupported status_banner code: {code!r}")
+
+    fetched_day = (fetched_at or "")[:10]
+    if code == "official_operative":
+        label_ar = "✅ نص رسمي نافذ"
+        is_operative_now = True
+        default_note = (
+            f"اقتباس حرفي رسمي من النص النافذ (تاريخ السحب: {fetched_day})"
+            if fetched_day
+            else "اقتباس حرفي رسمي من النص النافذ"
+        )
+    elif code == "not_yet_effective":
+        label_ar = "⏳ نص رسمي منشور — لم يدخل حيّز النفاذ بعد"
+        is_operative_now = False
+        default_note = (
+            f"تاريخ النفاذ المتوقع: {effective_on_iso} — لا يُطبّق على الوقائع القائمة قبل هذا التاريخ"
+            if effective_on_iso
+            else "النظام منشور رسميًا لكنه لم يدخل حيّز النفاذ بعد"
+        )
+    elif code == "amended_base_not_operative":
+        label_ar = "⚠️ مادة معدّلة — سجل التعديل الرسمي (ليس نصًا موحّدًا)"
+        is_operative_now = False
+        default_note = (
+            "النص الأساسي المسحوب أقدم من التعديل — يُعرض سجل التعديل الرسمي "
+            "من هيئة الخبراء دون تقديمه كنص موحّد"
+        )
+    elif code == "canceled_article":
+        label_ar = "🚫 مادة ملغاة — للعلم التاريخي فقط"
+        is_operative_now = False
+        default_note = "المادة ملغاة أو محذوفة في المصدر الرسمي ولا تُقتبس كحكم نافذ"
+    elif code == "private_rulebook":
+        label_ar = "📘 لائحة رياضية/خاصة — ليست نظامًا سعوديًا"
+        is_operative_now = False
+        default_note = "قواعد اتحاد رياضي أو جهة خاصة وليست تشريعًا أو نظامًا سعوديًا"
+    elif code == "summary_only":
+        label_ar = "📝 ملخص إرشادي — ليس نصًا رسميًا حرفيًا"
+        is_operative_now = False
+        default_note = "ملخص مكتوب يدويًا للتوجيه الأولي ولا يُنسب للنظام بوصفه اقتباسًا حرفيًا"
+    else:  # insufficient_evidence
+        label_ar = "ℹ️ لا يوجد دليل محلي كافٍ"
+        is_operative_now = False
+        default_note = "يُفضّل الامتناع والتحقق من المصدر الرسمي بدل التخمين"
+
+    final_note = (note_ar or "").strip() or default_note
+    return {
+        "code": code,
+        "label_ar": label_ar,
+        "is_operative_now": is_operative_now,
+        "effective_on_iso": effective_on_iso,
+        "note_ar": final_note,
+        "markdown": f"**الحالة:** {label_ar} — {final_note}",
+    }

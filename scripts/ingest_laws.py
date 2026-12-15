@@ -63,6 +63,8 @@ ALLOWED_HOSTS = {
     "laws.moj.gov.sa",
     "hrsd.gov.sa",
     "www.hrsd.gov.sa",
+    "sdaia.gov.sa",
+    "www.sdaia.gov.sa",
 }
 
 SOURCES = {
@@ -76,13 +78,14 @@ SOURCES = {
         "max_articles": 270,
     },
     "commercial-courts": {
-        "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/38334008-3b70-4c6c-b3af-aba3016a8061/1",
-        "kind": "boe",
+        "url": "https://laws-gateway.moj.gov.sa/apis/legislations/v1/statute/get-Statute-gateway-Detail?Serial=5-3nY9odCRxj7FPBTXJG0Q",
+        "document_url": "https://laws.moj.gov.sa/legislation/5-3nY9odCRxj7FPBTXJG0Q",
+        "kind": "moj",
         "title_ar": "نظام المحاكم التجارية",
-        "instrument": "المرسوم الملكي م/93 بتاريخ 15/10/1441هـ",
-        "publisher": "هيئة الخبراء بمجلس الوزراء",
+        "instrument": "المرسوم الملكي م/93 بتاريخ 15/10/1441هـ وتعديلاته حتى م/191 بتاريخ 29/11/1444هـ (النسخة الموحّدة عبر بوابة العدل)",
+        "publisher": "وزارة العدل / هيئة الخبراء بمجلس الوزراء",
         "min_articles": 85,
-        "max_articles": 105,
+        "max_articles": 110,
     },
     "companies-law": {
         "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/a8376aea-1bc3-49d4-9027-aed900b555af/1",
@@ -94,11 +97,12 @@ SOURCES = {
         "max_articles": 292,
     },
     "arbitration-law": {
-        "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/5535039e-13da-43f6-8f53-a9a700f26485/1",
-        "kind": "boe",
+        "url": "https://laws-gateway.moj.gov.sa/apis/legislations/v1/statute/get-Statute-gateway-Detail?Serial=b_jI6RVZmizpiPSUSqLs7g",
+        "document_url": "https://laws.moj.gov.sa/legislation/b_jI6RVZmizpiPSUSqLs7g",
+        "kind": "moj",
         "title_ar": "نظام التحكيم",
-        "instrument": "المرسوم الملكي م/34 لعام 1433هـ",
-        "publisher": "هيئة الخبراء بمجلس الوزراء",
+        "instrument": "المرسوم الملكي م/34 بتاريخ 24/5/1433هـ وتعديلاته حتى م/21 بتاريخ 26/1/1447هـ (النسخة الموحّدة عبر بوابة العدل)",
+        "publisher": "وزارة العدل / هيئة الخبراء بمجلس الوزراء",
         "min_articles": 50,
         "max_articles": 65,
     },
@@ -112,13 +116,13 @@ SOURCES = {
         "max_articles": 32,
     },
     "pdpl": {
-        "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/b7cfae89-828e-4994-b167-adaa00e37188/1",
-        "kind": "boe",
+        "url": "https://sdaia.gov.sa/ar/SDAIA/about/Documents/PersonalData.pdf",
+        "kind": "sdaia_pdf",
         "title_ar": "نظام حماية البيانات الشخصية",
-        "instrument": "المرسوم الملكي م/19 بتاريخ 9/2/1443هـ",
-        "publisher": "هيئة الخبراء بمجلس الوزراء",
-        "min_articles": 30,
-        "max_articles": 60,
+        "instrument": "المرسوم الملكي م/19 بتاريخ 9/2/1443هـ المعدّل بالمرسوم الملكي م/148 بتاريخ 5/9/1444هـ (النسخة الموحّدة الرسمية من سدايا)",
+        "publisher": "الهيئة السعودية للبيانات والذكاء الاصطناعي (سدايا)",
+        "min_articles": 38,
+        "max_articles": 50,
     },
     "evidence-law": {
         "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/2716057c-c097-4bad-8e1e-ae1400c678d5/1",
@@ -130,11 +134,12 @@ SOURCES = {
         "max_articles": 140,
     },
     "bankruptcy-law": {
-        "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/68204119-84f1-4789-8fad-a9ec014c3788/1",
-        "kind": "boe",
+        "url": "https://laws-gateway.moj.gov.sa/apis/legislations/v1/statute/get-Statute-gateway-Detail?Serial=-FF20eK5iu1hvvKJe5GZVQ",
+        "document_url": "https://laws.moj.gov.sa/legislation/-FF20eK5iu1hvvKJe5GZVQ",
+        "kind": "moj",
         "title_ar": "نظام الإفلاس",
-        "instrument": "المرسوم الملكي م/50 بتاريخ 28/5/1439هـ وتعديلاته",
-        "publisher": "هيئة الخبراء بمجلس الوزراء",
+        "instrument": "المرسوم الملكي م/50 بتاريخ 28/5/1439هـ وتعديلاته حتى م/89 بتاريخ 9/7/1441هـ (النسخة الموحّدة عبر بوابة العدل)",
+        "publisher": "وزارة العدل / هيئة الخبراء بمجلس الوزراء",
         "min_articles": 220,
         "max_articles": 245,
     },
@@ -157,11 +162,12 @@ SOURCES = {
         "max_articles": 80,
     },
     "pleadings-law": {
-        "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/f0eaae46-9f84-40ee-815e-a9a700f268b3/1",
-        "kind": "boe",
+        "url": "https://laws-gateway.moj.gov.sa/apis/legislations/v1/statute/get-Statute-gateway-Detail?Serial=sSe-gyvwrajdndY5P08WZg",
+        "document_url": "https://laws.moj.gov.sa/legislation/sSe-gyvwrajdndY5P08WZg",
+        "kind": "moj",
         "title_ar": "نظام المرافعات الشرعية",
-        "instrument": "المرسوم الملكي م/1 بتاريخ 22/1/1435هـ وتعديلاته",
-        "publisher": "هيئة الخبراء بمجلس الوزراء",
+        "instrument": "المرسوم الملكي م/1 بتاريخ 22/1/1435هـ وتعديلاته حتى م/191 بتاريخ 29/11/1444هـ (النسخة الموحّدة عبر بوابة العدل)",
+        "publisher": "وزارة العدل / هيئة الخبراء بمجلس الوزراء",
         "min_articles": 225,
         "max_articles": 260,
     },
@@ -288,11 +294,12 @@ SOURCES = {
         "max_articles": 35,
     },
     "real-estate-registration-law": {
-        "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/c9756bfb-ff81-4226-a820-ae8200dc074c/1",
-        "kind": "boe",
+        "url": "https://laws-gateway.moj.gov.sa/apis/legislations/v1/statute/get-Statute-gateway-Detail?Serial=R6fIk9qPUhuhF88Guk0ElQ",
+        "document_url": "https://laws.moj.gov.sa/legislation/R6fIk9qPUhuhF88Guk0ElQ",
+        "kind": "moj",
         "title_ar": "نظام التسجيل العيني للعقار",
-        "instrument": "المرسوم الملكي م/91 بتاريخ 19/9/1443هـ وتعديلاته (حتى م/123 بتاريخ 10/6/1447هـ)",
-        "publisher": "هيئة الخبراء بمجلس الوزراء",
+        "instrument": "المرسوم الملكي م/91 بتاريخ 19/9/1443هـ وتعديلاته حتى م/123 بتاريخ 10/6/1447هـ (النسخة الموحّدة عبر بوابة العدل)",
+        "publisher": "وزارة العدل / هيئة الخبراء بمجلس الوزراء",
         "min_articles": 35,
         "max_articles": 48,
     },
@@ -378,6 +385,7 @@ SOURCES = {
         "publisher": "جريدة أم القرى",
         "published_at": "2026-02-13",
         "published_hijri": "1447-08-25",
+        "effective_on_iso": "2026-08-12",
         "effective_note": "يُعمل بالنظام بعد 180 يومًا من تاريخ نشره (المادة 61) ويحل محل م/41 لعام 1424هـ (المادة 59).",
         "min_articles": 55,
         "max_articles": 68,
@@ -408,6 +416,7 @@ SOURCES = {
         "publisher": "جريدة أم القرى",
         "published_at": "2026-11-27",
         "published_hijri": "1448-06-17",
+        "effective_on_iso": "2027-05-26",
         "effective_note": "يُعمل بالنظام بعد مضي 180 يومًا من تاريخ نشره في الجريدة الرسمية (المادة 69).",
         "min_articles": 62,
         "max_articles": 75,
@@ -420,6 +429,7 @@ SOURCES = {
         "publisher": "جريدة أم القرى",
         "published_at": "2026-11-27",
         "published_hijri": "1448-06-17",
+        "effective_on_iso": "2027-05-26",
         "effective_note": "يُعمل بالنظام بعد مضي 180 يومًا من تاريخ نشره في الجريدة الرسمية (المادة 59).",
         "min_articles": 52,
         "max_articles": 65,
@@ -432,6 +442,7 @@ SOURCES = {
         "publisher": "جريدة أم القرى",
         "published_at": "2026-11-27",
         "published_hijri": "1448-06-17",
+        "effective_on_iso": "2027-05-26",
         "effective_note": "يُعمل بالنظام بعد مضي 180 يومًا من تاريخ نشره في الجريدة الرسمية (المادة 48).",
         "min_articles": 45,
         "max_articles": 52,
@@ -491,6 +502,7 @@ SOURCES = {
         "publisher": "جريدة أم القرى",
         "published_at": "2025-12-12",
         "published_hijri": "1447-06-21",
+        "effective_on_iso": "2026-06-10",
         "effective_note": "يُعمل بالنظام بعد مضي 180 يومًا من تاريخ نشره في الجريدة الرسمية (المادة 97 — نافذ منذ 2026-06-10م)، ويحل محل النظام الأساسي للاتحادات الرياضية واللجنة الأولمبية م/55 لعام 1407هـ (المادة 96).",
         "min_articles": 85,
         "max_articles": 110,
@@ -1165,7 +1177,7 @@ def parse_uqn(html_bytes: bytes, source: dict, source_key: str) -> dict:
             "contiguous_numbers": True,
         },
     }
-    for meta_key in ("published_at", "published_hijri", "effective_note"):
+    for meta_key in ("published_at", "published_hijri", "effective_on_iso", "effective_note"):
         if source.get(meta_key):
             result[meta_key] = source[meta_key]
     return result
@@ -1380,6 +1392,10 @@ def parse_moj(json_bytes: bytes, source: dict, source_key: str) -> dict:
                 "amendment_history": amendment_history,
                 "amendment_note": None,
                 "amendment_instruments": amendment_instruments,
+                "consolidated_text": None,
+                "consolidation_status": (
+                    "not_required" if text_status in ("operative", "canceled") else "needs_review"
+                ),
                 "article_url": None,
                 "document_url": document_url,
                 "fetched_at": fetched_at,
@@ -1697,6 +1713,212 @@ def parse_hrsd_pdf(pdf_bytes: bytes, source: dict, source_key: str) -> dict:
     }
 
 
+def parse_sdaia_pdf(pdf_bytes: bytes, source: dict, source_key: str) -> dict:
+    """Parse an official SDAIA consolidated Arabic statute PDF (e.g. PDPL
+    PersonalData.pdf post-M/148).
+
+    Safety gates:
+      - NFKC normalization converts Arabic Presentation Forms-B back to standard
+        Unicode Arabic.
+      - `_normalize_pdf_parens` repairs mirrored RTL Word-to-PDF parentheses and
+        fails closed if any article remains with unbalanced parentheses.
+      - Refuses to ingest if reversed Arabic words (e.g. starting with `ة` or
+        known reversed markers) appear in article bodies.
+      - Requires contiguous 1..N article numbering and zero empty in-force texts.
+      - Explicitly marks `(مُلغاة.)` articles (e.g. PDPL Art 32) as `canceled` /
+        `historical_only`.
+    """
+    try:
+        import pymupdf  # noqa: PLC0415
+    except ImportError as exc:  # pragma: no cover - optional ingest dep
+        raise SystemExit("pymupdf is required for SDAIA PDF ingestion: pip install pymupdf") from exc
+
+    doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
+    raw_lines: list[str] = []
+    for page in doc:
+        page_height = page.rect.height
+        for block in page.get_text("blocks"):
+            if block[6] != 0:
+                continue
+            btxt = unicodedata.normalize("NFKC", block[4]).strip()
+            if not btxt:
+                continue
+            # Strip standalone header/footer page numbers only.
+            if (block[1] <= 55 or block[1] >= page_height - 55) and re.fullmatch(
+                r"[0-9٠-٩]{1,3}", btxt
+            ):
+                continue
+            for raw_ln in btxt.splitlines():
+                ln = clean_text(raw_ln)
+                if ln:
+                    raw_lines.append(ln)
+
+    start_idx = next(
+        (i for i, ln in enumerate(raw_lines) if ln.startswith("المادة الأولى")),
+        None,
+    )
+    if start_idx is None:
+        raise ValueError("SDAIA PDF missing 'المادة الأولى' heading; refusing to ingest.")
+
+    body_lines = _normalize_pdf_parens(raw_lines[start_idx:])
+
+    # Repair Word-to-PDF line splits around Arabic numeric list bullets (`1\n-`)
+    # and inline numeric parentheticals (`(\n1)`).
+    merged_lines: list[str] = []
+    idx = 0
+    while idx < len(body_lines):
+        ln = body_lines[idx]
+        if (
+            re.fullmatch(r"\d{1,2}", ln)
+            and idx + 1 < len(body_lines)
+            and body_lines[idx + 1].startswith("-")
+        ):
+            merged_lines.append(f"{ln}{body_lines[idx + 1]}")
+            idx += 2
+            continue
+        if (
+            ln.endswith("(")
+            and idx + 1 < len(body_lines)
+            and re.match(r"^\d{1,2}\)?", body_lines[idx + 1])
+        ):
+            merged_lines.append(ln + body_lines[idx + 1])
+            idx += 2
+            continue
+        merged_lines.append(ln)
+        idx += 1
+
+    art_re = re.compile(r"^(المادة\s+[^:]{2,45}):\s*(.*)$")
+    entries: list[dict] = []
+    current: Optional[dict] = None
+    empty_in_force = 0
+
+    def flush() -> None:
+        nonlocal current, empty_in_force
+        if current is None:
+            return
+        text = _tighten_paren_spaces(clean_text(" ".join(current.pop("_body"))))
+        text = re.sub(r"\(\s*(\d+)\s*\)", r"(\1)", text)
+        if _TAG_RE.search(text):
+            raise ValueError(f"HTML tag survived in SDAIA article {current['article']}: {text[:100]!r}")
+        if _paren_imbalance(text) != 0:
+            raise ValueError(
+                f"Unbalanced parentheses in SDAIA article {current['article']}: {text[:160]!r}"
+            )
+        # RTL-reversal integrity check: no Arabic word may start with `ة`.
+        words = re.findall(r"[\u0621-\u064A]{3,}", text)
+        if any(w.startswith("ة") for w in words):
+            raise ValueError(
+                f"Reversed Arabic text detected in SDAIA article {current['article']}; refusing."
+            )
+
+        norm_short = re.sub(r"[\u064B-\u0652\u0670().\s]", "", text)
+        is_canceled = len(norm_short) <= 25 and norm_short in (
+            "ملغاة", "ملغاه", "ملغى", "ملغي", "محذوفة", "محذوفه",
+        )
+        if is_canceled:
+            current["status"] = "canceled"
+            current["text_status"] = "canceled"
+            current["quote_policy"] = "historical_only"
+        else:
+            if not text:
+                empty_in_force += 1
+            current["status"] = "in_force"
+            current["text_status"] = "operative"
+            current["quote_policy"] = "allow_verbatim"
+
+        text_sha = sha256_text(text)
+        current["text"] = text
+        current["sha256"] = text_sha
+        current["consolidated_text"] = None
+        current["consolidation_status"] = "not_required"
+        current["id"] = f"{source_key}/art-{current['article']}"
+        current["article_key"] = f"{source_key}:sdaia-{current['article']}:{text_sha[:8]}"
+        entries.append(current)
+        current = None
+
+    for ln in merged_lines:
+        m = art_re.match(ln)
+        if m:
+            parsed_num = parse_arabic_article_number(m.group(1))
+            if parsed_num is not None:
+                flush()
+                current = {
+                    "article": str(parsed_num),
+                    "article_label": m.group(1).strip(),
+                    "text_origin": "official_verbatim",
+                    "chapter": None,
+                    "instrument": source["instrument"],
+                    "amendment_history": None,
+                    "amendment_note": None,
+                    "amendment_instruments": [],
+                    "article_url": None,
+                    "document_url": source["url"],
+                    "fetched_at": None,
+                    "fetched_by": "local",
+                    "_body": [],
+                }
+                if m.group(2).strip():
+                    current["_body"].append(m.group(2).strip())
+                continue
+        if current is not None:
+            current["_body"].append(ln)
+
+    flush()
+
+    if len(entries) < source["min_articles"] or len(entries) > source["max_articles"]:
+        raise ValueError(
+            f"SDAIA PDF article count {len(entries)} outside expected range "
+            f"[{source['min_articles']}, {source['max_articles']}] for {source_key}."
+        )
+    numbers = [int(a["article"]) for a in entries]
+    if numbers != list(range(1, len(entries) + 1)):
+        raise ValueError(f"SDAIA PDF articles are not contiguous 1..{len(entries)}: {numbers[:10]}")
+    if empty_in_force:
+        raise ValueError(f"{empty_in_force} in-force SDAIA articles have empty text.")
+
+    fetched_at = datetime.now(timezone.utc).isoformat()
+    for art in entries:
+        art["fetched_at"] = fetched_at
+
+    law_meta = {
+        "title_ar": source["title_ar"],
+        "law_status_ar": "ساري",
+        "law_status": "in_force",
+        "issuance_tools": [{"label": source["instrument"], "viewer_url": None}],
+        "pdf_total_pages": len(doc),
+    }
+    return {
+        "schema_version": "1.0",
+        "law": source_key,
+        "title_ar": source["title_ar"],
+        "instrument": source["instrument"],
+        "publisher": source["publisher"],
+        "document_url": source["url"],
+        "change_detection_profile": "sdaia_pdf_statute",
+        "law_metadata": law_meta,
+        "supersedes_law_clause": extract_superseding_clause(entries),
+        "fetched_at": fetched_at,
+        "fetched_by": "local",
+        "source_sha256": hashlib.sha256(pdf_bytes).hexdigest(),
+        "content_sha256": corpus_content_sha256(
+            entries,
+            law_status=law_meta["law_status"],
+            issuance_tools=law_meta["issuance_tools"],
+        ),
+        "provenance_level": "fetched_official",
+        "article_count": len(entries),
+        "articles": entries,
+        "safety": {
+            "parser": "sdaia_pdf_v1",
+            "empty_in_force_articles": empty_in_force,
+            "html_tags_in_text": False,
+            "contiguous_numbers": True,
+            "balanced_parentheses": True,
+            "article_count_ok": True,
+        },
+    }
+
+
 def write_corpus(source_key: str, corpus: dict, out_dir: Path) -> Path:
     """Write the corpus, preserving the previous version on change.
 
@@ -1787,6 +2009,8 @@ def main() -> int:
             corpus = parse_moj(html_bytes, source, source_key)
         elif source["kind"] == "hrsd_pdf":
             corpus = parse_hrsd_pdf(html_bytes, source, source_key)
+        elif source["kind"] == "sdaia_pdf":
+            corpus = parse_sdaia_pdf(html_bytes, source, source_key)
         else:
             corpus = parse_uqn(html_bytes, source, source_key)
 

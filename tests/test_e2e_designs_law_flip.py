@@ -168,14 +168,55 @@ def test_end_to_end_eval_question_flips_from_insufficient_evidence_to_verbatim_q
     corpus_mod.load_corpus_file.cache_clear()
     catalog_mod.clear_catalog_cache()
     try:
-        # ── AFTER ingestion: exact same query flips to cited verbatim quote ──
+        # ── AFTER ingestion (BEFORE effective_on_iso 2027-05-26): honest
+        # deferred-effective gate — never presents upcoming law as in-force.
+        upcoming = reasoning_mod.search_legal_provision(
+            query,
+            "designs-law",
+            apply_confidence_gate=True,
+            as_of="2026-12-15",
+        )
+        assert upcoming["insufficient_evidence"] is False
+        assert upcoming["retrieval_scope"] == "upcoming_not_yet_effective"
+        assert upcoming["not_yet_effective"] is True
+        assert upcoming["instrument_status"] == "not_yet_effective"
+        assert upcoming["effective_on_iso"] == "2027-05-26"
+        assert upcoming["text_origin"] == TEXT_ORIGIN_OFFICIAL
+        assert upcoming["provenance"]["freshness"] != "synced"
+        assert upcoming["agent_retrieval_mode"]["offline_self_contained"] is False
+
+        art20_up = next((q for q in upcoming["quotes"] if q.get("article") == "20"), None)
+        assert art20_up is not None, [q.get("article") for q in upcoming["quotes"]]
+        assert "خمس عشرة سنة" in art20_up["text"]
+        assert art20_up["is_operative"] is False
+        assert art20_up["not_yet_effective"] is True
+        assert art20_up["quote_policy"] == "not_yet_effective_notice"
+        assert DESIGNS_URL in upcoming["answer_markdown"]
+
+        # Strict mode (require_in_force=True) blocks upcoming instruments closed.
+        blocked = reasoning_mod.search_legal_provision(
+            query,
+            "designs-law",
+            apply_confidence_gate=True,
+            require_in_force=True,
+            as_of="2026-12-15",
+        )
+        assert blocked["insufficient_evidence"] is True
+        assert blocked["retrieval_scope"] == "not_yet_effective_blocked"
+        assert blocked["quotes"] == []
+
+        # ── ON/AFTER effective_on_iso (2027-06-01): flips cleanly to operative
+        # verbatim_corpus with allow_verbatim.
         after = reasoning_mod.search_legal_provision(
             query,
             "designs-law",
             apply_confidence_gate=True,
+            as_of="2027-06-01",
         )
         assert after["insufficient_evidence"] is False
         assert after["retrieval_scope"] == "verbatim_corpus"
+        assert after["not_yet_effective"] is False
+        assert after["instrument_status"] == "in_force"
         assert after["text_origin"] == TEXT_ORIGIN_OFFICIAL
         assert after["provenance"]["freshness"] != "synced"
 
@@ -183,6 +224,7 @@ def test_end_to_end_eval_question_flips_from_insufficient_evidence_to_verbatim_q
         assert art20 is not None, [q.get("article") for q in after["quotes"]]
         assert "خمس عشرة سنة" in art20["text"]
         assert art20["text_origin"] == TEXT_ORIGIN_OFFICIAL
+        assert art20["is_operative"] is True
         assert art20["quote_policy"] == "allow_verbatim"
         assert any(
             c["link_type"] == LINK_DOCUMENT and c["url"] == DESIGNS_URL
@@ -195,8 +237,10 @@ def test_end_to_end_eval_question_flips_from_insufficient_evidence_to_verbatim_q
             "متى يعمل بنظام التصاميم بعد نشره في الجريدة الرسمية؟",
             "designs-law",
             apply_confidence_gate=True,
+            as_of="2027-06-01",
         )
         assert eff["insufficient_evidence"] is False
+        assert eff["retrieval_scope"] == "verbatim_corpus"
         assert any(
             q.get("article") == "48" and "مائة وثمانين" in q.get("text", "")
             for q in eff["quotes"]
