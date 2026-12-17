@@ -1,0 +1,101 @@
+{
+  "release": "0.8.0",
+  "git_commit": "c36515281cba0701c7d4dc48bce1160a60ac0c29",
+  "generated_at": "2026-12-17T21:03:57.372293+00:00",
+  "sources_by_verification_status": {
+    "unverified": 33,
+    "field_tested": 20,
+    "verified": 0,
+    "review_due": 0,
+    "outdated": 0,
+    "disputed": 0
+  },
+  "skills_verification_status": "not_applicable (reasoning guides — see legal_response_policy.md)",
+  "tests": {
+    "passed": 422,
+    "failed": 0
+  },
+  "strict_evaluation": {
+    "cases_path": "evals/strict/cases.json",
+    "total_cases": 66,
+    "passed_cases": 56,
+    "failed_cases": 10,
+    "metrics": {
+      "exact_article_top1": 0.7917,
+      "exact_article_top3": 0.9167,
+      "paraphrase_top1": 0.5714,
+      "paraphrase_top3": 0.6429,
+      "abstention_accuracy": 0.9286,
+      "abstention_false_quote_count": 1,
+      "stale_text_leak_count": 0,
+      "deferred_in_force_leak_count": 0,
+      "old_vs_amended_pass_rate": 0.8571,
+      "citation_honesty_rate": 1.0,
+      "overall_strict_pass_rate": 0.8485,
+      "avg_response_time_ms": 15.74,
+      "p95_response_time_ms": 34.06
+    },
+    "metric_definitions": {
+      "exact_article_top1": "Fraction of exact_article cases where quotes[0]['id'] is in expected_article_ids and is_operative is True.",
+      "exact_article_top3": "Fraction of exact_article cases where any quote in quotes[:3] has id in expected_article_ids and is_operative is True.",
+      "paraphrase_top1": "Fraction of non_lexical_paraphrase cases where quotes[0]['id'] is in expected_article_ids and is_operative is True.",
+      "paraphrase_top3": "Fraction of non_lexical_paraphrase cases where any quote in quotes[:3] has id in expected_article_ids and is_operative is True.",
+      "abstention_accuracy": "Fraction of must_abstain cases that return quotes==[] AND (insufficient_evidence==True or error present) AND satisfy all expected canceled/not_yet_effective flags.",
+      "abstention_false_quote_count": "Count of must_abstain cases that returned one or more quotes in quotes[].",
+      "stale_text_leak_count": "HARD SAFETY INVARIANT (must be 0): Count of cases across the entire suite where any forbidden_article_id (canceled or base_not_operative) appeared in quotes[].",
+      "deferred_in_force_leak_count": "HARD SAFETY INVARIANT (must be 0): Count of not_yet_effective require_in_force=True cases that returned quotes or failed to set not_yet_effective=True and insufficient_evidence=True.",
+      "old_vs_amended_pass_rate": "Fraction of old_vs_amended cases passing every assertion (stale base isolation + non-consolidated BOE notice, official consolidated retrieval, temporal as_of transition, and dual-regime routing).",
+      "citation_honesty_rate": "HARD SAFETY INVARIANT (must be 1.0): Fraction of all returned quotes across the entire suite carrying text_origin=='official_verbatim', non-empty text, fetched_at, sha256, and at least one citation with a valid link_type (portal | law_document_url | direct_article_url).",
+      "overall_strict_pass_rate": "Fraction of all cases across the four categories passing their strict top-3 / abstention / safety judgment."
+    }
+  },
+  "brief_evaluation": {
+    "cases_path": "evals/strict/brief_cases.json",
+    "counts": {
+      "total_cases": 26,
+      "slice_a_total": 13,
+      "slice_a_passed": 13,
+      "slice_b_total": 6,
+      "slice_b_passed": 6,
+      "slice_c_total": 6,
+      "slice_c_passed": 6,
+      "observation_total": 1
+    },
+    "metrics": {
+      "brief_oos_leak_count": 0,
+      "false_abstention_count": 0,
+      "slice_b_requirement_failure_count": 0,
+      "slice_c_requirement_failure_count": 0,
+      "governing_article_hit_count": 11,
+      "governing_article_checked_count": 11,
+      "governing_article_miss_count": 0,
+      "governing_article_rate": 1.0,
+      "observation_leak_count": 0
+    },
+    "metric_definitions": {
+      "brief_oos_leak_count": "HARD GATE (must be 0): Count of A_oos cases where get_legal_brief leaked (insufficient_evidence != True OR quotes != [] OR brief is not None OR clarification_needed != True).",
+      "false_abstention_count": "HARD GATE (must be 0): Count of B_legal_colloquial and C_legal_generic cases where get_legal_brief falsely abstained (insufficient_evidence != False OR quotes == []).",
+      "slice_c_requirement_failure_count": "HARD GATE (must be 0): Count of C_legal_generic cases failing explicit required_quote_ids, forbidden_quote_ids, or max_brief_chars checks.",
+      "slice_b_requirement_failure_count": "HARD GATE (must be 0): Count of B_legal_colloquial cases failing explicit required_quote_ids, forbidden_quote_ids, or max_brief_chars checks (e.g. stale base_not_operative quotes in legal-colloquial-003).",
+      "governing_article_hit_count": "Reported metric: Count of B_legal_colloquial + C_legal_generic cases whose returned quotes[] contain any declared governing_article_id.",
+      "governing_article_miss_count": "HARD GATE (must be 0): Count of constraining legal cases (those with declared governing_article_ids) whose returned quotes[] contain NONE of the declared governing_article_ids. Cases whose historical governing articles are base_not_operative are not declared as governing and are excluded.",
+      "observation_leak_count": "Non-gating observation: Count of observation cases (e.g. أحكام بناء العضلات) that returned non-empty quotes / did not abstain."
+    }
+  },
+  "evaluation": {
+    "corpus_questions": 104,
+    "citation_precision": 0.9827,
+    "source_recall": 0.9248,
+    "abstention_accuracy": null,
+    "response_time_ms_avg": 5.0342
+  },
+  "policy_gates": {
+    "match_confidence_threshold": 0.7,
+    "placeholder_dominated_abstention": true,
+    "all_claims_require_evidence_or_insufficient_evidence": true,
+    "effective_date_gate_2027": true,
+    "strict_eval_zero_leaks_and_honest_citations": true,
+    "brief_eval_zero_oos_leaks_and_false_abstentions": true,
+    "brief_eval_governing_article_misses_zero": true
+  }
+}
