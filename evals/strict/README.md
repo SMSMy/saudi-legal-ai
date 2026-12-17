@@ -42,3 +42,25 @@ python evals/metrics/strict_eval_runner.py
 python evals/metrics/strict_eval_runner.py --json
 python evals/metrics/strict_eval_runner.py --check-baseline evals/metrics/results/strict_eval_baseline.json
 ```
+
+---
+
+## التقييم المزدوج للموجز القانوني (v0.8.0 — `brief_cases.json`)
+
+يقيس `evals/metrics/brief_eval_runner.py` مسار `build_legal_brief` / `get_legal_brief` على **26 حالة محجوبة** في `evals/strict/brief_cases.json` (جُمّدت قبل أي تعديل على `fts.py` أو `_brief.py`):
+
+| الشريحة | العدد | المطلوب | البوابة |
+|---|---|---|---|
+| `A_oos` — خارج النطاق (يومي + كلمات نظامية شكلية + مجال قانوني خاطئ) | 13 | `insufficient_evidence=True`، `quotes=[]`، `brief=None`، `clarification_needed=True` | **بوابة صلبة: `brief_oos_leak_count == 0`** |
+| `B_legal_colloquial` — عامّي قانوني | 6 | لا يمتنع (`insufficient_evidence=False` و`quotes` غير فارغة) + استبعاد المواد المحظورة (`forbidden_quote_ids` مثل `labor-law/art-75`) | **بوابة صلبة: `false_abstention_count == 0` و`slice_b_requirement_failure_count == 0`** |
+| `C_legal_generic` — كلمة عامة مشروعة + موجز متعدد الأسئلة | 6 | لا يمتنع + الاقتباسات المطلوبة + استبعاد `art-70` + `brief <= 4000` | **بوابة صلبة: `slice_c_requirement_failure_count == 0`** |
+| `governing_article_ids` (عبر B+C) | 11 حالة مقيَّمة (من أصل 12؛ `legal-colloquial-003` بلا مادة حاكمة لأن موادها `base_not_operative`) | `quotes[]` يحتوي أحد `governing_article_ids` المعلنة (والمواد الحاكمة يجب أن تكون نافذة) | **بوابة صلبة: `governing_article_miss_count == 0`** |
+| `observation` — لبس «بناء» (غير حاجب) | 1 | يُسجَّل فقط لقياس الدلالة | تقريري غير حاجب |
+
+```bash
+python evals/metrics/brief_eval_runner.py
+python evals/metrics/brief_eval_runner.py --json
+python evals/metrics/brief_eval_runner.py --check-baseline evals/metrics/results/brief_eval_baseline.json
+```
+
+حقوق النتيجة الحالية (v0.8.0): `brief_oos_leak_count = 0/13`، `false_abstention_count = 0`، `slice_b_requirement_failure_count = 0/6`، `slice_c_requirement_failure_count = 0/6`، `governing_article_hit_count = 11/11 (100%)` (`governing_article_miss_count = 0` — بوابة صلبة)، `observation_leak_count = 0/1` (غير حاجب).

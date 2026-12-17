@@ -33,7 +33,6 @@ from saudi_legal_mcp.tools.amendments import (  # noqa: E402
     compose,
     hijri_to_iso,
     parse_hijri_date,
-    summarize_operation,
 )
 
 DATA_DIR = REPO_ROOT / "saudi_legal_mcp" / "data"
@@ -70,7 +69,7 @@ def _norm_instrument(raw: str) -> str:
     return raw
 
 
-def _extract_instrument(segment: str, fallback: list[dict]) -> tuple[str, str]:
+def _extract_instrument(segment: str, fallback: list[dict]) -> tuple[str, str, str]:
     # The operative decree for the quoted text is the LAST one mentioned:
     # histories often recap an earlier decree before stating the latest
     # amendment ("as amended by X, further amended by Y to read: ...").
@@ -143,7 +142,7 @@ def _effective_of(segment: str, issued_hijri: str) -> str:
     return issued_hijri
 
 
-def _lexical_pairs(segment: str) -> list[dict]:
+def _lexical_pairs_with_siblings(segment: str) -> list[dict]:
     pairs = []
     for m in re.finditer(
         r"بإحلال\s+(?:كلمة|عبارة)\s+[\"«]([^\"»]+)[\"»]\s+محل\s+(?:كلمتي?|عبار[ةة])\s+[\"«]([^\"»]+)[\"»]",

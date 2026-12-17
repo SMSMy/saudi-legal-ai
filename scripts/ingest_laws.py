@@ -30,7 +30,7 @@ import sys
 import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 from urllib.parse import urljoin, urlparse
 from urllib.request import Request, urlopen
 
@@ -67,7 +67,7 @@ ALLOWED_HOSTS = {
     "www.sdaia.gov.sa",
 }
 
-SOURCES = {
+SOURCES: dict[str, dict[str, Any]] = {
     "labor-law": {
         "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/08381293-6388-48e2-8ad2-a9a700f2aa94/1",
         "kind": "boe",
@@ -629,7 +629,7 @@ def extract_boe_law_metadata(soup: BeautifulSoup, base_url: str) -> dict:
                     continue
                 tools.append({
                     "label": text,
-                    "viewer_url": urljoin(base_url, a["href"]) if a else None,
+                    "viewer_url": urljoin(base_url, str(a["href"])) if a else None,
                 })
             meta["issuance_tools"] = tools
     return meta
@@ -699,7 +699,7 @@ def _popup_text(item: Tag) -> Optional[str]:
 
 def _article_url(item: Tag, base_url: str) -> Optional[str]:
     for link in item.find_all("a", href=True):
-        href = link.get("href", "")
+        href = str(link.get("href", ""))
         if "/Viewer/" not in href:
             continue
         if link.find_parent(class_="popup-list") is not None:
@@ -871,7 +871,11 @@ def parse_boe(html_bytes: bytes, source: dict, source_key: str) -> dict:
                 f"Active content found inside article {number}; refusing to ingest."
             )
 
-        classes = item.get("class") or []
+        classes_raw = item.get("class")
+        classes: list[str] = (
+            classes_raw if isinstance(classes_raw, list)
+            else ([classes_raw] if classes_raw else [])
+        )
         canceled = "canceled-article" in classes
         changed = "changed-article" in classes
         containers = _direct_html_containers(item)
@@ -1269,7 +1273,7 @@ def parse_moj(json_bytes: bytes, source: dict, source_key: str) -> dict:
 
     issuance_tool = clean_text(model.get("issuanceDepartmentTool") or "")
     issuance_tools = [{"label": issuance_tool, "viewer_url": None}] if issuance_tool else []
-    law_meta = {
+    law_meta: dict[str, Any] = {
         "title_ar": clean_text(model.get("name") or "") or source["title_ar"],
         "statute_id": model.get("statuteId"),
         "statute_version_id": model.get("statuteVersionId"),
@@ -1672,7 +1676,7 @@ def parse_hrsd_pdf(pdf_bytes: bytes, source: dict, source_key: str) -> dict:
     for art in entries:
         art["fetched_at"] = fetched_at
 
-    law_meta = {
+    law_meta: dict[str, Any] = {
         "title_ar": source["title_ar"],
         "law_status_ar": "ساري",
         "law_status": "in_force",
@@ -1735,7 +1739,7 @@ def parse_sdaia_pdf(pdf_bytes: bytes, source: dict, source_key: str) -> dict:
 
     doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
     raw_lines: list[str] = []
-    for page in doc:
+    for page in doc:  # type: ignore[attr-defined]
         page_height = page.rect.height
         for block in page.get_text("blocks"):
             if block[6] != 0:
@@ -1880,7 +1884,7 @@ def parse_sdaia_pdf(pdf_bytes: bytes, source: dict, source_key: str) -> dict:
     for art in entries:
         art["fetched_at"] = fetched_at
 
-    law_meta = {
+    law_meta: dict[str, Any] = {
         "title_ar": source["title_ar"],
         "law_status_ar": "ساري",
         "law_status": "in_force",

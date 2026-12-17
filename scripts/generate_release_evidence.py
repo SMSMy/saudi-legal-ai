@@ -1,5 +1,5 @@
 """
-generate_release_evidence.py — Legal Release Gate evidence bundle (v0.7.0).
+generate_release_evidence.py — Legal Release Gate evidence bundle (v0.8.0).
 
 Produces releases/<version>-evidence.json — the public 'source of truth'
 for a release.  EVERY number is pulled from an actual run:
@@ -11,10 +11,14 @@ for a release.  EVERY number is pulled from an actual run:
   - skills:            fixed not_applicable policy string
   - tests:             pytest -q output parsed (real run)
   - strict_evaluation: Phase 3 strict corpus-first golden eval executed in-process
+  - brief_evaluation:  v0.8.0 dual brief eval executed in-process (OOS leaks,
+                       false abstentions, Slice C constraints, governing hits)
   - evaluation:        legacy 104q summary eval_runner.run_eval() in-process
   - policy_gates:      match_confidence_threshold imported from live constant;
                        placeholder_dominated_abstention, evidence policy,
-                       effective_date_gate_2027, and strict_eval_zero_leaks
+                       effective_date_gate_2027, strict_eval_zero_leaks,
+                       brief_eval_zero_oos_leaks_and_false_abstentions, and
+                       brief_eval_governing_article_misses_zero
                        VERIFIED BY BEHAVIOR, not by assumption
 
 Usage:
@@ -123,6 +127,18 @@ def _run_strict_evaluation() -> dict:
     }
 
 
+def _run_brief_evaluation() -> dict:
+    from evals.metrics.brief_eval_runner import run_brief_eval
+
+    report = run_brief_eval()
+    return {
+        "cases_path": report["cases_path"],
+        "counts": report["counts"],
+        "metrics": report["metrics"],
+        "metric_definitions": report["metric_definitions"],
+    }
+
+
 def _verify_effective_date_gate_fires() -> bool:
     """BEHAVIORAL proof: a deferred 2027-05-26 instrument queried with
     require_in_force=True before its effective date must fail closed."""
@@ -185,6 +201,17 @@ def build_evidence() -> dict:
         and strict_m["deferred_in_force_leak_count"] == 0
         and strict_m["citation_honesty_rate"] == 1.0
     )
+    brief_eval = _run_brief_evaluation()
+    brief_m = brief_eval["metrics"]
+    brief_zero_oos_and_false_abstentions = (
+        brief_m["brief_oos_leak_count"] == 0
+        and brief_m["false_abstention_count"] == 0
+        and brief_m.get("slice_b_requirement_failure_count", 0) == 0
+        and brief_m["slice_c_requirement_failure_count"] == 0
+    )
+    brief_governing_misses_zero = int(
+        brief_m.get("governing_article_miss_count", 0)
+    ) == 0
     return {
         "release": _read_release_version(),
         "git_commit": _read_git_commit(),
@@ -193,6 +220,7 @@ def build_evidence() -> dict:
         "skills_verification_status": _SKILLS_POLICY,
         "tests": _run_pytest(),
         "strict_evaluation": strict_eval,
+        "brief_evaluation": brief_eval,
         "evaluation": _run_evaluation(),
         "policy_gates": {
             "match_confidence_threshold": _read_confidence_threshold(),
@@ -200,6 +228,8 @@ def build_evidence() -> dict:
             "all_claims_require_evidence_or_insufficient_evidence": _verify_evidence_policy_enforced(),
             "effective_date_gate_2027": _verify_effective_date_gate_fires(),
             "strict_eval_zero_leaks_and_honest_citations": strict_zero_leaks,
+            "brief_eval_zero_oos_leaks_and_false_abstentions": brief_zero_oos_and_false_abstentions,
+            "brief_eval_governing_article_misses_zero": brief_governing_misses_zero,
         },
     }
 

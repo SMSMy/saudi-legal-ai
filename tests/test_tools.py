@@ -2,8 +2,6 @@
 test_tools.py — Smoke tests for the 5 existing MCP tools.
 Tests retrieval behaviour only — no external API calls, no LLM.
 """
-import json
-import pytest
 from saudi_legal_mcp.tools.sources import read_source, VALID_REGULATIONS
 from saudi_legal_mcp.tools.skills import read_skill, VALID_DOMAINS
 from saudi_legal_mcp.tools.search import find_risks
@@ -54,7 +52,7 @@ def test_read_source_all_registered():
         result = read_source(reg_id)
         if "error" in result:
             errors.append(f"{reg_id}: {result['error']}")
-    assert not errors, f"Sources that returned errors:\n" + "\n".join(errors)
+    assert not errors, "Sources that returned errors:\n" + "\n".join(errors)
 
 
 # ---------------------------------------------------------------------------
@@ -90,7 +88,7 @@ def test_read_skill_all_registered():
         result = read_skill(domain)
         if "error" in result:
             errors.append(f"{domain}: {result['error']}")
-    assert not errors, f"Skills that returned errors:\n" + "\n".join(errors)
+    assert not errors, "Skills that returned errors:\n" + "\n".join(errors)
 
 
 def test_sports_dispute_now_accessible():

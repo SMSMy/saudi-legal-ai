@@ -20,6 +20,7 @@ Verifies:
 from __future__ import annotations
 
 import json
+from functools import lru_cache
 from pathlib import Path
 
 from evals.metrics import strict_eval_runner as ser
@@ -30,6 +31,38 @@ from saudi_legal_mcp.tools.reasoning import search_legal_provision
 from saudi_legal_mcp.tools.sources import VALID_REGULATIONS
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+@lru_cache(maxsize=256)
+def _cached_search(
+    query: str,
+    source_id: str,
+    as_of: str | None,
+    require_in_force: bool | None,
+) -> dict:
+    """Deterministic per-query cache around the real search — lets the
+    falsification proofs wrap every case without re-running identical FTS5
+    queries from scratch in each test."""
+    kwargs: dict = {}
+    if as_of is not None:
+        kwargs["as_of"] = as_of
+    if require_in_force is not None:
+        kwargs["require_in_force"] = require_in_force
+    return search_legal_provision(query, source_id, **kwargs)
+
+
+def _cached_provision(query: str, source_id: str, **kwargs):
+    return _cached_search(
+        query,
+        source_id,
+        kwargs.get("as_of"),
+        kwargs.get("require_in_force"),
+    )
+
+
+@lru_cache(maxsize=1)
+def _real_strict_report() -> dict:
+    return ser.run_strict_eval(search_fn=_cached_provision)
 
 
 # ── 1. Strict Dataset Grounding & Structure ──────────────────────────────────
@@ -88,7 +121,7 @@ def test_strict_eval_runner_passes_hard_gates_and_baseline():
         f"Missing strict eval baseline: {ser.DEFAULT_BASELINE_PATH}"
     )
     baseline = json.loads(ser.DEFAULT_BASELINE_PATH.read_text(encoding="utf-8"))
-    report = ser.run_strict_eval()
+    report = _real_strict_report()
 
     # Metric definitions must be published alongside every primary metric.
     for key in (
@@ -127,7 +160,7 @@ def test_falsification_stale_quote_leak_fails_strict_gate():
     """Proves the strict runner cannot silently pass if a stale amended row
     ever leaks into `quotes[]`."""
     def leaky_search(query: str, source_id: str, **kwargs):
-        res = search_legal_provision(query, source_id, **kwargs)
+        res = _cached_provision(query, source_id, **kwargs)
         if source_id == "labor-law" and ("التجربة" in query or "53" in query):
             leaked = dict(res)
             leaked["quotes"] = [
@@ -155,7 +188,7 @@ def test_falsification_deferred_2027_in_force_leak_fails_strict_gate():
     """Proves the strict runner FAILS if a not-yet-effective 2027 instrument
     returns quotes when `require_in_force=True`."""
     def leaky_deferred(query: str, source_id: str, **kwargs):
-        res = search_legal_provision(query, source_id, **kwargs)
+        res = _cached_provision(query, source_id, **kwargs)
         if source_id == "designs-law" and kwargs.get("require_in_force"):
             leaked = dict(res)
             leaked["insufficient_evidence"] = False
@@ -185,7 +218,7 @@ def test_falsification_dishonest_citation_fails_strict_gate():
     """Proves the strict runner FAILS if any quote lacks `fetched_at` or
     carries `text_origin='hand_written_summary'`."""
     def dishonest_search(query: str, source_id: str, **kwargs):
-        res = search_legal_provision(query, source_id, **kwargs)
+        res = _cached_provision(query, source_id, **kwargs)
         if res.get("quotes"):
             tampered = dict(res)
             q0 = dict(res["quotes"][0])
@@ -202,7 +235,7 @@ def test_falsification_dishonest_citation_fails_strict_gate():
 
 
 def test_falsification_baseline_regression_fails_strict_gate():
-    report = ser.run_strict_eval()
+    report = _real_strict_report()
     artificially_higher = {
         "metrics": {
             **report["metrics"],

@@ -450,6 +450,13 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--tolerance", type=float, default=0.01, help="Allowed metric drop vs baseline (default 0.01)")
     args = parser.parse_args(argv)
 
+    baseline = None
+    if args.check_baseline is not None:
+        if not args.check_baseline.exists():
+            print(f"STRICT EVAL GATE FAILURES:\n  - Baseline file not found: {args.check_baseline}", file=sys.stderr)
+            return 1
+        baseline = json.loads(args.check_baseline.read_text(encoding="utf-8"))
+
     report = run_strict_eval(args.cases)
 
     if args.write_baseline is not None:
@@ -458,13 +465,6 @@ def main(argv: Optional[list[str]] = None) -> int:
             json.dumps(report, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
         )
-
-    baseline = None
-    if args.check_baseline is not None:
-        if not args.check_baseline.exists():
-            print(f"STRICT EVAL GATE FAILURES:\n  - Baseline file not found: {args.check_baseline}", file=sys.stderr)
-            return 1
-        baseline = json.loads(args.check_baseline.read_text(encoding="utf-8"))
 
     hard_failures, warnings = check_gates(report, baseline=baseline, tolerance=args.tolerance)
 

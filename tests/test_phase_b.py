@@ -14,11 +14,9 @@ from __future__ import annotations
 
 import hashlib
 
-from saudi_legal_mcp.tools.amendments import compose
 from saudi_legal_mcp.tools.corpus import (
     article_record,
     get_article,
-    iter_articles,
     load_corpus_file,
 )
 from saudi_legal_mcp.tools.reasoning import search_legal_provision

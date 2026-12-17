@@ -47,7 +47,7 @@ def current_folder_guids(html_bytes: bytes) -> tuple[set[str], str]:
     soup = BeautifulSoup(html_bytes, "html.parser", from_encoding="utf-8")
     guids: set[str] = set()
     for link in soup.find_all("a", href=True):
-        href = link.get("href", "")
+        href = str(link.get("href", ""))
         if "LawDetails" not in href:
             continue
         match = _GUID_RE.search(href)
@@ -114,8 +114,8 @@ def main() -> int:
         print(f"Folders: {len(current)} GUIDs")
         print(f"Tracked entries: {len(tracked)}")
         if stale:
-            for label, guids in stale.items():
-                print(f"STALE {label}: {', '.join(guids)}", file=sys.stderr)
+            for label, stale_guids in stale.items():
+                print(f"STALE {label}: {', '.join(stale_guids)}", file=sys.stderr)
             print("A stale GUID means the law page moved or was retired; re-check Folders.", file=sys.stderr)
         else:
             print("All tracked BOE GUIDs are present in Folders [OK]")

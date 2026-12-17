@@ -159,7 +159,7 @@ def _quote_matched_sections(quotes: list[dict], articles: list[dict]) -> list[di
             match_confidence=float(relevance if relevance is not None else 1.0),
             citations=quote.get("citations", []),
             text_origin=TEXT_ORIGIN_OFFICIAL,
-            provenance_level=quote.get("provenance_level"),
+            provenance_level=str(quote.get("provenance_level") or "unlinked"),
             fetched_at=quote.get("fetched_at"),
             article=quote.get("article"),
             article_id=quote.get("id"),

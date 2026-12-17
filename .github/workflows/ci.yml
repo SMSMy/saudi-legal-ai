@@ -79,3 +79,9 @@ jobs:
         run: python evals/metrics/strict_eval_runner.py --check-baseline evals/metrics/results/strict_eval_baseline.json
         env:
           REPO_PATH: ${{ github.workspace }}/saudi_legal_mcp/data
+
+      # ── v0.8.0 Dual Brief Evaluation Gate (OOS leaks & false abstentions) ─
+      - name: Brief dual evaluation (OOS leaks & false abstentions)
+        run: python evals/metrics/brief_eval_runner.py --check-baseline evals/metrics/results/brief_eval_baseline.json
+        env:
+          REPO_PATH: ${{ github.workspace }}/saudi_legal_mcp/data

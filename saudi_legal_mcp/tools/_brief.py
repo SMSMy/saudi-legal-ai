@@ -28,8 +28,10 @@ from saudi_legal_mcp.tools._notices import (
     _enrich_related_instruments,
     _render_context_guidance_markdown,
 )
-from saudi_legal_mcp.tools._summary_search import _extract_relevant_skill_excerpt
-from saudi_legal_mcp.tools.arabic import tokenize_query
+from saudi_legal_mcp.tools._summary_search import (
+    _extract_relevant_skill_excerpt,
+)
+from saudi_legal_mcp.tools.arabic import normalize_arabic, tokenize_query
 from saudi_legal_mcp.tools.catalog import (
     allows_verbatim_quotes,
     domain_coverage,
@@ -44,6 +46,12 @@ from saudi_legal_mcp.tools.corpus import (
     search_articles,
     source_effective_status,
 )
+from saudi_legal_mcp.tools.fts import (
+    _PROCLITIC_CHARS,
+    _SAFE_PREFIXES,
+    _is_non_substantive_query_term,
+)
+from saudi_legal_mcp.tools.arabic import STATUTORY_FRAME_ONLY_WORDS
 from saudi_legal_mcp.tools.manifests import get_verification_status
 from saudi_legal_mcp.tools.provenance import (
     DISCLAIMER,
@@ -58,7 +66,7 @@ from saudi_legal_mcp.tools.provenance import (
 )
 from saudi_legal_mcp.tools.schemas import LegalBriefResponse
 from saudi_legal_mcp.tools.search import MATCH_CONFIDENCE_THRESHOLD, find_risks
-from saudi_legal_mcp.tools.skills import read_skill
+from saudi_legal_mcp.tools.skills import VALID_DOMAINS, read_skill
 
 _BRIEF_MAX_CHARS = 4000
 _MAX_BRIEF_QUOTES = 4
@@ -69,6 +77,366 @@ _COMPACT_DISTINCTION_NOTE_AR = (
     "بينما «المراجعة القانونية» تعكس مراجعة محامٍ مرخّص بشرياً؛ "
     "وتفاوت تواريخ السحب بين الصكوك لا يعني عدم نفاذ الأقدم."
 )
+
+# v0.8.0 — fixed unified clarifying template returned when abstaining for
+# out-of-scope / no legal relevance (stored in `clarifying_questions[]`,
+# entirely separate from the 4000-char brief body).
+_OUT_OF_SCOPE_CLARIFYING_QUESTION = (
+    "يرجى توضيح السؤال القانوني وتحديد الوقائع أو النظام السعودي ذي الصلة "
+    "(مثل العقود التجارية، نظام العمل، حماية البيانات، العقارات) حتى يمكن "
+    "استرجاع المواد النظامية النافذة ذات الصلة."
+)
+
+# v0.8.0 — practice areas explicitly outside the supported domain catalog
+# (personal status / criminal law).  Only used when ALL substantive query
+# tokens belong to one of these unsupported practice areas, so a mixed
+# commercial query mentioning a criminal/family word is never blocked.
+_OUT_OF_SCOPE_PRACTICE_AREAS: tuple[frozenset[str], ...] = (
+    frozenset({
+        "طلاق", "خلع", "حضانه", "نفقه", "زواج", "نكاح", "رجعه", "ميراث",
+        "وصيه", "نسب", "رضاع", "عده", "زوجيه", "اطفال", "طفل", "ارث",
+        "تركه", "ولايه", "وصايه", "قاصر", "حجر", "خطبه", "مهر",
+    }),
+    frozenset({
+        "قتل", "عمد", "قصاص", "ديه", "سرقه", "حرابه", "رده", "تعزير",
+        "اغتصاب", "اعدام", "قتله", "ذبح",
+    }),
+)
+
+# v0.8.0 Step 5 — fixed, bounded procedural clarifying-question registry.
+# Exactly three domains: commercial-dispute, labor-law-analysis, data-privacy
+# (the repo's runtime domain for PDPL/data-privacy is `compliance-check`,
+# mapped below).
+# Row structure: (domain, required_article_id, scenario_cue_terms, question_ar)
+#
+# HARD EVIDENCE RULES enforced by `_select_clarifying_questions`:
+#   1. A template is emitted ONLY when `required_article_id` is present in the
+#      current response's `quotes[]`.
+#   2. No emitted question may mention an article number that is not present
+#      in `quotes[]`.  For example, the art-164 template asks about judgment
+#      finality and whether compensation/attorney fees were claimed in the
+#      original action based ONLY on the quoted Article 164 — it never
+#      mentions unquoted articles (e.g. 82/86).
+_CLARIFYING_TEMPLATES: tuple[tuple[str, str, tuple[str, ...], str], ...] = (
+    # ── commercial-dispute ────────────────────────────────────────────────
+    (
+        "commercial-dispute",
+        "commercial-courts/art-16",
+        (
+            "تجارية", "شخصية", "عامة", "مؤسسة", "شركة", "نزاع", "قضية",
+            "مطالبة", "قيمة", "اختصاص",
+        ),
+        "لتحديد اختصاص المحكمة التجارية وفق المادة 16 المقتبسة: يرجى توضيح "
+        "صفة أطراف النزاع (تاجر أو منشأة تجارية أم مستهلك أو شخص طبيعي)، "
+        "وطبيعة النشاط أو العقد (تجاري أصلي أو تبعي أم مدني/شخصي/عام)، "
+        "وقيمة المطالبة الأصلية.",
+    ),
+    (
+        "commercial-dispute",
+        "commercial-courts-exec-reg/art-6",
+        (
+            "مطالبة", "قيمة", "أتعاب", "مصاريف", "مبلغ", "ريال", "تعويض",
+        ),
+        "لتحديد قيمة المطالبة الأصلية وفق المادة 6 المقتبسة: يرجى توضيح ما "
+        "إذا كانت المطالبة في صحيفة الدعوى تتضمن مصاريف التقاضي أو أتعاب "
+        "المحاماة، وما هو المبلغ الأصلي المطالب به دون احتساب تلك المصاريف.",
+    ),
+    (
+        "commercial-dispute",
+        "commercial-courts-exec-reg/art-164",
+        (
+            "حكم", "فاز", "فازت", "فوز", "المحكوم", "نهائي", "نهائية",
+            "تعويض", "أتعاب", "محاماة",
+        ),
+        "بخصوص التعويض أو أتعاب المحاماة استنادًا إلى المادة 164 المقتبسة "
+        "فقط: هل أصبح حكم الموضوع نهائيًا؟ وهل سبق أن قُدّم طلب التعويض عن "
+        "الأضرار المادية والمعنوية أو أتعاب المحاماة ضمن الدعوى الأصلية؟",
+    ),
+    (
+        "commercial-dispute",
+        "commercial-courts/art-19",
+        (
+            "إخطار", "اخطار", "إنذار", "انذار", "دعوى", "رفع",
+        ),
+        "بخصوص الإخطار قبل رفع الدعوى وفق المادة 19 المقتبسة: هل أُرسل إخطار "
+        "كتابي إلى المدعى عليه قبل إقامة الدعوى بمدة لا تقل عن 15 يومًا؟ وما "
+        "تاريخ الإخطار وطريقته؟",
+    ),
+    (
+        "commercial-dispute",
+        "commercial-courts-exec-reg/art-70",
+        (
+            "إخطار", "اخطار", "بيانات", "موضوع", "طلبات", "مستند",
+        ),
+        "بخصوص بيانات الإخطار وفق المادة 70 المقتبسة: هل تضمّن الإخطار بيانات "
+        "الأطراف وموضوع النزاع والطلبات ومستند المطالبة؟",
+    ),
+    (
+        "commercial-dispute",
+        "commercial-courts/art-24",
+        (
+            "تقادم", "سماع", "سنوات", "نشوء", "حق", "فاتورة", "دين",
+        ),
+        "بخصوص مدة عدم سماع الدعوى وفق المادة 24 المقتبسة: ما تاريخ نشوء الحق "
+        "المدعى به؟ وهل صدر إقرار من المدعى عليه بالحق أو يوجد عذر تقبله "
+        "المحكمة؟",
+    ),
+    (
+        "commercial-dispute",
+        "commercial-courts-exec-reg/art-31",
+        (
+            "نصاب", "اختصاص", "تجارية", "مطالبة", "قيمة",
+        ),
+        "بخصوص نصاب اختصاص المحكمة التجارية وفق المادة 31 المقتبسة: ما قيمة "
+        "المطالبة الأصلية في صحيفة الدعوى؟ وهل النزاع بين تاجرين أو على عقد "
+        "تجاري؟",
+    ),
+    # ── labor-law-analysis ────────────────────────────────────────────────
+    (
+        "labor-law-analysis",
+        "labor-law/art-84",
+        (
+            "مكافأة", "نهاية", "خدمة", "استقالة", "أجر", "راتب",
+        ),
+        "بخصوص مكافأة نهاية الخدمة وفق المادة 84 المقتبسة: يرجى توضيح مدة "
+        "الخدمة، وآخر أجر أساسي، وسبب انتهاء العلاقة (استقالة أو إنهاء من "
+        "صاحب العمل أو انتهاء العقد)، وهل توجد بدلات ثابتة؟",
+    ),
+    (
+        "labor-law-analysis",
+        "labor-law/art-84",
+        (
+            "فصل", "فصلني", "إنذار", "انذار", "تعسفي", "إنهاء", "انهاء",
+        ),
+        "بخصوص إنهاء علاقة العمل وفق المادة 84 المقتبسة: يرجى توضيح تاريخ "
+        "الإنهاء، والسبب المكتوب الذي أُبلغ به العامل، وهل وُجّه إنذار كتابي "
+        "قبل الإنهاء، وما هي مدة الخدمة وآخر أجر أساسي؟",
+    ),
+    (
+        "labor-law-analysis",
+        "labor-law/art-85",
+        (
+            "مكافأة", "نهاية", "خدمة", "استقالة", "سنوات",
+        ),
+        "بخصوص مكافأة نهاية الخدمة عند الاستقالة وفق المادة 85 المقتبسة: ما "
+        "مدة الخدمة المتصلة؟ وهل قدّم العامل استقالة خطية وما تاريخها؟ وهل "
+        "التزم بمدة الإشعار؟",
+    ),
+    (
+        "labor-law-analysis",
+        "labor-law/art-94",
+        (
+            "راتب", "أجر", "تأخر", "تاخر", "حسم", "خصم", "مستحقات", "شهرين",
+        ),
+        "بخصوص الأجر المتأخر أو الحسم وفق المادة 94 المقتبسة: كم مدة تأخر "
+        "صاحب العمل عن سداد الأجر؟ وهل تم الحسم من الأجر دون موافقة كتابية؟ "
+        "وما موعد استحقاق الأجر المتفق عليه؟",
+    ),
+    # ── data-privacy (mapped from runtime domain compliance-check) ───────
+    (
+        "data-privacy",
+        "pdpl/art-20",
+        (
+            "اختراق", "تسرب", "تسريب", "وصول", "تلف", "بيانات", "حادثة",
+        ),
+        "بخصوص حادثة التسرب أو الوصول غير المشروع وفق المادة 20 المقتبسة: "
+        "متى علمت جهة التحكم بالحادثة؟ وما نوع البيانات الشخصية المتأثرة "
+        "وعدد أصحاب البيانات؟ وهل قد يترتب على الحادثة ضرر عليهم؟",
+    ),
+    (
+        "data-privacy",
+        "pdpl-exec-regulations/art-24",
+        (
+            "اختراق", "تسرب", "تسريب", "حادثة", "إشعار", "اشعار",
+        ),
+        "بخصوص الإشعار عن حادثة تسرب البيانات وفق المادة 24 المقتبسة: هل مضى "
+        "أكثر من 72 ساعة من وقت العلم بالحادثة؟ وما وصف الحادثة والمخاطر "
+        "المحتملة وعدد أصحاب البيانات المتأثرين؟",
+    ),
+    (
+        "data-privacy",
+        "pdpl/art-29",
+        (
+            "نقل", "خارج", "المملكة", "إفصاح", "افصاح", "تحويل", "استضافة",
+        ),
+        "بخصوص نقل البيانات خارج المملكة وفق المادة 29 المقتبسة: ما الجهة "
+        "المستقبلة والدولة؟ وما الغرض من النقل أو الإفصاح؟ وما فئة البيانات "
+        "المنقولة؟ وهل يوجد تقويم لمستوى الحماية أو ضمانات تعاقدية؟",
+    ),
+    (
+        "data-privacy",
+        "pdpl/art-18",
+        (
+            "إتلاف", "اتلاف", "احتفاظ", "حفظ", "انتهاء", "الغرض", "سجلات",
+        ),
+        "بخصوص الاحتفاظ بالبيانات وإتلافها وفق المادة 18 المقتبسة: ما الغرض "
+        "من جمع البيانات وهل انتهى؟ وهل يوجد مسوغ نظامي أو نزاع قضائي يبرر "
+        "استمرار الاحتفاظ؟ وما موعد الإتلاف أو إخفاء الهوية؟",
+    ),
+    (
+        "data-privacy",
+        "pdpl-exec-regulations/art-4",
+        (
+            "سياسة", "خصوصية", "إفصاح", "افصاح", "جمع", "إشعار", "اشعار",
+        ),
+        "بخصوص الإفصاح عند جمع البيانات وفق المادة 4 المقتبسة: هل تم إبلاغ "
+        "صاحب البيانات بالمسوغ النظامي والغرض من المعالجة وجهات الإفصاح "
+        "والنقل خارج المملكة ومدة الاحتفاظ قبل أو عند جمع بياناته؟",
+    ),
+)
+
+# The repo exposes PDPL under the `compliance-check` skill domain; the
+# registry keeps the plan's three canonical domains using `data-privacy`.
+_CLARIFYING_DOMAIN_ALIASES = {"compliance-check": "data-privacy"}
+
+_ARTICLE_MENTION_RE = re.compile(r"الماد(?:ة|ه)\s*\(?\s*([0-9]+|[٠-٩]+)\s*\)?")
+_ARABIC_INDIC_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
+_ARABIC_WORD_RE = re.compile(r"[\u0621-\u064A]{2,}")
+
+
+def _scenario_matches_cues(scenario: str, cues: tuple[str, ...]) -> bool:
+    """Return True when at least one normalized cue matches the scenario."""
+    norm_scenario = normalize_arabic((scenario or "").lower())
+    if not norm_scenario:
+        return False
+    token_keys = {
+        _normalized_token_key(tok)
+        for tok in _ARABIC_WORD_RE.findall(norm_scenario)
+    }
+    token_keys.discard("")
+    for cue in cues:
+        cue_key = _normalized_token_key(cue)
+        if not cue_key:
+            continue
+        if cue_key in token_keys:
+            return True
+        if len(cue_key) >= 4 and any(tok.startswith(cue_key) for tok in token_keys):
+            return True
+    return False
+
+
+def _question_mentions_only_quoted_articles(
+    question: str, quote_ids: set[str], required_article_id: str
+) -> bool:
+    """Hard-rule guard: every «المادة N» mention must bind to the full quoted
+    article id in the same instrument as `required_article_id` (e.g.
+    `commercial-courts-exec-reg/art-164`, not a bare number that could match
+    another corpus)."""
+    required_prefix = (
+        required_article_id.rsplit("/art-", 1)[0]
+        if "/art-" in required_article_id
+        else ""
+    )
+    for match in _ARTICLE_MENTION_RE.finditer(question):
+        num = match.group(1).translate(_ARABIC_INDIC_DIGITS)
+        if required_prefix:
+            if f"{required_prefix}/art-{num}" not in quote_ids:
+                return False
+        elif not any(
+            qid.endswith(f"/art-{num}") or qid == f"art-{num}"
+            for qid in quote_ids
+        ):
+            return False
+    return True
+
+
+def _select_clarifying_questions(
+    domain: str, scenario: str, quotes: list[dict]
+) -> list[str]:
+    """Select bounded procedural clarifying questions for `quotes[]` only.
+
+    A question is emitted only when its `required_article_id` is present in
+    `quotes[]`, its scenario cues match, and it mentions no article number
+    outside `quotes[]`.  Independent JSON field — never consumes brief chars.
+    """
+    if not quotes:
+        return []
+    canonical_domain = _CLARIFYING_DOMAIN_ALIASES.get(domain, domain)
+    quote_ids = {
+        str(q.get("id") or "") for q in quotes if q.get("id")
+    }
+    selected: list[str] = []
+    for tpl_domain, required_article_id, cues, question in _CLARIFYING_TEMPLATES:
+        if tpl_domain != canonical_domain:
+            continue
+        if required_article_id not in quote_ids:
+            continue
+        if not _scenario_matches_cues(scenario, cues):
+            continue
+        if not _question_mentions_only_quoted_articles(
+            question, quote_ids, required_article_id
+        ):
+            continue
+        if question not in selected:
+            selected.append(question)
+    return selected
+
+
+def _normalized_token_key(term: str) -> str:
+    """Normalize an Arabic query term and strip safe/proclitic prefixes."""
+    norm = normalize_arabic((term or "").lower())
+    if not norm:
+        return ""
+    for pref in _SAFE_PREFIXES:
+        if norm.startswith(pref) and len(norm) > len(pref) + 1:
+            norm = norm[len(pref):]
+            break
+    if len(norm) >= 4 and norm[0] in _PROCLITIC_CHARS:
+        stem = norm[1:]
+        for pref in _SAFE_PREFIXES:
+            if stem.startswith(pref) and len(stem) > len(pref) + 1:
+                stem = stem[len(pref):]
+                break
+        norm = stem
+    return norm
+
+
+def _is_out_of_scope_practice_query(scenario: str) -> bool:
+    """True when every substantive query token belongs to an unsupported
+    practice area (personal status or criminal law)."""
+    terms = tokenize_query(scenario)
+    substantive_keys: list[str] = []
+    for t in terms:
+        if _is_non_substantive_query_term(t):
+            continue
+        key = _normalized_token_key(t)
+        if key:
+            substantive_keys.append(key)
+    if not substantive_keys:
+        return False
+    return all(
+        any(key in area for area in _OUT_OF_SCOPE_PRACTICE_AREAS)
+        for key in substantive_keys
+    )
+
+
+def _required_substantive_hits_for_query(query: str) -> int:
+    """Minimum substantive term hits required for a multi-source candidate.
+
+    Requires at least 2 genuine substantive hits when the query has >= 2
+    substantive terms; for a single-substantive-term query, 1 hit suffices.
+    Pure frame/filler queries return an impossible threshold (reject all).
+    """
+    terms = tokenize_query(query)
+    if not terms:
+        return 999
+    n_sub = sum(1 for t in terms if not _is_non_substantive_query_term(t))
+    if n_sub <= 0:
+        return 999
+    return min(2, n_sub)
+
+
+def _query_term_profile(query: str) -> tuple[int, int]:
+    """Return `(n_substantive_terms, n_statutory_frame_terms)` for a query."""
+    n_sub = 0
+    n_frame = 0
+    for t in tokenize_query(query):
+        if _is_non_substantive_query_term(t):
+            if _normalized_token_key(t) in STATUTORY_FRAME_ONLY_WORDS:
+                n_frame += 1
+            continue
+        n_sub += 1
+    return n_sub, n_frame
 
 
 def _extract_scenario_clauses(scenario: str, max_clauses: int = 4) -> list[str]:
@@ -125,15 +493,52 @@ def _filter_operative_quotes(raw_quotes: list[dict], source_id: str) -> list[dic
     return out
 
 
+_BM25_CROSS_SOURCE_CAP = 16.0
+
+
 def _cross_source_score(article: dict) -> float:
-    """Unnormalized cross-source comparability score combining BM25 IDF
-    specificity with query-term coverage (unlike per-source normalized 1.0)."""
-    bm25 = float(article.get("_bm25_score", 0.0))
+    """Cross-source comparability score for ranking candidates from different
+    corpora.
+
+    Raw BM25 magnitudes are not comparable across corpora of different sizes
+    and query lengths, so BM25 is capped and weighted by per-query term
+    coverage, then combined with genuine substantive/base hits.  This keeps a
+    full-coverage match in a small corpus (e.g. e-commerce 3/7) competitive
+    with a 2-term BM25 outlier in a 281-article code, without letting long
+    colloquial clauses reward noisy matches of many generic words alone.
+    """
+    bm25 = min(float(article.get("_bm25_score", 0.0)), _BM25_CROSS_SOURCE_CAP)
     tcov = float(article.get("_term_coverage", 0.0))
-    return bm25 * (0.60 + tcov)
+    substantive = float(article.get("_substantive_hits", 0.0) or 0.0)
+    base = float(article.get("_base_score", 0.0) or 0.0)
+    return bm25 * (0.20 + 2.0 * tcov) + 2.5 * substantive + 0.5 * base
 
 
-def _passes_cross_source_floor(article: dict) -> bool:
+def _passes_cross_source_floor(
+    article: dict,
+    *,
+    min_substantive: int = 2,
+    n_substantive_query: int = 0,
+    n_frame_query: int = 0,
+) -> bool:
+    """Cross-source relevance floor controlling multiple testing across all
+    instruments in a domain.
+
+    In addition to BM25 / coverage floors, requires genuine substantive hits
+    (excluding closed discourse-filler and statutory-frame vocabulary).  When
+    a query is padded with >= 2 formal statutory-frame words (e.g. «شروط
+    وأحكام ...»), the candidate must also cover at least 75% of the query's
+    substantive terms; frame words themselves never penalize a candidate's
+    base_score (they only add signal after substantive acceptance).
+    """
+    subs_raw = article.get("_substantive_hits")
+    if subs_raw is not None:
+        subs = int(subs_raw)
+        if subs < min_substantive:
+            return False
+        if n_frame_query >= 2 and n_substantive_query > 0:
+            if (subs / float(n_substantive_query)) < 0.75:
+                return False
     bm25 = float(article.get("_bm25_score", 0.0))
     tcov = float(article.get("_term_coverage", 0.0))
     return bm25 >= 4.0 or (tcov >= 0.40 and bm25 >= 2.0)
@@ -172,13 +577,25 @@ def _discover_domain_candidates(
     per_query_winners: list[tuple[float, str, str]] = []
 
     for q in queries:
+        req_subs = _required_substantive_hits_for_query(q)
+        if req_subs >= 999:
+            continue
+        n_sub_q, n_frame_q = _query_term_profile(q)
         q_hits: list[tuple[float, str]] = []
         for sid in verbatim_sids:
-            arts = search_articles(q, sid, limit=2, as_of=as_of)
-            strong = [a for a in arts if _passes_cross_source_floor(a)]
+            arts = search_articles(q, sid, limit=3, as_of=as_of)
+            strong = [
+                a for a in arts
+                if _passes_cross_source_floor(
+                    a,
+                    min_substantive=req_subs,
+                    n_substantive_query=n_sub_q,
+                    n_frame_query=n_frame_q,
+                )
+            ]
             if not strong:
                 continue
-            top_score = _cross_source_score(strong[0])
+            top_score = max(_cross_source_score(a) for a in strong)
             q_hits.append((top_score, sid))
             per_source_best_score[sid] = max(per_source_best_score.get(sid, 0.0), top_score)
             per_source_queries.setdefault(sid, []).append((top_score, q))
@@ -321,10 +738,24 @@ def _collect_paired_quotes(
         # clears the cross-source quality floor on the paired instrument.
         candidate_queries: list[tuple[float, str]] = []
         for q in [scenario] + clauses:
-            arts = search_articles(q, psid, limit=2, as_of=as_of)
-            strong = [a for a in arts if _passes_cross_source_floor(a)]
+            req_subs = _required_substantive_hits_for_query(q)
+            if req_subs >= 999:
+                continue
+            n_sub_q, n_frame_q = _query_term_profile(q)
+            arts = search_articles(q, psid, limit=3, as_of=as_of)
+            strong = [
+                a for a in arts
+                if _passes_cross_source_floor(
+                    a,
+                    min_substantive=req_subs,
+                    n_substantive_query=n_sub_q,
+                    n_frame_query=n_frame_q,
+                )
+            ]
             if strong:
-                candidate_queries.append((_cross_source_score(strong[0]), q))
+                candidate_queries.append(
+                    (max(_cross_source_score(a) for a in strong), q)
+                )
         if not candidate_queries:
             continue
 
@@ -545,6 +976,32 @@ def assemble_legal_brief(
     """
     evidence_parts: list[str] = []
     clauses = _extract_scenario_clauses(scenario)
+
+    # Early practice-area guard applies ONLY to implicit multi-source
+    # discovery inside supported domains (source_id=None).  An explicit
+    # source_id (e.g. pleadings-law jurisdiction queries) must always be
+    # respected and never silently blocked here.
+    if (
+        source_id is None
+        and domain in VALID_DOMAINS
+        and _is_out_of_scope_practice_query(scenario)
+    ):
+        return {
+            "scenario": scenario,
+            "domain": domain,
+            "contract_type": contract_type,
+            "source_id": source_id,
+            "evidence_count": 0,
+            "insufficient_evidence": True,
+            "brief": None,
+            "quotes": [],
+            "sources_consulted": [],
+            "abstention_reason": "out_of_scope_no_legal_relevance",
+            "clarification_needed": True,
+            "clarifying_questions": [_OUT_OF_SCOPE_CLARIFYING_QUESTION],
+            "status_banner": build_status_banner(code="insufficient_evidence"),
+            "disclaimer": "لا يوجد دليل كافٍ لإصدار مذكرة قانونية. يرجى الاستعانة بمحامٍ مرخّص.",
+        }
 
     skill_result = read_skill(domain, include_content=True)
     skill_summary: str = ""
@@ -793,7 +1250,26 @@ def assemble_legal_brief(
                         picked.append(qobj)
                         picked_ids.add(qid)
                         per_src_picked[qsid] = per_src_picked.get(qsid, 0) + 1
-                # Pass 3: fill remaining slot(s) from highest-scoring remaining quotes.
+                # Pass 3a: fill remaining slots with one quote from each
+                # distinct consulted source not yet represented (keeps the
+                # multi-source brief diverse instead of filling with repeats
+                # from a single non-primary corpus).
+                picked_sources = {
+                    str(qobj.get("source_id") or "") for qobj in picked
+                }
+                for _, _, qobj in scored_quotes:
+                    qid = str(qobj.get("id") or "")
+                    qsid = str(qobj.get("source_id") or "")
+                    if (
+                        qid not in picked_ids
+                        and qsid not in picked_sources
+                        and len(picked) < _MAX_BRIEF_QUOTES
+                    ):
+                        picked.append(qobj)
+                        picked_ids.add(qid)
+                        picked_sources.add(qsid)
+                # Pass 3b: fill any remaining slot(s) from highest-scoring
+                # remaining quotes.
                 for _, _, qobj in scored_quotes:
                     qid = str(qobj.get("id") or "")
                     if qid not in picked_ids and len(picked) < _MAX_BRIEF_QUOTES:
@@ -836,10 +1312,16 @@ def assemble_legal_brief(
         return {
             "scenario": scenario,
             "domain": domain,
+            "contract_type": contract_type,
+            "source_id": source_id,
+            "evidence_count": 0,
             "insufficient_evidence": True,
             "brief": None,
             "quotes": [],
             "sources_consulted": [],
+            "abstention_reason": "out_of_scope_no_legal_relevance",
+            "clarification_needed": True,
+            "clarifying_questions": [_OUT_OF_SCOPE_CLARIFYING_QUESTION],
             "status_banner": build_status_banner(code="insufficient_evidence"),
             "disclaimer": "لا يوجد دليل كافٍ لإصدار مذكرة قانونية. يرجى الاستعانة بمحامٍ مرخّص.",
         }
@@ -860,6 +1342,9 @@ def assemble_legal_brief(
             "brief": None,
             "quotes": [],
             "sources_consulted": sources_consulted,
+            "abstention_reason": "placeholder_dominated",
+            "clarification_needed": False,
+            "clarifying_questions": [],
             "status_banner": build_status_banner(
                 code="insufficient_evidence",
                 verification_status=get_verification_status(source_id) if source_id else None,
@@ -903,6 +1388,17 @@ def assemble_legal_brief(
                 "brief": None,
                 "quotes": [],
                 "sources_consulted": sources_consulted,
+                "abstention_reason": (
+                    "out_of_scope_no_legal_relevance"
+                    if abstain_code == "insufficient_evidence"
+                    else abstain_code
+                ),
+                "clarification_needed": abstain_code == "insufficient_evidence",
+                "clarifying_questions": (
+                    [_OUT_OF_SCOPE_CLARIFYING_QUESTION]
+                    if abstain_code == "insufficient_evidence"
+                    else []
+                ),
                 "instrument_status": prov_instrument_status or "in_force",
                 "not_yet_effective": prov_not_yet_effective,
                 "effective_on_iso": prov_effective_on_iso,
@@ -1099,6 +1595,7 @@ def assemble_legal_brief(
         max_chars=_BRIEF_MAX_CHARS,
     )
 
+    clarifying_questions = _select_clarifying_questions(domain, scenario, quotes)
     response = asdict(LegalBriefResponse(
         scenario=scenario,
         domain=domain,
@@ -1111,6 +1608,9 @@ def assemble_legal_brief(
         sources_consulted=sources_consulted,
         freshness_summary=freshness,
         trust_signals=trust,
+        abstention_reason=None,
+        clarification_needed=bool(clarifying_questions),
+        clarifying_questions=clarifying_questions,
     ))
     response["status_banner"] = brief_banner
     response["verification_status"] = agg_v_status

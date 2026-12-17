@@ -22,14 +22,11 @@ from __future__ import annotations
 
 import copy
 import json
-import shutil
 from pathlib import Path
 
 import pytest
 
 from saudi_legal_mcp import server as server_mod
-from saudi_legal_mcp.tools import catalog as catalog_mod
-from saudi_legal_mcp.tools import corpus as corpus_mod
 from saudi_legal_mcp.tools.catalog import (
     clear_catalog_cache,
     paired_instruments,
@@ -37,7 +34,6 @@ from saudi_legal_mcp.tools.catalog import (
     validate_catalog,
 )
 from saudi_legal_mcp.tools.corpus import (
-    _is_operative,
     article_record,
     corpus_dir,
     corpus_file_stats,

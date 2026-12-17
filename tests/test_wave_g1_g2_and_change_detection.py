@@ -44,7 +44,6 @@ from saudi_legal_mcp.tools.corpus import (
     corpus_file_stats,
     get_article,
     load_corpus_file,
-    search_articles,
 )
 from saudi_legal_mcp.tools.provenance import LINK_DOCUMENT, TEXT_ORIGIN_OFFICIAL
 from saudi_legal_mcp.tools.reasoning import search_legal_provision

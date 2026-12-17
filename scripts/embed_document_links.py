@@ -23,7 +23,6 @@ sys.path.insert(0, str(REPO_ROOT))
 from saudi_legal_mcp.tools.provenance import (  # noqa: E402
     LINK_ARTICLE,
     LINK_DOCUMENT,
-    LINK_PORTAL,
     classify_url,
     document_reference,
 )

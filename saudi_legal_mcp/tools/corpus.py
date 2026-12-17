@@ -29,26 +29,23 @@ from pathlib import Path
 from typing import Iterable, Optional
 
 from saudi_legal_mcp.tools import get_repo_path
-from saudi_legal_mcp.tools.arabic import normalize_arabic, synonym_variants, tokenize_query
+from saudi_legal_mcp.tools.arabic import normalize_arabic
 from saudi_legal_mcp.tools.article_numbers import parse_arabic_article_number
 from saudi_legal_mcp.tools.catalog import instrument_effective_date
 from saudi_legal_mcp.tools.fts import (
     clear_fts_cache,
     count_token_term_hits,
-    expand_query_term,
     get_fts_index,
     normalize_for_fts,
 )
 from saudi_legal_mcp.tools.provenance import (
     DISCLAIMER,
     LINK_ARTICLE,
-    LINK_DOCUMENT,
     PROVENANCE_ARTICLE_LEVEL,
     PROVENANCE_FETCHED_OFFICIAL,
     RESEARCH_NOTICE,
     TEXT_ORIGIN_OFFICIAL,
     article_link_citation,
-    best_provenance_level,
     build_answer_markdown,
     citation,
     provenance_envelope,

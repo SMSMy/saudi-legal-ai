@@ -22,8 +22,6 @@ from saudi_legal_mcp.tools import get_repo_path
 from saudi_legal_mcp.tools.provenance import (
     DISCLAIMER,
     PROVENANCE_FETCHED_OFFICIAL,
-    PROVENANCE_LINKED_DOCUMENT,
-    PROVENANCE_LINKED_PORTAL,
     PROVENANCE_UNLINKED,
     TEXT_ORIGIN_CORPUS_METADATA,
     TEXT_ORIGIN_HAND_WRITTEN,

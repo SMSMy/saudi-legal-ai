@@ -14,7 +14,6 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import sys
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 

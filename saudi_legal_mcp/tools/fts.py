@@ -36,6 +36,9 @@ from pathlib import Path
 from typing import Callable, Iterable, Optional
 
 from saudi_legal_mcp.tools.arabic import (
+    CONTEXTUAL_QUERY_EXPANSION_RULES,
+    NON_SUBSTANTIVE_TERMS,
+    QUERY_TERM_EXPANSIONS,
     SYNONYM_GROUPS,
     normalize_arabic,
     synonym_variants,
@@ -44,6 +47,16 @@ from saudi_legal_mcp.tools.arabic import (
 
 FTS_CACHE_SCHEMA_VERSION = "3"
 _DISABLE_CACHE_VALUES = frozenset({"memory", "none", "off", "0", "false"})
+
+# v0.8.0 Phase 2B — within-source tail pruning ratio derived from the 66-case
+# strict evaluation score distribution (post-2A):
+#   rank-2 ratio (2nd/1st): p5 = 0.430, p10 = 0.559
+#   rank-3 ratio (3rd/1st): p5 = 0.364, p10 = 0.499
+# Candidates below 0.40 of their own source's top candidate are pruned as tail,
+# while explicitly requested articles and the top candidate of each distinct
+# corpus instrument (protecting paired statute/exec-reg files merged under one
+# runtime source such as pdpl + pdpl-exec-regulations) are always preserved.
+TAIL_PRUNE_RATIO = 0.40
 
 
 def resolve_fts_cache_dir() -> Optional[Path]:
@@ -96,7 +109,10 @@ _SAFE_PREFIXES = ("لل", "وال", "بال", "كال", "فال", "ال")
 _PROCLITIC_CHARS = ("و", "ل", "ب", "ف")
 _DOC_PROCLITICS = ("و", "ف", "ب", "ل", "ك")
 _WORD_RE = re.compile(r"[\u0621-\u064A]{2,}|[a-zA-Z0-9]{2,}")
-_SYNONYM_KEYS: frozenset[str] = frozenset(w for g in SYNONYM_GROUPS for w in g)
+_SYNONYM_KEYS: frozenset[str] = (
+    frozenset(w for g in SYNONYM_GROUPS for w in g)
+    | frozenset(QUERY_TERM_EXPANSIONS.keys())
+)
 _PRONOUN_SUFFIXES = ("ها", "هم", "هن", "كم", "نا", "ه", "ك")
 _DEFINITIONS_HEAD_MARKERS = (
     "يقصد بالالفاظ",
@@ -128,6 +144,49 @@ _DocTokenIndex = tuple[frozenset[str], dict[str, tuple[str, ...]]]
 _CompiledTerm = tuple[frozenset[str], tuple[str, ...]]
 
 
+def _iter_doc_tokens(norm_body: str) -> list[tuple[str, bool]]:
+    """Split normalized body into `(token, is_folded_contextual)` pairs.
+
+    Only the adjacent discourse phrase ``بناء علي`` (and its conjunction form
+    ``وبناء علي``) is folded into ``بناء_علي`` so it no longer masquerades as
+    the legal noun ``بناء`` ("construction").  Standalone ``بناء`` in phrases
+    like «عقد البناء» أو «أعمال البناء» remains untouched and substantive.
+    """
+    raw_tokens = norm_body.split()
+    out: list[tuple[str, bool]] = []
+    i = 0
+    n = len(raw_tokens)
+    while i < n:
+        tok = raw_tokens[i]
+        if (
+            i + 1 < n
+            and raw_tokens[i + 1] == "علي"
+            and tok in ("بناء", "وبناء")
+        ):
+            out.append(("بناء_علي", True))
+            i += 2
+            continue
+        out.append((tok, False))
+        i += 1
+    return out
+
+
+def _is_non_substantive_query_term(term: str) -> bool:
+    """True when a query term (after normalization + safe prefix stripping)
+    belongs to the closed non-substantive sets (discourse fillers or
+    statutory frame words)."""
+    norm = normalize_arabic((term or "").lower())
+    if not norm:
+        return False
+    candidates: set[str] = {norm, _strip_safe_prefix(norm)}
+    for base in list(candidates):
+        if len(base) >= 5 and base[0] in _PROCLITIC_CHARS:
+            stem = base[1:]
+            candidates.add(stem)
+            candidates.add(_strip_safe_prefix(stem))
+    return any(c in NON_SUBSTANTIVE_TERMS for c in candidates)
+
+
 def _build_doc_token_index(norm_body: str) -> _DocTokenIndex:
     """Build (exact_forms, prefix4_buckets) for fast O(1)/O(bucket) token-boundary matching.
 
@@ -135,15 +194,19 @@ def _build_doc_token_index(norm_body: str) -> _DocTokenIndex:
     (و/ف/ب/ل/ك) also index their proclitic-stripped form ("لفتره" -> "فتره").
     Short tokens like "لديه" (len 4) are never stripped, preventing "ديه" from
     matching inside "لديه".
+
+    Contextual ``بناء علي`` is folded to ``بناء_علي`` (exact-match only, never
+    entered into prefix buckets) so bare ``بناء`` only matches standalone
+    construction usage.
     """
     exact_forms: set[str] = set()
     prefix_lists: dict[str, list[str]] = {}
-    for tok in norm_body.split():
+    for tok, folded in _iter_doc_tokens(norm_body):
         if tok not in exact_forms:
             exact_forms.add(tok)
-            if len(tok) >= 4:
+            if not folded and len(tok) >= 4:
                 prefix_lists.setdefault(tok[:4], []).append(tok)
-        if len(tok) >= 5 and tok[0] in _DOC_PROCLITICS:
+        if not folded and len(tok) >= 5 and tok[0] in _DOC_PROCLITICS:
             stripped = tok[1:]
             if stripped not in exact_forms:
                 exact_forms.add(stripped)
@@ -220,14 +283,59 @@ def normalize_for_fts(text: str) -> str:
     return " ".join(out)
 
 
+def _context_term_variants(term: str) -> set[str]:
+    """Normalize a contextual-cue term, stripping safe/attached proclitics.
+
+    Handles forms like «الدعاوى», «لسنوات», «بعقد», «والمطالبة» so cue
+    matching and duplicate checks work on the same normalized forms.
+    """
+    norm = normalize_arabic((term or "").lower())
+    if not norm:
+        return set()
+    variants = {norm, _strip_safe_prefix(norm)}
+    for base in list(variants):
+        if base and len(base) >= 4 and base[0] in _PROCLITIC_CHARS:
+            stem = base[1:]
+            variants.add(stem)
+            stripped_stem = _strip_safe_prefix(stem)
+            if stripped_stem:
+                variants.add(stripped_stem)
+    return {v for v in variants if v}
+
+
+def _apply_contextual_query_expansions(query_terms: list[str]) -> list[str]:
+    """Append statutory terms for co-occurring legal-intent cues (query-side)."""
+    if not query_terms or not CONTEXTUAL_QUERY_EXPANSION_RULES:
+        return query_terms
+    keys: set[str] = set()
+    for term in query_terms:
+        for key in _context_term_variants(term):
+            keys.add(key)
+            keys.update(synonym_variants(key))
+    extras: list[str] = []
+    for cue_a, cue_b, additions in CONTEXTUAL_QUERY_EXPANSION_RULES:
+        if (keys & cue_a) and (keys & cue_b):
+            for term in additions:
+                term_keys = _context_term_variants(term)
+                expanded_term_keys = set(term_keys)
+                for key in term_keys:
+                    expanded_term_keys.update(synonym_variants(key))
+                if term in query_terms or (expanded_term_keys & keys):
+                    continue
+                extras.append(term)
+                keys.update(expanded_term_keys)
+    return query_terms + extras if extras else query_terms
+
+
 def expand_query_term(term: str) -> list[str]:
     """Expand one query term into normalized FTS5 lookup variants.
 
     Includes:
       - normalized form + safe prefix-stripped form
-      - documented `SYNONYM_GROUPS` variants
+      - documented `SYNONYM_GROUPS` variants (bidirectional lexical groups)
+      - one-way `QUERY_TERM_EXPANSIONS` for colloquial -> statutory wording
       - conservative attached-pronoun strip ONLY when the stem matches an
-        explicit `SYNONYM_GROUPS` member (e.g. "أفصله" -> "افصل" -> "انهاء")
+        explicit expansion/synonym key (e.g. "أفصله" -> "افصل" -> "انهاء")
     """
     norm = normalize_arabic((term or "").lower())
     if not norm:
@@ -259,6 +367,11 @@ def expand_query_term(term: str) -> list[str]:
         for syn in synonym_variants(base):
             variants.add(syn)
             stripped = _strip_safe_prefix(syn)
+            if stripped:
+                variants.add(stripped)
+        for extra in QUERY_TERM_EXPANSIONS.get(base, frozenset()):
+            variants.add(extra)
+            stripped = _strip_safe_prefix(extra)
             if stripped:
                 variants.add(stripped)
 
@@ -609,7 +722,8 @@ class CorpusFTSIndex:
         term hits + grounded hints."""
         if not pool_rows:
             return []
-        query_terms = tokenize_query(query)
+        base_query_terms = tokenize_query(query)
+        query_terms = _apply_contextual_query_expansions(base_query_terms)
         compiled_terms = _compile_query_terms(query_terms) if query_terms else []
         hints = hint_numbers or set()
         explicit = explicit_numbers or set()
@@ -649,8 +763,14 @@ class CorpusFTSIndex:
                 return (10**9, str(number_str))
 
         # Build normalized adjacent query bigrams for phrase-proximity scoring
-        # (e.g. "مدة حماية", "حماية شهادة", "عدم سماع").
-        norm_terms = [_strip_safe_prefix(normalize_arabic(t.lower())) for t in query_terms]
+        # (e.g. "مدة حماية", "حماية شهادة", "عدم سماع").  Built from the
+        # ORIGINAL user tokens only — never from contextual additions — so
+        # appended statutory terms cannot synthesize spurious user-term bigrams
+        # or create hash-order-dependent phrase bonuses.
+        norm_terms = [
+            _strip_safe_prefix(normalize_arabic(t.lower()))
+            for t in base_query_terms
+        ]
         query_bigrams = [
             f"{norm_terms[i]} {norm_terms[i + 1]}"
             for i in range(len(norm_terms) - 1)
@@ -658,14 +778,20 @@ class CorpusFTSIndex:
         ]
 
         n_terms = len(query_terms)
-        scored: list[tuple[float, tuple[int, str], dict, float, float]] = []
+        substantive_compiled_terms = [
+            ct for qt, ct in zip(query_terms, compiled_terms)
+            if not _is_non_substantive_query_term(qt)
+        ]
+        scored: list[tuple[float, tuple[int, str], dict, float, float, int, int]] = []
         for idx in candidate_indices:
             article = pool_rows[idx]
             number = str(article.get("article", "")).strip()
             norm_body = pool_norm_bodies[idx]
-            base_score = (
-                _count_compiled_hits(self._doc_token_index(tok_cache, idx, norm_body), compiled_terms)
-                if compiled_terms
+            doc_idx = self._doc_token_index(tok_cache, idx, norm_body)
+            base_score = _count_compiled_hits(doc_idx, compiled_terms) if compiled_terms else 0
+            substantive_hits = (
+                _count_compiled_hits(doc_idx, substantive_compiled_terms)
+                if substantive_compiled_terms
                 else 0
             )
             bm25_mag = bm25_by_idx.get(idx, 0.0)
@@ -675,22 +801,33 @@ class CorpusFTSIndex:
             bigram_hits = sum(1 for bg in query_bigrams if bg in norm_body)
             coverage = (base_score / n_terms) if n_terms else 1.0
 
+            # v0.8.0 Phase 1 unified acceptance gate: for multi-term
+            # non-explicit queries, reject any candidate that matched only
+            # non-substantive discourse fillers / statutory frame words
+            # (e.g. «شروط الكبسة», «شروط وأحكام طبخ الكبسة»).
+            if n_terms >= 2 and not explicit and substantive_hits == 0:
+                continue
+
             # Principled out-of-scope relevance floor (Phase 3): for multi-term
             # non-explicit queries (>= 3 content terms), refuse to emit random
             # articles that matched only 1 generic word (e.g. "أحكام"/"شروط")
             # or had very low term coverage + weak BM25 + zero phrase proximity.
-            if n_terms >= 3 and not explicit and not is_hinted:
+            # v0.8.0 Phase 2A: hints cannot bypass the base_score <= 1 floor.
+            if n_terms >= 3 and not explicit:
                 if base_score <= 1:
                     continue
                 if coverage < 0.25 and bm25_mag < 4.5 and bigram_hits == 0:
                     continue
 
+            # v0.8.0 Phase 2A: hints act only as a bounded tie-breaker
+            # (<= 1.2) after passing substantive_hits >= 1 and base_score >= 2.
             hint_boost = 0.0
             if is_hinted:
-                if base_score > 0:
-                    hint_boost = 2.3
-                elif not is_explicit:
-                    continue
+                if base_score <= 0:
+                    if not is_explicit:
+                        continue
+                elif substantive_hits >= 1 and base_score >= 2:
+                    hint_boost = 1.2
 
             explicit_boost = 4.0 if is_explicit else 0.0
             phrase_bonus = min(bigram_hits * 0.35, 1.05)
@@ -706,18 +843,39 @@ class CorpusFTSIndex:
             if is_definitions_article(article) and not definition_intent and total > 0 and not is_explicit:
                 total = max(0.0, total - 2.0)
             if total > 0:
-                scored.append((total, _article_sort_key(number), article, bm25_mag, coverage))
+                scored.append((total, _article_sort_key(number), article, bm25_mag, coverage, substantive_hits, base_score))
 
         scored.sort(
             key=lambda item: (-item[0], item[1], str(item[2].get("id") or ""))
         )
+        # v0.8.0 Phase 2B: prune low-confidence tail within this single source,
+        # never across sources.  Explicit article queries bypass pruning; top
+        # candidate per distinct corpus stem is protected so paired corpus
+        # files (e.g. pdpl law + exec regs under source_id=pdpl) survive.
+        if scored and not explicit:
+            top_total = scored[0][0]
+            protected_ids: set[str] = set()
+            seen_stems: set[str] = set()
+            for item in scored:
+                aid = str(item[2].get("id") or "")
+                stem = aid.split("/", 1)[0] if "/" in aid else aid
+                if stem and stem not in seen_stems:
+                    seen_stems.add(stem)
+                    protected_ids.add(aid)
+            cutoff_total = top_total * TAIL_PRUNE_RATIO
+            scored = [
+                item for item in scored
+                if item[0] >= cutoff_total or str(item[2].get("id") or "") in protected_ids
+            ]
         max_score = scored[0][0] if scored else 1.0
         results: list[dict] = []
-        for total, _, article, bm25_mag, coverage in scored[:limit]:
+        for total, _, article, bm25_mag, coverage, substantive_hits, base_score in scored[:limit]:
             enriched = dict(article)
             enriched["relevance_score"] = round(total / max_score, 2)
             enriched["_bm25_score"] = round(bm25_mag, 3)
             enriched["_term_coverage"] = round(coverage, 3)
+            enriched["_substantive_hits"] = int(substantive_hits)
+            enriched["_base_score"] = int(base_score)
             results.append(enriched)
         return results
 
@@ -790,6 +948,10 @@ class CorpusFTSIndex:
             return []
 
         compiled_terms = _compile_query_terms(terms)
+        substantive_compiled_terms = [
+            ct for qt, ct in zip(terms, compiled_terms)
+            if not _is_non_substantive_query_term(qt)
+        ]
         match_expr = build_fts_match_query(terms)
         bm25_by_idx: dict[int, float] = {}
         if match_expr:
@@ -818,11 +980,16 @@ class CorpusFTSIndex:
                 if idx < len(self.stale_norm_bodies)
                 else normalize_for_fts(self.stale_haystacks[idx])
             )
-            score = _count_compiled_hits(
-                self._doc_token_index(self._st_tok_cache, idx, norm_body),
-                compiled_terms,
-            )
+            doc_idx = self._doc_token_index(self._st_tok_cache, idx, norm_body)
+            score = _count_compiled_hits(doc_idx, compiled_terms)
             if score <= 0:
+                continue
+            substantive_hits = (
+                _count_compiled_hits(doc_idx, substantive_compiled_terms)
+                if substantive_compiled_terms
+                else 0
+            )
+            if len(terms) >= 2 and substantive_hits == 0:
                 continue
             if len(terms) >= 3 and score <= 1:
                 continue
@@ -923,13 +1090,21 @@ def _cached_index(
     cache_dir_str: str = "",
 ) -> CorpusFTSIndex:
     _ = (corpus_dir_str, stems, corpora_ids)
+    op_fn: Callable[[dict], bool]
+    up_fn: Optional[Callable[[dict], bool]]
     if as_of_key:
-        op_fn: Callable[[dict], bool] = lambda a: is_operative_fn(a, as_of=as_of_key)
-        up_fn: Optional[Callable[[dict], bool]] = (
-            (lambda a: is_upcoming_fn(a, as_of=as_of_key))
-            if is_upcoming_fn is not None
-            else None
-        )
+        def _op_fn_as_of(article: dict) -> bool:
+            return is_operative_fn(article, as_of=as_of_key)
+
+        def _up_fn_as_of(article: dict) -> bool:
+            return (
+                is_upcoming_fn(article, as_of=as_of_key)
+                if is_upcoming_fn is not None
+                else False
+            )
+
+        op_fn = _op_fn_as_of
+        up_fn = _up_fn_as_of if is_upcoming_fn is not None else None
     else:
         op_fn = is_operative_fn
         up_fn = is_upcoming_fn

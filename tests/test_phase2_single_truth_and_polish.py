@@ -39,7 +39,6 @@ from saudi_legal_mcp.tools.provenance import (
     TEXT_ORIGIN_CORPUS_METADATA,
     TEXT_ORIGIN_HAND_WRITTEN,
 )
-from saudi_legal_mcp.tools.sources import read_source
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 

@@ -51,10 +51,10 @@ def main():
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
     
     print("\nManifest updated successfully!")
-    print(f"Next steps:")
+    print("Next steps:")
     print(f"1. git add {manifest_path.relative_to(REPO_ROOT)}")
     print(f"2. git commit -m 'Propose verification for {source_id}'")
-    print(f"3. Create a Pull Request (the CODEOWNER will be automatically requested for review).")
+    print("3. Create a Pull Request (the CODEOWNER will be automatically requested for review).")
 
 if __name__ == "__main__":
     main()

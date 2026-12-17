@@ -281,6 +281,10 @@ class LegalBriefResponse:
     insufficient_evidence=True when all sources returned no usable evidence.
     brief is None in that case.
     evidence_count reflects the number of distinct evidence items used.
+
+    v0.8.0 Step 5: `abstention_reason`, `clarification_needed`, and
+    `clarifying_questions` are independent JSON fields — they never consume
+    the 4000-char brief cap and never drop any quote from `quotes[]`.
     """
     scenario: str
     domain: str
@@ -297,6 +301,9 @@ class LegalBriefResponse:
     sources_consulted: list[dict] = field(default_factory=list)
     freshness_summary: Optional[dict] = None
     trust_signals: Optional[dict] = None
+    abstention_reason: Optional[str] = None
+    clarification_needed: bool = False
+    clarifying_questions: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return asdict(self)

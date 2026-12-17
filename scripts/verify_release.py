@@ -1,5 +1,5 @@
 """
-verify_release.py — Legal Release Gate (v0.7.0 Phase 3).
+verify_release.py — Legal Release Gate (v0.8.0).
 
 Single command that runs the release checks in order and stops at the
 first failure:
@@ -13,6 +13,11 @@ first failure:
                                       mandatory abstention, old-vs-amended;
                                       0 leaks & 100% citation honesty + baseline
                                       check = hard failure)
+  4.5 brief_eval_runner.py           (v0.8.0 dual brief eval: Slice A OOS leaks
+                                      == 0, Slice B+C false abstentions == 0,
+                                      Slice C constraints == 0, and governing
+                                      article miss_count == 0 + baseline check
+                                      = hard failure)
   5. eval_runner.py                  (legacy 104q summary-path regression check
                                       against canonical baseline — warning only)
 
@@ -35,6 +40,7 @@ REPO_ROOT = Path(__file__).parent.parent
 # Canonical baselines: versioned eval snapshots (see .gitignore's baseline rules).
 BASELINE_PATH = REPO_ROOT / "evals" / "metrics" / "results" / "baseline_v04_7_fullcover.json"
 STRICT_BASELINE_PATH = REPO_ROOT / "evals" / "metrics" / "results" / "strict_eval_baseline.json"
+BRIEF_BASELINE_PATH = REPO_ROOT / "evals" / "metrics" / "results" / "brief_eval_baseline.json"
 
 # Relative drop (fraction) beyond which a clear warning is printed.
 # 0.01 = 1% — warning threshold, NOT a hard failure (the first three
@@ -277,6 +283,18 @@ def main() -> None:
             "evals/metrics/strict_eval_runner.py",
             "--check-baseline",
             str(STRICT_BASELINE_PATH),
+        ],
+        REPO_ROOT,
+    )
+
+    # ── Gate 4.5: v0.8.0 dual brief eval (HARD GATE) ────────────────────────
+    _run(
+        "brief dual eval",
+        [
+            py,
+            "evals/metrics/brief_eval_runner.py",
+            "--check-baseline",
+            str(BRIEF_BASELINE_PATH),
         ],
         REPO_ROOT,
     )

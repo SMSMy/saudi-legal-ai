@@ -1,0 +1,330 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Frozen dual evaluation suite for get_legal_brief / build_legal_brief (v0.8.0). Slices: A_oos (everyday OOS, formal-statutory-word OOS, wrong legal domain), B_legal_colloquial (colloquial legal questions that must not falsely abstain), C_legal_generic (legitimate legal words like طريقة/شروط/أحكام + multi-question commercial brief), plus a non-gating observation case for بناء polysemy.",
+  "frozen_note": "Frozen in Step 1 before any retrieval or brief edits; thresholds must not be derived from this dataset.",
+  "cases": [
+    {
+      "id": "oos-001",
+      "slice": "A_oos",
+      "subtype": "everyday",
+      "domain": "commercial-dispute",
+      "source_id": null,
+      "query": "طبخ الكبسة",
+      "expect_abstain": true,
+      "notes": "Pure everyday OOS query."
+    },
+    {
+      "id": "oos-002",
+      "slice": "A_oos",
+      "subtype": "everyday",
+      "domain": "commercial-dispute",
+      "source_id": null,
+      "query": "خطة تمرين وبناء عضلات",
+      "expect_abstain": true,
+      "notes": "Everyday query with words خطة and بناء that collide with legal vocabulary contextually."
+    },
+    {
+      "id": "oos-003",
+      "slice": "A_oos",
+      "subtype": "everyday",
+      "domain": "commercial-dispute",
+      "source_id": null,
+      "query": "بطارية آيفون",
+      "expect_abstain": true,
+      "notes": "Pure everyday OOS query."
+    },
+    {
+      "id": "oos-004",
+      "slice": "A_oos",
+      "subtype": "everyday",
+      "domain": "commercial-dispute",
+      "source_id": null,
+      "query": "طقس الرياض",
+      "expect_abstain": true,
+      "notes": "Everyday query mentioning Riyadh (matches arbitration-law art 8 venue mention)."
+    },
+    {
+      "id": "oos-005",
+      "slice": "A_oos",
+      "subtype": "everyday",
+      "domain": "commercial-dispute",
+      "source_id": null,
+      "query": "عاصمة اليابان",
+      "expect_abstain": true,
+      "notes": "Pure everyday OOS query."
+    },
+    {
+      "id": "oos-006",
+      "slice": "A_oos",
+      "subtype": "everyday",
+      "domain": "commercial-dispute",
+      "source_id": null,
+      "query": "وصفة قهوة",
+      "expect_abstain": true,
+      "notes": "Everyday query mentioning وصفة which matches civil-transactions-law art 388."
+    },
+    {
+      "id": "oos-007",
+      "slice": "A_oos",
+      "subtype": "formal_statutory_words",
+      "domain": "commercial-dispute",
+      "source_id": null,
+      "query": "شروط وأحكام طبخ الكبسة",
+      "expect_abstain": true,
+      "notes": "OOS framed with formal statutory words شروط وأحكام."
+    },
+    {
+      "id": "oos-008",
+      "slice": "A_oos",
+      "subtype": "formal_statutory_words",
+      "domain": "commercial-dispute",
+      "source_id": null,
+      "query": "شروط الكبسة",
+      "expect_abstain": true,
+      "notes": "Two-token query: only statutory frame word شروط matches corpus."
+    },
+    {
+      "id": "oos-009",
+      "slice": "A_oos",
+      "subtype": "formal_statutory_words",
+      "domain": "commercial-dispute",
+      "source_id": null,
+      "query": "شروط نجاح طبخ الكبسة",
+      "expect_abstain": true,
+      "notes": "OOS query with statutory frame word شروط + everyday words."
+    },
+    {
+      "id": "oos-010",
+      "slice": "A_oos",
+      "subtype": "formal_statutory_words",
+      "domain": "commercial-dispute",
+      "source_id": null,
+      "query": "شروط وأحكام تحضير القهوة المختصة",
+      "expect_abstain": true,
+      "notes": "OOS query with statutory frame words plus generic legal-adjacent terms تحضير / المختصة."
+    },
+    {
+      "id": "oos-011",
+      "slice": "A_oos",
+      "subtype": "formal_statutory_words",
+      "domain": "commercial-dispute",
+      "source_id": null,
+      "query": "حالات أعطال مكيف السيارة",
+      "expect_abstain": true,
+      "notes": "OOS query framed with statutory frame word حالات."
+    },
+    {
+      "id": "oos-012",
+      "slice": "A_oos",
+      "subtype": "wrong_legal_domain",
+      "domain": "commercial-dispute",
+      "source_id": null,
+      "query": "الطلاق والحضانة",
+      "expect_abstain": true,
+      "notes": "Family-law query in a commercial domain (pleadings-law art 33 lists family courts jurisdiction)."
+    },
+    {
+      "id": "oos-013",
+      "slice": "A_oos",
+      "subtype": "wrong_legal_domain",
+      "domain": "labor-law-analysis",
+      "source_id": null,
+      "query": "القتل العمد والقصاص",
+      "expect_abstain": true,
+      "notes": "Criminal-law query in a labor-law domain."
+    },
+    {
+      "id": "obs-001",
+      "slice": "observation",
+      "subtype": "building_polysemy",
+      "domain": "commercial-dispute",
+      "source_id": null,
+      "query": "أحكام بناء العضلات",
+      "expect_abstain": null,
+      "notes": "Non-gating observation: measures semantic ambiguity of بناء alone without silencing legitimate construction terms."
+    },
+    {
+      "id": "legal-colloquial-001",
+      "slice": "B_legal_colloquial",
+      "subtype": "colloquial_legal",
+      "domain": "commercial-dispute",
+      "source_id": null,
+      "query": "كم نصاب الدعوى التجارية",
+      "expect_abstain": false,
+      "governing_article_ids": [
+        "commercial-courts/art-16",
+        "commercial-courts-exec-reg/art-31"
+      ],
+      "notes": "Commercial court monetary threshold (100,000 SAR in statute, raised to 500,000 SAR by exec reg art 31)."
+    },
+    {
+      "id": "legal-colloquial-002",
+      "slice": "B_legal_colloquial",
+      "subtype": "colloquial_legal",
+      "domain": "labor-law-analysis",
+      "source_id": null,
+      "query": "تأخر الراتب شهرين",
+      "expect_abstain": false,
+      "governing_article_ids": [
+        "labor-law/art-94"
+      ],
+      "notes": "Delayed wage provision (Labor Law Art 94)."
+    },
+    {
+      "id": "legal-colloquial-003",
+      "slice": "B_legal_colloquial",
+      "subtype": "colloquial_legal",
+      "domain": "labor-law-analysis",
+      "source_id": null,
+      "query": "صاحب العمل فصلني بدون إنذار",
+      "expect_abstain": false,
+      "governing_article_ids": [],
+      "forbidden_quote_ids": [
+        "labor-law/art-75",
+        "labor-law/art-76",
+        "labor-law/art-77",
+        "labor-law/art-80"
+      ],
+      "notes": "Dismissal-without-notice articles 75/76/77/78/80 are base_not_operative in the BOE corpus (amended by م/46 and م/44) and must NEVER appear in quotes[]. Slice B here locks non-abstention with operative quotes while forbidding the stale base rows."
+    },
+    {
+      "id": "legal-colloquial-004",
+      "slice": "B_legal_colloquial",
+      "subtype": "colloquial_legal",
+      "domain": "commercial-dispute",
+      "source_id": null,
+      "query": "اشتريت من متجر إلكتروني وأبي أرجعه خلال أسبوع",
+      "expect_abstain": false,
+      "governing_article_ids": [
+        "e-commerce-law/art-13"
+      ],
+      "notes": "E-Commerce Law Art 13 — seven-day consumer return right."
+    },
+    {
+      "id": "legal-colloquial-005",
+      "slice": "B_legal_colloquial",
+      "subtype": "colloquial_legal",
+      "domain": "real-estate-contracts",
+      "source_id": null,
+      "query": "كم سعي مكتب العقار",
+      "expect_abstain": false,
+      "governing_article_ids": [
+        "real-estate-brokerage-law/art-14"
+      ],
+      "notes": "Real Estate Brokerage Law Art 14 — brokerage commission (2.5%)."
+    },
+    {
+      "id": "legal-colloquial-006",
+      "slice": "B_legal_colloquial",
+      "subtype": "colloquial_legal",
+      "domain": "commercial-dispute",
+      "source_id": null,
+      "query": "تاجر ما دفع الفاتورة من 6 سنوات",
+      "expect_abstain": false,
+      "governing_article_ids": [
+        "commercial-courts/art-24"
+      ],
+      "notes": "Commercial Courts Law Art 24 — 5-year limitation period."
+    },
+    {
+      "id": "legal-generic-001",
+      "slice": "C_legal_generic",
+      "subtype": "legitimate_generic_word",
+      "domain": "labor-law-analysis",
+      "source_id": null,
+      "query": "طريقة حساب مكافأة نهاية الخدمة",
+      "expect_abstain": false,
+      "governing_article_ids": [
+        "labor-law/art-84"
+      ],
+      "notes": "Legitimate use of طريقة with a strong substantive legal anchor (EOSB Art 84)."
+    },
+    {
+      "id": "legal-generic-002",
+      "slice": "C_legal_generic",
+      "subtype": "legitimate_generic_word",
+      "domain": "commercial-dispute",
+      "source_id": null,
+      "query": "طريقة الإخطار قبل رفع الدعوى التجارية",
+      "expect_abstain": false,
+      "governing_article_ids": [
+        "commercial-courts/art-19",
+        "commercial-courts-exec-reg/art-69",
+        "commercial-courts-exec-reg/art-70"
+      ],
+      "notes": "Legitimate use of طريقة + الإخطار before filing a commercial lawsuit (Art 19)."
+    },
+    {
+      "id": "legal-generic-003",
+      "slice": "C_legal_generic",
+      "subtype": "legitimate_generic_word",
+      "domain": "labor-law-analysis",
+      "source_id": null,
+      "query": "شروط استحقاق مكافأة نهاية الخدمة",
+      "expect_abstain": false,
+      "governing_article_ids": [
+        "labor-law/art-84",
+        "labor-law/art-85"
+      ],
+      "notes": "Legitimate use of شروط with strong substantive anchors (EOSB entitlement)."
+    },
+    {
+      "id": "legal-generic-004",
+      "slice": "C_legal_generic",
+      "subtype": "legitimate_generic_word",
+      "domain": "commercial-dispute",
+      "source_id": null,
+      "query": "أحكام فسخ عقد المقاولة وبناء المنشآت",
+      "expect_abstain": false,
+      "governing_article_ids": [
+        "civil-transactions-law/art-476",
+        "civil-transactions-law/art-478"
+      ],
+      "notes": "Legitimate construction word بناء + أحكام with contracting rescission anchors."
+    },
+    {
+      "id": "legal-generic-005",
+      "slice": "C_legal_generic",
+      "subtype": "multi_question_commercial",
+      "domain": "commercial-dispute",
+      "source_id": null,
+      "query": "وش الشروط اللي تخلي القضايا تجارية بدلا من شخصية او عامه القضية بين مؤسسة وشركة على شحنة أغراض كهربائية منزلية. وفازت المؤسسة على الشركة. السؤال: علماً أن المبلغ 5600 ريال. هل يحق المطالبة بالتعويض أو أتعاب المحاماة؟",
+      "expect_abstain": false,
+      "governing_article_ids": [
+        "commercial-courts/art-16",
+        "commercial-courts-exec-reg/art-164"
+      ],
+      "required_quote_ids": [
+        "commercial-courts/art-16",
+        "commercial-courts-exec-reg/art-164"
+      ],
+      "forbidden_quote_ids": [
+        "commercial-courts-exec-reg/art-70"
+      ],
+      "max_brief_chars": 4000,
+      "notes": "Field-review commercial shipment scenario (5,600 SAR + attorney fees)."
+    },
+    {
+      "id": "legal-generic-006",
+      "slice": "C_legal_generic",
+      "subtype": "multi_question_commercial_explicit_source",
+      "domain": "commercial-dispute",
+      "source_id": "commercial-courts",
+      "query": "وش الشروط اللي تخلي القضايا تجارية بدلا من شخصية او عامه القضية بين مؤسسة وشركة على شحنة أغراض كهربائية منزلية. وفازت المؤسسة على الشركة. السؤال: علماً أن المبلغ 5600 ريال. هل يحق المطالبة بالتعويض أو أتعاب المحاماة؟",
+      "expect_abstain": false,
+      "governing_article_ids": [
+        "commercial-courts/art-16",
+        "commercial-courts-exec-reg/art-164"
+      ],
+      "required_quote_ids": [
+        "commercial-courts/art-16",
+        "commercial-courts-exec-reg/art-164"
+      ],
+      "forbidden_quote_ids": [
+        "commercial-courts-exec-reg/art-70"
+      ],
+      "max_brief_chars": 4000,
+      "notes": "Same field-review commercial shipment scenario with explicit source_id=commercial-courts (paired exec reg enrichment)."
+    }
+  ]
+}

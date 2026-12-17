@@ -19,9 +19,9 @@ This is a PR acceptance criterion — see CONTRIBUTING.md.
 """
 from __future__ import annotations
 
-_DISCLAIMER = "هذه معلومات قانونية عامة وليست استشارة قانونية."
-
 from saudi_legal_mcp.tools.manifests import get_verification_status
+
+_DISCLAIMER = "هذه معلومات قانونية عامة وليست استشارة قانونية."
 
 def enforce_evidence(
     claim: str | None,

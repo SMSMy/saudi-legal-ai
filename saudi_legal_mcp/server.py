@@ -1,5 +1,5 @@
 """
-server.py — Saudi Legal AI MCP Server (v0.7)
+server.py — Saudi Legal AI MCP Server (v0.8.0)
 Pure local retrieval for any MCP client. No external API calls, no LLM keys.
 """
 from __future__ import annotations
@@ -7,8 +7,9 @@ from __future__ import annotations
 import json
 import os
 import uuid
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone
 from pathlib import Path
+from typing import Optional
 
 from mcp.server.fastmcp import FastMCP
 
@@ -85,7 +86,13 @@ mcp = FastMCP(
         "tool output as 'معلومة عامة خارج قاعدة المعرفة الموثَّقة'; (2) never state uncited "
         "numbers/dates/conditions — omit or tag 'غير موثَّق'; (3) relay citation_note "
         "verbatim when no direct link exists; (4) when insufficient_evidence is true, "
-        "abstain rather than padding from memory. Ref: prompts/answer-drafting-discipline.md."
+        "abstain rather than padding from memory. "
+        "CLARIFICATION RULE: when `clarification_needed` is true, ask its "
+        "`clarifying_questions`; on `abstention_reason` "
+        "`out_of_scope_no_legal_relevance`, abstain and ask for clarification. "
+        "ARTICLE EVIDENCE RULE: never mention an article number not present "
+        "in `quotes[]` (or returned by a tool). "
+        "Ref: prompts/answer-drafting-discipline.md."
     ),
 )
 
@@ -95,7 +102,7 @@ mcp = FastMCP(
 @mcp.tool()
 def get_legal_skill(
     domain: str,
-    section: str = None,
+    section: Optional[str] = None,
     include_content: bool = False,
 ) -> dict:
     """Returns a domain reasoning guide (`text_origin: reasoning_guide`).
@@ -120,7 +127,7 @@ def get_legal_skill(
 @mcp.tool()
 def get_regulation_source(
     regulation: str,
-    section: str = None,
+    section: Optional[str] = None,
     include_content: bool = False,
 ) -> dict:
     """Returns official metadata and structural overview for a regulation.
@@ -216,9 +223,9 @@ def get_legal_context(contract_type: str) -> dict:
 
 @mcp.tool()
 def search_contract_risks(
-    contract_type: str = None,
-    risk_level: str = None,
-    category: str = None,
+    contract_type: Optional[str] = None,
+    risk_level: Optional[str] = None,
+    category: Optional[str] = None,
 ) -> dict:
     """Returns structured risk data from the Saudi contract risk dataset.
 
@@ -403,6 +410,14 @@ def get_source_status(source_id: str) -> dict:
         "not_yet_effective": False,
         "effective_on_iso": None,
     }
+    _eff_iso_raw = inst_info.get("effective_on_iso")
+    effective_on_iso_val: Optional[str] = (
+        str(_eff_iso_raw) if _eff_iso_raw is not None else None
+    )
+    _inst_status_raw = inst_info.get("instrument_status")
+    instrument_status_val: Optional[str] = (
+        str(_inst_status_raw) if _inst_status_raw is not None else None
+    )
     fetched_at = stats.get("fetched_at") if corpus_backed else None
     fetched_date = (str(fetched_at)[:10] if fetched_at else None) or None
     text_origin = TEXT_ORIGIN_OFFICIAL if corpus_backed else TEXT_ORIGIN_HAND_WRITTEN
@@ -430,8 +445,8 @@ def get_source_status(source_id: str) -> dict:
         text_origin=text_origin,
         verification_status=verification_status,
         fetched_at=fetched_at,
-        effective_on_iso=inst_info.get("effective_on_iso"),
-        instrument_status=inst_info.get("instrument_status"),
+        effective_on_iso=effective_on_iso_val,
+        instrument_status=instrument_status_val,
         source_id=source_id,
     )
 
@@ -442,7 +457,7 @@ def get_source_status(source_id: str) -> dict:
             verification_status_explanation=human_status("unverified"),
             warning="Manifest not yet generated. Run scripts/generate_manifests.py.",
             text_origin=text_origin,
-            instrument_status=inst_info.get("instrument_status"),
+            instrument_status=instrument_status_val,
             fetched_at=fetched_at,
             fetched_date=fetched_date,
             statutory_status_label_ar=statutory_label,
@@ -499,7 +514,7 @@ def get_source_status(source_id: str) -> dict:
         verification_status_explanation=human_status(verification_status),
         warning=" | ".join(warning_parts) if warning_parts else None,
         text_origin=text_origin,
-        instrument_status=inst_info.get("instrument_status"),
+        instrument_status=instrument_status_val,
         fetched_at=fetched_at,
         fetched_date=fetched_date,
         statutory_status_label_ar=statutory_label,
@@ -607,6 +622,11 @@ def search_legal_provision(
       - insufficient_evidence: true when nothing usable was found
       - placeholder_warning: set when summary sections contain [يحتاج تحقق]
 
+    v0.8.0 ARTICLE NUMBER EVIDENCE RULE: cite only articles actually returned
+    in `quotes[]` / `matched_sections`; never mention an article number that
+    was not returned by a tool. When `insufficient_evidence` is true, abstain
+    and relay the status banner instead of answering from memory.
+
     DRAFTING RULES (verified delivery channel): (1) tag facts NOT present
     in any tool output as 'معلومة عامة خارج قاعدة المعرفة الموثَّقة';
     (2) never state uncited numbers/dates/legal conditions — omit or tag
@@ -638,8 +658,8 @@ def search_legal_provision(
 def get_legal_brief(
     scenario: str,
     domain: str,
-    contract_type: str = None,
-    source_id: str = None,
+    contract_type: Optional[str] = None,
+    source_id: Optional[str] = None,
 ) -> dict:
     """Assembles a structured legal brief from skill + provisions + risks.
 
@@ -655,6 +675,15 @@ def get_legal_brief(
       - placeholder_dominated: when ALL retrieved sections are placeholder
         text, the brief is withheld (insufficient_evidence: true)
       - placeholder_warning: attached when partial placeholder text exists
+
+    v0.8.0 briefing-control fields (independent JSON fields — never consume
+    the 4000-char brief cap and never drop any quote):
+      - abstention_reason: e.g. "out_of_scope_no_legal_relevance" — abstain
+        and ask for clarification instead of answering from memory.
+      - clarification_needed / clarifying_questions: procedural questions
+        tied ONLY to articles present in `quotes[]`. Ask them before final
+        advice. ARTICLE NUMBER EVIDENCE RULE: never mention any article
+        number that is not present in `quotes[]` or not returned by a tool.
 
     DRAFTING RULES (verified delivery channel): (1) tag facts NOT present
     in any tool output as 'معلومة عامة خارج قاعدة المعرفة الموثَّقة';

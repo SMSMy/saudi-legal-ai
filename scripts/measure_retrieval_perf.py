@@ -52,7 +52,6 @@ def _p95(samples: list[float]) -> float:
     if not samples:
         return 0.0
     ordered = sorted(samples)
-    k = max(0, min(len(ordered) - 1, int(len(ordered) * 0.95)))
     # Nearest-rank on 1-based index for small n.
     rank = max(1, int(-(-len(ordered) * 95 // 100)))
     return ordered[rank - 1]

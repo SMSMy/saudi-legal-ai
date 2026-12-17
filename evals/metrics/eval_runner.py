@@ -30,8 +30,7 @@ for p in [str(REPO_ROOT), str(MCP_SERVER)]:
 
 import os
 os.environ.setdefault("REPO_PATH", str(REPO_ROOT / "saudi_legal_mcp" / "data"))
-from saudi_legal_mcp.tools.sources import read_source, VALID_REGULATIONS
-from saudi_legal_mcp.tools.skills import read_skill
+from saudi_legal_mcp.tools.sources import VALID_REGULATIONS
 from saudi_legal_mcp.tools.search import find_risks
 from saudi_legal_mcp.tools.reasoning import find_legal_provision, normalize_phrase  # v0.3: replaces read_source in eval
 
@@ -163,8 +162,8 @@ def eval_question(question: dict) -> dict:
             # Recall: did we get at least one risk per expected category?
             if expected_categories:
                 returned_cats = {r.get("category", "") for r in risks}
-                hits = expected_categories & returned_cats
-                metrics["source_recall"] = round(len(hits) / len(expected_categories), 2)
+                category_hits = expected_categories & returned_cats
+                metrics["source_recall"] = round(len(category_hits) / len(expected_categories), 2)
             else:
                 metrics["source_recall"] = 1.0
 

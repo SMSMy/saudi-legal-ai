@@ -158,16 +158,14 @@ def probe_url(url: str, session=None, timeout: int = REQUEST_TIMEOUT) -> dict:
         if session is not None:
             resp = session.head(url, headers=headers, timeout=timeout, allow_redirects=True)
         else:
-            import requests as rq
-            resp = rq.head(url, headers=headers, timeout=timeout, allow_redirects=True)
+            resp = requests.head(url, headers=headers, timeout=timeout, allow_redirects=True)
         if resp.status_code in (405, 501):
             if session is not None:
                 resp = session.get(url, headers=headers, timeout=timeout,
                                    allow_redirects=True, stream=True)
             else:
-                import requests as rq
-                resp = rq.get(url, headers=headers, timeout=timeout,
-                              allow_redirects=True, stream=True)
+                resp = requests.get(url, headers=headers, timeout=timeout,
+                                    allow_redirects=True, stream=True)
             resp.close()  # headers captured; body never read
         return {
             "ok": True,
@@ -469,7 +467,7 @@ def signals_snapshot(state: dict) -> dict:
 
 
 def summarize(results: list) -> dict:
-    counts = {}
+    counts: dict[str, int] = {}
     for r in results:
         counts[r["status"]] = counts.get(r["status"], 0) + 1
     # Only exact-signal changes are actionable. Portal noise and static

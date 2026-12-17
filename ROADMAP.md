@@ -38,7 +38,7 @@
 ## الحالة الحالية / Current Status
 
 ```text
-v0.7.1 (أحدث إصدار رسمي موثق في releases/0.7.1-evidence.json)
+v0.8.0 (أحدث إصدار رسمي موثق في releases/0.8.0-evidence.json)
 
 ✅ MCP Integration         9 أدوات مسجلة عبر stdio لأي عميل MCP (Claude Desktop، Cursor، Cline،
                            Codex، Gemini CLI، OpenClaw وغيرها) — المسار الافتراضي:
@@ -62,13 +62,19 @@ v0.7.1 (أحدث إصدار رسمي موثق في releases/0.7.1-evidence.json)
                            وHRSD PDF وSDAIA PDF الموحّدة + مراقب RSS أم القرى
 ✅ Skills & S-003          10 مهارات تفكير مسجلة — 9 من أصل 10 مهارات بصفر فجوات متبقية
                            (`known_gaps == []`)، وفجوة تقنية وحيدة صادقة للائحة VAT PDF
-✅ Release Gate            verify_release.py (6 بوابات: manifests، validation، pytest، golden،
-                           strict golden eval الإلزامي، وفحص انحدار الملخص الثانوي)
+✅ Release Gate            verify_release.py (7 بوابات: manifests، validation، pytest، golden،
+                           strict golden eval الإلزامي، brief dual eval الإلزامي، وفحص انحدار
+                           الملخص الثانوي)
 ✅ Phase 3 (Strict Eval)   مجموعة تقييم ذهبية صارمة محجوبة (66 حالة في `evals/strict/cases.json`
                            على `search_legal_provision`): إجمالي 84.85% (56/66)، دقة المادة
-                           79.2% Top-1 / 91.7% Top-3، صياغة غير معجمية 50.0% / 64.3%، امتناع
+                           79.2% Top-1 / 91.7% Top-3، صياغة غير معجمية 57.1% / 64.3%، امتناع
                            92.9%، قديم/معدّل 85.7%، 0 تسربات، 100% صدق استشهاد، مع موجز قانوني
                            متعدد الصكوك وإشارات ثقة وحداثة موحّدة عبر الأدوات الأربع
+✅ Dual Brief Eval (v0.8.0) مجموعة تقييم مزدوجة للموجز (`evals/strict/brief_cases.json` — 26 حالة):
+                           0/13 تسريب خارج النطاق، 0 امتناع خاطئ (عامّي + مشروع)، 0 انتهاك قيود في الشريحتين ب وج،
+                           6/6 حالات مشروعة ضمن 4000 حرف واستبعاد art-70، إصابة المادة الحاكمة 11/11 (100%) وبوابة
+                           صلبة `governing_article_miss_count = 0`، وحقول JSON مستقلة `abstention_reason`
+                           و`clarification_needed` و`clarifying_questions` مربوطة بـ`quotes[]` فقط
 ⏸  Cloud Distribution      قناة تحديث بيانات موقّعة مستقلة عن `git pull` (GitHub Releases — D-002)
 ⏸  Hosted MCP / Web UI     مؤجلة بقرار صريح (D-008)
 ```
@@ -88,6 +94,7 @@ v0.7.1 (أحدث إصدار رسمي موثق في releases/0.7.1-evidence.json)
 | Waves S1 → Final Gaps (v0.6.0) | الكتالوج الموحّد (`catalog.json`)، محرك FTS5/BM25، كشف التغييرات متعدد المصادر، وتوسعة المتن إلى 46 ملفًا رسميًا عبر القطاعات العشرة + مهارة `statement-of-claim` |
 | v0.7.0 | **المرحلة 1–2:** ترقية 6 أنظمة لنُسخ MOJ/SDAIA الموحّدة، إظهار سجل تعديل BOE الكامل (موسوماً غير موحّد)، بوابة النفاذ المؤجّل 2027 و`status_banner` و`paired_instruments` و`temporal_routing`، مصدر الحقيقة الواحد في `get_regulation_source`، كاش SQLite FTS5 دائم بـ`content_sha256`، تفكيك `reasoning.py`، وتحييد واجهة `server.py`. **المرحلة 3:** مجموعة التقييم الذهبي الصارمة (66 حالة محجوبة على `search_legal_provision`) + بوابة صارمة في `verify_release.py` وCI + تحسينات البحث العربية المقاسة (A/B: الإجمالي `66.7% → 83.3%`، المادة Top-3 `75.0% → 91.7%`، الامتناع `57.1% → 92.9%`، و`P95 ≈ 9.3ms` مع `0` تسربات و`100%` صدق استشهاد) |
 | v0.7.1 | **معالجة فجوات الاستخدام الفعلي + CI Python 3.12:** ترقية `get_legal_brief` لاسترجاع المتن الرسمي الحرفي عبر نطاق المجال (`source_id=None`) وإثراء المصادر الصريحة بصكوكها المقترنة (النظام + لائحته التنفيذية) داخل ميزانية 4000 حرف دون المساس ببوابات الامتناع أو النفاذ المؤجّل؛ توحيد `trust_signals` و`freshness_summary` و`status_banner` للفصل الواضح بين «حالة النص النظامية» و«المراجعة القانونية البشرية» وتواريخ السحب المتفاوتة عبر الأدوات الأربع بلا مصطلحات داخلية؛ مرادفات أتعاب المحاماة/المماطلة التي رفعت التقييم الصارم إلى **`84.85%` (56/66)** و**396 اختباراً ناجحاً** |
+| v0.8.0 | **بوابة الصلة والموجز المزدوج:** قائمة خطاب مغلقة (18) وقائمة إطار تشريعي مغلقة (5) لحساب `substantive_hits` دون تغيير BM25؛ طي `بناء علي` السياقية فقط وإبقاء «بناء» الإنشائية موضوعية؛ المرحلة 2أ (`article_hints` كاسر تعادل محدود `<=1.2` بعد `substantive_hits>=1` و`base_score>=2` — إسقاط `art-70`) ثم 2ب (تقليم الذيل داخل المصدر بعتبة مشتقة `0.40` مع حماية زوج النظام/اللائحة) ثم 2ج (توسعات اتجاهية/سياقية مقاسة بدل المرادفات المكسورة دلالياً، مع إزالة استدعاء ملخصات اليدوية من مسار الموجز لتسريع الاسترجاع ~2×)؛ تقييم مزدوج محجوب (26 حالة: `brief_oos_leak_count=0`، `false_abstention_count=0`، `slice_b_requirement_failure_count=0`، `6/6` Slice C، إصابة المادة الحاكمة `11/11 (100%)` وبوابة صلبة `governing_article_miss_count=0` مع حظر مواد `base_not_operative` من `quotes[]`) في `verify_release.py` وCI؛ حقول JSON مستقلة `abstention_reason` / `clarification_needed` / `clarifying_questions` بسجل قوالب ثابت لثلاثة مجالات ومربوط بـ`quotes[]` فقط دون ذكر أي رقم مادة غير مقتبسة؛ strict eval **`84.85%` (56/66)** مع تحسّن إعادة الصياغة Top-1 إلى **`57.1%`** |
 
 ---
 

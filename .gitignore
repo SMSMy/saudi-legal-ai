@@ -10,7 +10,7 @@ venv/
 .idea/
 *.swp
 *.swo
-
+docs/
 # OS
 .DS_Store
 Thumbs.db
@@ -34,6 +34,7 @@ evals/metrics/results/*.json
 !evals/metrics/results/baseline_v04_fieldtested.json
 !evals/metrics/results/baseline_v04_7_fullcover.json
 !evals/metrics/results/strict_eval_baseline.json
+!evals/metrics/results/brief_eval_baseline.json
 
 # Session working artifacts (personal task instructions — not project content)
 prompt.md

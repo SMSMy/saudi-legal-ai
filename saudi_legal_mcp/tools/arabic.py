@@ -32,11 +32,73 @@ SYNONYM_GROUPS: tuple[frozenset[str], ...] = (
     frozenset({"الموظف", "العامل"}),
     frozenset({"السنه", "سنه", "سنوات", "سنين"}),
     frozenset({"سنويا", "سنويه", "سنوي", "السنوي", "السنويه"}),
-    frozenset({"يستحق", "تستحق"}),
+    frozenset({"يستحق", "تستحق", "استحقاق"}),
     frozenset({"يجدد", "تجديد"}),
     frozenset({"افصل", "فصل", "انهاء"}),
     frozenset({"اتعاب", "مصاريف"}),
     frozenset({"ماطل", "مماطله"}),
+    # v0.8.0 Phase 2C — measured gaps from strict/brief evaluation (A/B verified):
+    # brokerage colloquial term سعي <-> statutory عمولة; lawsuit singular/plural;
+    # end/termination verb forms for EOSB art-84; salary/wage; lease/rent.
+    frozenset({"سعي", "عموله"}),
+    frozenset({"دعوي", "دعاوي"}),
+    frozenset({"نهايه", "انتهاء", "انتهت"}),
+    frozenset({"راتب", "اجر"}),
+    frozenset({"تاجير", "ايجار"}),
+    frozenset({"سماع", "تسمع"}),
+    # v0.8.0 quality pass — measured governing-article misses in the frozen
+    # dual brief suite (A/B checked against strict_eval_runner + brief runner):
+    # notification verb/noun, filing a lawsuit, and return/returning variants.
+    # Kept symmetric ONLY for true lexical/morphological equivalents.
+    frozenset({"اخطار", "يخطر"}),
+    frozenset({"رفع", "اقامه"}),
+    frozenset({"ارجع", "ارجاع"}),
+)
+
+# v0.8.0 quality pass — one-way (query-side only) expansions for colloquial ->
+# statutory wording.  Kept separate from SYNONYM_GROUPS so high-frequency
+# statutory words never expand backwards and pollute unrelated queries:
+#   - اسبوع -> سبعه  (matches «الأيام السبعة»; «سبعة» never expands to «أيام»/«أسبوع»)
+#   - ارجع/ارجاع -> فسخ  (consumer return vs statutory rescission; «فسخ» never
+#     expands to colloquial «أرجع»)
+#   - نصاب -> قيمه/مطالبه and مطالبه -> قيمه  (commercial-court threshold wording;
+#     high-frequency «قيمة» never expands to «نصاب»/«مطالبة»)
+QUERY_TERM_EXPANSIONS: dict[str, frozenset[str]] = {
+    "اسبوع": frozenset({"سبعه"}),
+    "ارجع": frozenset({"فسخ"}),
+    "ارجاع": frozenset({"فسخ"}),
+    "نصاب": frozenset({"قيمه", "مطالبه"}),
+    "مطالبه": frozenset({"قيمه"}),
+}
+
+# v0.8.0 quality pass — contextual legal-intent expansions (query-side only).
+# Unlike single-word synonyms, a rule fires only when independent cues co-occur
+# and appends the statutory vocabulary of the recognized legal issue without
+# replacing or equating the original query terms:
+#   - an elapsed-years duration + a monetary claim cue (invoice/debt/claim/
+#     payment) implies a limitation-period question -> adds «تسمع» / «دعاوى»
+#     (e.g. «لا تسمع الدعاوى بعد مضي خمس سنوات»).
+# General contract/rent/wage words («عقد», «أجرة») are deliberately NOT cues
+# so ordinary contract-duration questions never trigger limitation expansion.
+# `additions` is an ordered tuple (never a frozenset) so expansion ordering is
+# deterministic across PYTHONHASHSEED values.
+CONTEXTUAL_QUERY_EXPANSION_RULES: tuple[
+    tuple[frozenset[str], frozenset[str], tuple[str, ...]], ...
+] = (
+    (
+        frozenset({"سنوات", "سنه", "سنين", "اعوام", "عام"}),
+        frozenset({
+            "فاتوره",
+            "دين",
+            "مطالبه",
+            "دفع",
+            "حق",
+            "مستحقات",
+            "قرض",
+            "شيك",
+        }),
+        ("تسمع", "دعاوى"),
+    ),
 )
 
 # v0.4.9 / Phase 3 — Arabic function words & grammatical particles excluded
@@ -58,6 +120,29 @@ ARABIC_STOPWORDS = frozenset({
 _NORMALIZED_STOPWORDS = frozenset(
     _DIACRITICS_RE.sub("", w).translate(_HAMZA_TABLE) for w in ARABIC_STOPWORDS
 )
+
+# v0.8.0 — closed discourse-filler vocabulary (18 normalized words) used ONLY
+# to exclude non-substantive query terms from `substantive_hits` in the
+# acceptance gate.  These words are NEVER stripped from queries and NEVER alter
+# BM25 weights.  Explicitly excluded: شروط، أحكام، حالة، حالات، خاصة، عامة،
+# عملية، وقت، بناء (statutory frame / legitimate legal vocabulary).
+DISCOURSE_FILLER_TERMS: frozenset[str] = frozenset({
+    # Preference / comparison discourse words (5)
+    "افضل", "اسوا", "اسرع", "اهم", "احسن",
+    # Question / request framing (6)
+    "طريقه", "طرق", "كيفيه", "سؤال", "اجابه", "استفسار",
+    # Generic explanation / help vocabulary (7)
+    "مشكله", "نصيحه", "نصائح", "شرح", "ملخص", "توضيح", "مساعده",
+})
+
+# v0.8.0 — closed statutory-frame-only vocabulary (5 normalized words).
+# Retained in FTS queries and BM25 scoring (raise base_score naturally) and
+# excluded ONLY when computing `substantive_hits` for the acceptance gate.
+STATUTORY_FRAME_ONLY_WORDS: frozenset[str] = frozenset({
+    "شروط", "شرط", "احكام", "حاله", "حالات",
+})
+
+NON_SUBSTANTIVE_TERMS: frozenset[str] = DISCOURSE_FILLER_TERMS | STATUTORY_FRAME_ONLY_WORDS
 
 _ARABIC_PREFIXES = ("لل", "وال", "بال", "كال", "فال", "ال")
 

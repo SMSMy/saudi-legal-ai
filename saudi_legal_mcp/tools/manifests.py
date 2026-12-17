@@ -4,7 +4,6 @@ manifests.py — Read source manifests for the Saudi Legal AI MCP server.
 from __future__ import annotations
 
 import json
-from pathlib import Path
 from typing import Optional
 
 from saudi_legal_mcp.tools import get_repo_path

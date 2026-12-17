@@ -9,12 +9,10 @@ from __future__ import annotations
 
 import json
 import re
-from pathlib import Path
 
-import pytest
 
 from saudi_legal_mcp.tools import get_repo_path
-from saudi_legal_mcp.tools.corpus import get_article, load_corpus_file
+from saudi_legal_mcp.tools.corpus import get_article
 from saudi_legal_mcp.tools.provenance import (
     LINK_ARTICLE,
     LINK_DOCUMENT,

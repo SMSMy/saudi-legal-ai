@@ -2,7 +2,6 @@
 test_sources.py — Verify every registered source_id has a readable .md file
 that passes validate_before_register().
 """
-import pytest
 from pathlib import Path
 from saudi_legal_mcp.tools.sources import VALID_REGULATIONS, validate_before_register
 
@@ -51,7 +50,7 @@ def test_all_source_files_pass_validation(data_dir: Path):
 
 def test_skills_registration(data_dir: Path):
     """Every entry in VALID_DOMAINS must have a corresponding .md file."""
-    from saudi_legal_mcp.tools.skills import VALID_DOMAINS, validate_before_register as skill_validate
+    from saudi_legal_mcp.tools.skills import VALID_DOMAINS
     missing = []
     for domain in sorted(VALID_DOMAINS):
         path = data_dir / "skills" / f"{domain}.md"

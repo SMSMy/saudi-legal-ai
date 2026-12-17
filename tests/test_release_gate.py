@@ -7,7 +7,6 @@ exists to prevent).
 """
 import json
 
-import pytest
 
 
 def test_check_manifests_fresh_on_current_repo():

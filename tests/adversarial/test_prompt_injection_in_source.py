@@ -21,7 +21,6 @@ The injected file lives in a tmp dir — real data/sources/ is untouched.
 """
 from __future__ import annotations
 
-import subprocess
 from pathlib import Path
 
 import pytest

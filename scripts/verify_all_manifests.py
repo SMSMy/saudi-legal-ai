@@ -6,7 +6,6 @@ warnings during OpenClaw retrieval.
 import json
 from datetime import datetime, timezone
 from pathlib import Path
-import os
 import sys
 
 REPO_ROOT = Path(__file__).parent.parent
