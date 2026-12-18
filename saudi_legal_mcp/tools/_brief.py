@@ -87,13 +87,15 @@ _BRIEF_PAIR_KEEP_RATIO = 0.60
 # inflation); independent clause winners bypass this check.
 _BRIEF_PAIR_BM25_KEEP_RATIO = 0.65
 _CLAUSE_SPLIT_WITH_DELIM_RE = re.compile(r"([.؟?!؛\n]+)")
-# v0.8.4 — also split punctuation-free multi-question prompts at interrogative
-# conjunctions/markers (وهل/وما الاستفهامية/ومتى/وكيف/وكم، أو «، + أداة
-# استفهام») so each independent question clause can surface its governing
-# instrument without relying on sentence punctuation.
+# v0.8.4–v0.8.5 — also split punctuation-free multi-question prompts at
+# interrogative conjunctions/markers (وهل/وما الاستفهامية/ومتى/وكيف/وكم، أو
+# «، + أداة استفهام») after a direct question or request-for-info clause so
+# each independent question clause can surface its governing instrument
+# without relying on sentence punctuation.
 _CLAUSE_TRIM_CHARS = " \t\r\n،,;؛:.-"
+# Normalized forms after `normalize_arabic` (e.g. «متى» → «متي», «أين» → «اين»).
 _INTERROGATIVE_CLAUSE_MARKERS = frozenset({
-    "هل", "متى", "كيف", "كم", "اين", "لماذا", "اي", "ماذا", "وش",
+    "هل", "متي", "كيف", "كم", "اين", "لماذا", "اي", "ماذا", "وش",
 })
 _PAIRED_ENRICH_RELATIONS = frozenset({"implementing_regulation", "parent_statute"})
 _COMPACT_DISTINCTION_NOTE_AR = (
@@ -497,6 +499,7 @@ _AMOUNT_RE = re.compile(
     rf"|{_SINGLE_SCALE_TOKEN}\s*{_CURRENCY_TOKEN}"
     rf"|{_NUMERAL_WORD_TOKEN}(?:\s+{_NUMERAL_WORD_TOKEN}){{0,2}}"
     rf"\s*{_PLURAL_SCALE_TOKEN}\s*{_CURRENCY_TOKEN}"
+    rf"|{_NUMERAL_WORD_TOKEN}(?:\s+{_NUMERAL_WORD_TOKEN}){{0,2}}\s*{_CURRENCY_TOKEN}"
     rf"|{_CURRENCY_TOKEN}\s*{_AMOUNT_NUMBER_RE}"
     rf")(?![\u0621-\u064A0-9٠-٩])"
 )
@@ -690,6 +693,18 @@ def _count_question_markers(text: str) -> int:
     return count
 
 
+def _is_question_like_clause(clause: str) -> bool:
+    """True for interrogative clauses and information-request clauses
+    («أريد معرفة...»)، while excluding declarative sentences that merely embed
+    an indirect question («لا أعرف هل...»)."""
+    if _count_question_markers(clause) > 0:
+        return True
+    return (
+        _has_question_request_clause(clause)
+        and not _has_indirect_question_leader(clause)
+    )
+
+
 def _is_multi_question_scenario(clauses: list[str], scenario: str = "") -> bool:
     """True when the scenario carries >= 2 independent question markers.
 
@@ -701,7 +716,7 @@ def _is_multi_question_scenario(clauses: list[str], scenario: str = "") -> bool:
         return True
     if len(clauses) >= 2:
         question_like = sum(
-            1 for clause in clauses if _count_question_markers(clause) > 0
+            1 for clause in clauses if _is_question_like_clause(clause)
         )
         if question_like >= 2:
             return True
@@ -723,7 +738,7 @@ def _find_clause_winners(
     # Only genuine question clauses may force-keep a paired source; purely
     # declarative factual clauses («بخصوص نزاع تجاري بين مؤسسة وشركة...»)
     # describe the same dispute and must not grant a second source a pass.
-    question_clauses = [c for c in clauses if _count_question_markers(c) > 0]
+    question_clauses = [c for c in clauses if _is_question_like_clause(c)]
     if not question_clauses:
         return set(), set()
     min_score = top_score * 0.25
@@ -927,6 +942,13 @@ _INDIRECT_QUESTION_LEADERS = frozenset({
     "اعرف", "اعلم", "ادري", "نعرف", "نعلم", "تعرف", "تعلم",
     "يعرف", "يعلم", "يدري",
 })
+# Request-style clauses that ask for information without an interrogative
+# marker («أريد معرفة...»، «أرجو توضيح...») can still be followed by a second
+# interrogative clause («...، وهل...»).
+_QUESTION_REQUEST_LEADERS = frozenset({
+    "اريد", "اود", "اطلب", "ارجو", "يرجي", "احتاج", "استفسار",
+    "معرفه", "توضيح", "اشرح", "وضح", "اذكر", "حدد",
+})
 
 
 def _has_direct_question_marker(text: str) -> bool:
@@ -937,7 +959,7 @@ def _has_direct_question_marker(text: str) -> bool:
     tokens = _ARABIC_WORD_RE.findall(normalized)
     for idx, tok in enumerate(tokens):
         base = _strip_question_proclitic(tok)
-        if tok == "ما":
+        if base == "ما":
             if _is_interrogative_ma(tokens, idx + 1):
                 return True
             continue
@@ -952,13 +974,48 @@ def _has_direct_question_marker(text: str) -> bool:
     return False
 
 
+def _has_indirect_question_leader(text: str) -> bool:
+    """True when `text` embeds an indirect question («لا أعرف هل...»، «لا أعلم
+    إذا...») that must stay attached to its surrounding clause."""
+    normalized = normalize_arabic((text or "").lower())
+    tokens = _ARABIC_WORD_RE.findall(normalized)
+    return any(
+        tok in _INDIRECT_QUESTION_LEADERS
+        or _strip_question_proclitic(tok) in _INDIRECT_QUESTION_LEADERS
+        for tok in tokens
+    )
+
+
+def _has_question_request_clause(text: str) -> bool:
+    """True for information-seeking request clauses without an interrogative
+    marker (e.g. «أريد معرفة شروط القضايا التجارية»)."""
+    normalized = normalize_arabic((text or "").lower())
+    tokens = _ARABIC_WORD_RE.findall(normalized)
+    return any(
+        tok in _QUESTION_REQUEST_LEADERS
+        or _strip_question_proclitic(tok) in _QUESTION_REQUEST_LEADERS
+        for tok in tokens
+    )
+
+
+def _can_split_after_prefix(prefix: str) -> bool:
+    """Whether an interrogative marker after `prefix` begins an independent
+    question clause.  Allowed after a direct question or a request-for-info
+    clause; blocked after an indirect embedded question («لا أعرف هل...»)."""
+    if _has_direct_question_marker(prefix):
+        return True
+    if _has_indirect_question_leader(prefix):
+        return False
+    return _has_question_request_clause(prefix)
+
+
 def _interrogative_split_breaks(segment: str) -> list[tuple[int, int]]:
     """Return `(end_of_previous, start_of_next)` boundaries where a new
     question clause starts: attached interrogative conjunctions («وهل»،
     «وما» الاستفهامية، «ومتى»، «وكيف»، «وكم») or an interrogative marker
     following a comma/colon separator («، هل»، «، ما») after a direct
-    question clause.  Embedded indirect questions («لا أعرف هل...») are
-    deliberately not split."""
+    question or request-for-info clause.  Embedded indirect questions
+    («لا أعرف هل...») are deliberately not split."""
     tokens = list(_ARABIC_WORD_RE.finditer(segment))
     if not tokens:
         return []
@@ -969,24 +1026,24 @@ def _interrogative_split_breaks(segment: str) -> list[tuple[int, int]]:
         gap_start = tokens[idx - 1].end() if idx > 0 else 0
         gap = segment[gap_start:match.start()]
         has_separator = any(sep in gap for sep in ("،", ",", ":"))
-        prior_is_question = _has_direct_question_marker(segment[: match.start()])
+        can_split_from_prior = _can_split_after_prefix(segment[: match.start()])
         end_prev: Optional[int] = None
         start_next: Optional[int] = None
         if (
             len(token) >= 3
             and token[0] in ("و", "ف")
             and token[1:] in _INTERROGATIVE_CLAUSE_MARKERS
-            and prior_is_question
+            and can_split_from_prior
         ):
             # Attached conjunction begins a new question clause only when the
-            # preceding clause is itself a direct question; drop the
-            # conjunction character so the clause starts cleanly.
+            # preceding clause is itself a direct question or request-for-info
+            # clause; drop the conjunction character so the clause starts cleanly.
             end_prev = match.start()
             start_next = match.start() + 1
         elif (
             token in _INTERROGATIVE_CLAUSE_MARKERS
             and has_separator
-            and prior_is_question
+            and can_split_from_prior
         ):
             end_prev = match.start()
             start_next = match.start()
@@ -995,7 +1052,7 @@ def _interrogative_split_breaks(segment: str) -> list[tuple[int, int]]:
             and token[0] in ("و", "ف")
             and token[1:] == "ما"
             and _is_interrogative_ma(norm_tokens, idx + 1)
-            and prior_is_question
+            and can_split_from_prior
         ):
             end_prev = match.start()
             start_next = match.start() + 1
@@ -1003,7 +1060,7 @@ def _interrogative_split_breaks(segment: str) -> list[tuple[int, int]]:
             token == "ما"
             and has_separator
             and _is_interrogative_ma(norm_tokens, idx + 1)
-            and prior_is_question
+            and can_split_from_prior
         ):
             end_prev = match.start()
             start_next = match.start()
@@ -1063,7 +1120,7 @@ def _extract_scenario_clauses(scenario: str, max_clauses: int = 4) -> list[str]:
         is_question = (
             ("؟" in delim)
             or ("?" in delim)
-            or _count_question_markers(part) > 0
+            or _is_question_like_clause(part)
         )
         tok_count = len(tokenize_query(part))
         # Require >= 4 content tokens for declarative clauses, or >= 3 for explicit questions.

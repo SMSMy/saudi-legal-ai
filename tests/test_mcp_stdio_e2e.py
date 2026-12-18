@@ -1,5 +1,5 @@
 """
-test_mcp_stdio_e2e.py — Layer 4 real-stdio end-to-end verification (v0.8.4).
+test_mcp_stdio_e2e.py — Layer 4 real-stdio end-to-end verification (v0.8.5).
 
 Spawns the real MCP server subprocess (`python -m saudi_legal_mcp.server`) over
 newline-delimited JSON-RPC stdin/stdout to lock behavior that in-process unit
@@ -19,6 +19,10 @@ tests cannot catch:
   4. Cold vs warm persistent FTS cache across processes: process 1 builds the
      on-disk cache file; a second already-initialized process reuses that exact
      file without rewriting it (same size/mtime), returning the right article.
+  5. Field-test core tool coverage (v0.8.5): `get_legal_brief` is called over
+     real stdio on a compressed multi-question prompt (Art 16 + Art 164), and
+     user-facing `brief` / `answer_markdown` / `warning` texts across tools are
+     checked to be free of raw `field_tested` / `unverified` identifiers.
 """
 from __future__ import annotations
 
@@ -169,6 +173,47 @@ class _StdioServer:
         return returncode, leftover, stderr_text
 
 
+_INTERNAL_JARGON = ("field_tested", "unverified")
+
+
+def _assert_no_internal_jargon(text: str, context: str) -> None:
+    for term in _INTERNAL_JARGON:
+        assert term not in text, (
+            f"Raw internal status {term!r} leaked into {context}: {text[:240]!r}"
+        )
+
+
+def _assert_user_facing_text_clean(payload: dict[str, Any], label: str) -> None:
+    for field in ("answer_markdown", "warning", "placeholder_warning", "brief"):
+        value = payload.get(field)
+        if isinstance(value, str) and value:
+            _assert_no_internal_jargon(value, f"{label}.{field}")
+    banner = payload.get("status_banner")
+    if isinstance(banner, dict):
+        _assert_no_internal_jargon(
+            str(banner.get("markdown") or ""), f"{label}.status_banner"
+        )
+    for field in (
+        "review_status_label_ar",
+        "verification_status_explanation",
+        "statutory_status_label_ar",
+    ):
+        value = payload.get(field)
+        if isinstance(value, str) and value:
+            _assert_no_internal_jargon(value, f"{label}.{field}")
+    trust = payload.get("trust_signals")
+    if isinstance(trust, dict):
+        _assert_no_internal_jargon(
+            str(trust.get("summary_markdown") or ""), f"{label}.trust_signals"
+        )
+    questions = payload.get("clarifying_questions")
+    if isinstance(questions, list):
+        for idx, question in enumerate(questions):
+            _assert_no_internal_jargon(
+                str(question), f"{label}.clarifying_questions[{idx}]"
+            )
+
+
 def _spawn_env(cache_dir: Path, issues_dir: Path) -> dict[str, str]:
     env = dict(os.environ)
     env["REPO_PATH"] = str(DATA_DIR)
@@ -242,6 +287,7 @@ def test_real_stdio_arabic_clean_jsonrpc_version_and_cold_warm_cache(tmp_path):
         cold_md = cold_payload.get("answer_markdown") or ""
         assert "المحكمة" in cold_md
         assert "المادة 31" not in cold_md and "500,000" not in cold_md, cold_md
+        _assert_user_facing_text_clean(cold_payload, "cold search")
 
         cache_files = sorted(cache_dir.glob("fts-*.sqlite3"))
         assert len(cache_files) == 1, cache_files
@@ -250,7 +296,7 @@ def test_real_stdio_arabic_clean_jsonrpc_version_and_cold_warm_cache(tmp_path):
         # Warm phase: a second fresh process reuses the persisted cache file
         # without rebuilding or rewriting it.
         warm_payload, warm_elapsed = warm.call_tool(
-            4,
+            2,
             "search_legal_provision",
             {
                 "query": "الاختصاص المكاني للمحكمة التجارية",
@@ -264,6 +310,7 @@ def test_real_stdio_arabic_clean_jsonrpc_version_and_cold_warm_cache(tmp_path):
         warm_text = top_warm["text"]
         assert "\ufffd" not in warm_text
         assert "الاختصاص المكاني للمحكمة" in warm_text, warm_text[:200]
+        _assert_user_facing_text_clean(warm_payload, "warm search")
 
         cache_files_after = sorted(cache_dir.glob("fts-*.sqlite3"))
         assert cache_files_after == cache_files, cache_files_after
@@ -275,30 +322,99 @@ def test_real_stdio_arabic_clean_jsonrpc_version_and_cold_warm_cache(tmp_path):
             warm_elapsed,
         )
 
+        # Pipeline list_legal_domains on the warm process while the cold
+        # process runs the remaining tool checks.
+        domains_req_id = 3
+        warm.send_json({
+            "jsonrpc": "2.0",
+            "id": domains_req_id,
+            "method": "tools/call",
+            "params": {"name": "list_legal_domains", "arguments": {}},
+        })
+
         # The four remaining tools wrapped in v0.8.4 also carry server_version
         # over a real stdio process.
         context, _ = cold.call_tool(
-            5, "get_legal_context", {"contract_type": "Employment Contract"}
+            4, "get_legal_context", {"contract_type": "Employment Contract"}
         )
         risks, _ = cold.call_tool(
-            6, "search_contract_risks", {"contract_type": "NDA"}
+            5, "search_contract_risks", {"contract_type": "NDA"}
         )
         report, _ = cold.call_tool(
-            7,
+            6,
             "report_source_issue",
             {"source_id": "labor-law", "issue_type": "outdated", "notes": "e2e"},
         )
-        domains, _ = cold.call_tool(8, "list_legal_domains", {})
         assert report.get("written") is False, report
         assert not issues_dir.exists(), "report_source_issue wrote while disabled"
         for name, payload in (
             ("get_legal_context", context),
             ("search_contract_risks", risks),
             ("report_source_issue", report),
-            ("list_legal_domains", domains),
         ):
             assert payload.get("server_version") == __version__, name
+
+        # Field-test core tool: get_legal_brief over real stdio on a compressed
+        # multi-question shipment prompt must preserve both governing articles
+        # and keep user-facing text free of raw internal status identifiers.
+        brief_payload, _ = cold.call_tool(
+            7,
+            "get_legal_brief",
+            {
+                "scenario": (
+                    "وش الشروط اللي تخلي القضايا تجارية بدلا من شخصية او عامه "
+                    "القضية بين مؤسسة وشركة على شحنة أغراض كهربائية منزلية "
+                    "وفازت المؤسسة على الشركة والمبلغ 5600 ريال وهل يحق "
+                    "المطالبة بالتعويض أو أتعاب المحاماة؟"
+                ),
+                "domain": "commercial-dispute",
+                "source_id": "commercial-courts",
+            },
+        )
+        assert brief_payload.get("server_version") == __version__
+        brief_ids = [q.get("id") for q in brief_payload.get("quotes") or []]
+        assert set(brief_ids) == {
+            "commercial-courts/art-16",
+            "commercial-courts-exec-reg/art-164",
+        }, brief_ids
+        assert brief_payload.get("insufficient_evidence") is False
+        assert brief_payload.get("clarification_needed") is True
+        assert len(brief_payload.get("clarifying_questions") or []) == 2
+        brief_text = brief_payload.get("brief") or ""
+        assert brief_text and "\ufffd" not in brief_text
+        assert "المحكمة" in brief_text or "التعويض" in brief_text
+        _assert_user_facing_text_clean(brief_payload, "get_legal_brief")
+
+        # Source-status warnings for both a field_tested and an unverified
+        # source must also stay free of raw internal status identifiers.
+        for req_id, sid in (
+            (8, "commercial-courts"),
+            (9, "commercial-courts-exec-reg"),
+        ):
+            status_payload, _ = cold.call_tool(
+                req_id, "get_source_status", {"source_id": sid}
+            )
+            assert status_payload.get("server_version") == __version__, sid
+            assert status_payload.get("warning"), sid
+            _assert_user_facing_text_clean(status_payload, f"get_source_status({sid})")
+
+        domains_msg = warm.read_message()
+        assert domains_msg.get("id") == domains_req_id, domains_msg
+        assert "error" not in domains_msg, domains_msg
+        domains_result = domains_msg.get("result") or {}
+        assert domains_result.get("isError") is not True, domains_result
+        domains_content = domains_result.get("content") or []
+        assert domains_content and domains_content[0].get("type") == "text"
+        domains = json.loads(domains_content[0]["text"])
+        assert domains.get("server_version") == __version__
         assert domains.get("regulation_count") == len(VALID_REGULATIONS)
+        _assert_no_internal_jargon(
+            str(domains.get("provenance_note") or ""),
+            "list_legal_domains.provenance_note",
+        )
+        _assert_no_internal_jargon(
+            str(domains.get("disclaimer") or ""), "list_legal_domains.disclaimer"
+        )
 
         # Clean shutdown: no leftover or non-JSON stdout bytes.
         for label, server in (("cold", cold), ("warm", warm)):
