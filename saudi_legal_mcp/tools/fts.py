@@ -886,6 +886,21 @@ class CorpusFTSIndex:
         scored.sort(
             key=lambda item: (-item[0], item[1], str(item[2].get("id") or ""))
         )
+        # Explicit article-number queries: guarantee the requested article(s)
+        # enter the top-`limit` slice even when generic query words match other
+        # articles more strongly (e.g. «المادة 164 من اللائحة التنفيذية...»).
+        # Neighbouring candidates stay in the pool so C1 can audit them in
+        # `dropped_unanchored_quotes` instead of silently losing evidence.
+        if explicit:
+            explicit_items = [
+                item for item in scored
+                if str(item[2].get("article", "")).strip() in explicit
+            ]
+            non_explicit_items = [
+                item for item in scored
+                if str(item[2].get("article", "")).strip() not in explicit
+            ]
+            scored = explicit_items + non_explicit_items
         # v0.8.0 Phase 2B: prune low-confidence tail within this single source,
         # never across sources.  Explicit article queries bypass pruning; top
         # candidate per distinct corpus stem is protected so paired corpus

@@ -45,7 +45,7 @@ python evals/metrics/strict_eval_runner.py --check-baseline evals/metrics/result
 
 ---
 
-## التقييم المزدوج للموجز القانوني (v0.8.0 — `brief_cases.json`؛ مُحكَم في v0.8.1)
+## التقييم المزدوج للموجز القانوني (v0.8.0 — `brief_cases.json`؛ مُحكَم في v0.8.1 وv0.8.2)
 
 يقيس `evals/metrics/brief_eval_runner.py` مسار `build_legal_brief` / `get_legal_brief` على **26 حالة محجوبة** في `evals/strict/brief_cases.json` (جُمّدت قبل أي تعديل على `fts.py` أو `_brief.py`):
 
@@ -63,4 +63,4 @@ python evals/metrics/brief_eval_runner.py --json
 python evals/metrics/brief_eval_runner.py --check-baseline evals/metrics/results/brief_eval_baseline.json
 ```
 
-حقوق النتيجة الحالية (v0.8.1): `brief_oos_leak_count = 0/13`، `false_abstention_count = 0`، `slice_b_requirement_failure_count = 0/6`، `slice_c_requirement_failure_count = 0/6`، `governing_article_hit_count = 11/11 (100%)` (`governing_article_miss_count = 0` — بوابة صلبة)، `observation_leak_count = 0/1` (غير حاجب).
+حقوق النتيجة الحالية (v0.8.2): `brief_oos_leak_count = 0/13`، `false_abstention_count = 0`، `slice_b_requirement_failure_count = 0/6`، `slice_c_requirement_failure_count = 0/6`، `governing_article_hit_count = 11/11 (100%)` (`governing_article_miss_count = 0` — بوابة صلبة)، `observation_leak_count = 0/1` (غير حاجب).

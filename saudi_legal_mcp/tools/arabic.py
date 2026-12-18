@@ -78,6 +78,10 @@ QUERY_TERM_EXPANSIONS: dict[str, frozenset[str]] = {
 #   - an elapsed-years duration + a monetary claim cue (invoice/debt/claim/
 #     payment) implies a limitation-period question -> adds «تسمع» / «دعاوى»
 #     (e.g. «لا تسمع الدعاوى بعد مضي خمس سنوات»).
+#   - a litigation-cost/fee cue (مصاريف/أتعاب/المحاماة/تقاضي) + a judgment or
+#     claim cue (حكم/دعوى/قضية/مطالبة/نهائي/قطعي/تعويض) implies a request to
+#     include compensation / litigation expenses in the judgment -> adds
+#     «تقاضي» / «تعويض» (e.g. Commercial Courts Exec Reg Art 164).
 # General contract/rent/wage words («عقد», «أجرة») are deliberately NOT cues
 # so ordinary contract-duration questions never trigger limitation expansion.
 # `additions` is an ordered tuple (never a frozenset) so expansion ordering is
@@ -98,6 +102,27 @@ CONTEXTUAL_QUERY_EXPANSION_RULES: tuple[
             "شيك",
         }),
         ("تسمع", "دعاوى"),
+    ),
+    (
+        frozenset({"مصاريف", "اتعاب", "محاماه", "محامي", "تقاضي"}),
+        frozenset({
+            "حكم",
+            "احكام",
+            "دعوي",
+            "دعاوي",
+            "قضيه",
+            "قضايا",
+            "مطالبه",
+            "محكوم",
+            "نهائي",
+            "نهائيه",
+            "قطعي",
+            "قطعيه",
+            "ابتدائي",
+            "ابتدائيه",
+            "تعويض",
+        }),
+        ("تقاضي", "تعويض"),
     ),
 )
 

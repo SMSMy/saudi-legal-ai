@@ -54,7 +54,7 @@ from saudi_legal_mcp.tools._summary_search import (
     _score_section,
     _split_into_sections,
     _summary_search as _summary_search_impl,
-    _summary_top_section as _summary_top_section_impl,
+    _summary_top_section as _summary_top_section_impl, _restrict_explicit_articles,
     summary_supplement_allowed,
 )
 from saudi_legal_mcp.tools.arabic import (
@@ -86,10 +86,7 @@ from saudi_legal_mcp.tools.corpus import (
     stale_matches,
     stale_wins_tie,
 )
-from saudi_legal_mcp.tools.provenance import (
-    DISCLAIMER,
-    TEXT_ORIGIN_OFFICIAL,
-)
+from saudi_legal_mcp.tools.provenance import DISCLAIMER, TEXT_ORIGIN_OFFICIAL
 from saudi_legal_mcp.tools.schemas import MatchedSection
 from saudi_legal_mcp.tools.search import MATCH_CONFIDENCE_THRESHOLD
 from saudi_legal_mcp.tools.sources import VALID_REGULATIONS, _extract_links, suggest_regulation
@@ -490,6 +487,7 @@ def search_legal_provision(
                 ]
                 articles = kept
 
+        articles, dropped_unanchored = _restrict_explicit_articles(articles, explicit_numbers, dropped_unanchored)
         if articles:
             quotes = [article_record(article, as_of=as_of) for article in articles]
             matched_sections = _quote_matched_sections(quotes, articles)

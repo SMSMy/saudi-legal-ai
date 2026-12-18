@@ -103,10 +103,12 @@ def test_contextual_expansion_is_deterministic_deduplicated_and_directional():
     )
 
     # Ordered tuple (never frozenset) keeps expansion order hash-seed stable.
+    seen_additions: set[tuple[str, ...]] = set()
     for rule in CONTEXTUAL_QUERY_EXPANSION_RULES:
         additions = rule[-1]
         assert isinstance(additions, tuple)
-        assert additions == ("تسمع", "دعاوى")
+        seen_additions.add(additions)
+    assert seen_additions == {("تسمع", "دعاوى"), ("تقاضي", "تعويض")}
 
     base_terms = ["تاجر", "دفع", "الفاتورة", "سنوات"]
     first = _apply_contextual_query_expansions(list(base_terms))
@@ -114,6 +116,21 @@ def test_contextual_expansion_is_deterministic_deduplicated_and_directional():
         assert _apply_contextual_query_expansions(list(base_terms)) == first
     assert first[: len(base_terms)] == base_terms
     assert first[len(base_terms):] == ["تسمع", "دعاوى"]
+
+    # Second contextual rule: litigation fees/costs + judgment cue adds
+    # «تقاضي» / «تعويض» in deterministic order; ordinary judgment questions
+    # without a cost cue must not trigger it.
+    cost_terms = ["مصاريف", "الدعوى", "أتعاب", "المحاماة", "بعد", "الحكم", "النهائي"]
+    cost_first = _apply_contextual_query_expansions(list(cost_terms))
+    for _ in range(5):
+        assert _apply_contextual_query_expansions(list(cost_terms)) == cost_first
+    assert cost_first[: len(cost_terms)] == cost_terms
+    assert cost_first[len(cost_terms):] == ["تقاضي", "تعويض"]
+    plain_judgment = ["حكم", "تجاري", "نهائي"]
+    assert (
+        _apply_contextual_query_expansions(list(plain_judgment))
+        == plain_judgment
+    )
 
     # Existing «الدعاوى» normalizes to «دعاوي» so «دعاوى» must NOT be added
     # as a duplicate term (no double base_score/substantive_hits inflation).

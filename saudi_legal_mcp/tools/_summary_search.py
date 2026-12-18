@@ -379,6 +379,31 @@ def summary_supplement_allowed(
     return True
 
 
+def _restrict_explicit_articles(
+    articles: list[dict],
+    explicit_numbers: Optional[set[str]],
+    dropped_numbers: list[str],
+) -> tuple[list[dict], list[str]]:
+    """When the query explicitly names operative article(s), keep only those
+    requested articles in `quotes[]` and record the dropped neighbours in
+    `dropped_unanchored_quotes` (preserving C1's audit trail for anchored
+    queries such as «المادة 24 خمس سنوات»)."""
+    if not explicit_numbers:
+        return articles, dropped_numbers
+    kept = [
+        a for a in articles
+        if str(a.get("article", "")).strip() in explicit_numbers
+    ]
+    if not kept:
+        return articles, dropped_numbers
+    merged = list(dropped_numbers)
+    for a in articles:
+        num = str(a.get("article", "")).strip()
+        if num and num not in explicit_numbers and num not in merged:
+            merged.append(num)
+    return kept, merged
+
+
 def _summary_top_section(
     query: str,
     source_id: str,

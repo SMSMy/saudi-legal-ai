@@ -1,5 +1,5 @@
 """
-server.py — Saudi Legal AI MCP Server (v0.8.1)
+server.py — Saudi Legal AI MCP Server (v0.8.2)
 Pure local retrieval for any MCP client. No external API calls, no LLM keys.
 """
 from __future__ import annotations
@@ -12,6 +12,8 @@ from pathlib import Path
 from typing import Optional
 
 from mcp.server.fastmcp import FastMCP
+
+from saudi_legal_mcp import __version__
 
 from saudi_legal_mcp.tools.skills import read_skill, VALID_DOMAINS
 from saudi_legal_mcp.tools.sources import read_source, VALID_REGULATIONS
@@ -57,6 +59,13 @@ ENABLE_LOCAL_REPORTS = os.environ.get("ENABLE_LOCAL_REPORTS", "false").lower() =
 # Freshness warning threshold (days before review_due_at triggers a warning)
 REVIEW_DUE_WARNING_DAYS = 30
 
+
+def _attach_server_version(result: dict) -> dict:
+    """Attach the running package version so clients can verify the loaded build."""
+    if isinstance(result, dict):
+        result.setdefault("server_version", __version__)
+    return result
+
 # Valid issue types for report_source_issue
 _VALID_ISSUE_TYPES = frozenset({
     "outdated", "missing_article", "incorrect_citation", "broken_url",
@@ -66,6 +75,7 @@ _VALID_ISSUE_TYPES = frozenset({
 mcp = FastMCP(
     "Saudi Legal AI Framework",
     instructions=(
+        f"Saudi Legal AI MCP Server v{__version__}. "
         "Offline Saudi legal knowledge retrieval server for any MCP client or agent. "
         "All tools return structured JSON from local Saudi statutory corpora and guides — "
         "no external LLM calls, no network access, no API keys. "
@@ -119,7 +129,9 @@ def get_legal_skill(
         include_content: If True, returns guide text (capped at 6000 chars).
                          Default False returns metadata only.
     """
-    return read_skill(domain, section=section, include_content=include_content)
+    return _attach_server_version(
+        read_skill(domain, section=section, include_content=include_content)
+    )
 
 
 # ── Tool 2: get_regulation_source ────────────────────────────────────────────
@@ -153,7 +165,9 @@ def get_regulation_source(
         include_content: If True, include overview/summary text (max 6000 chars);
                          default False returns metadata only.
     """
-    return read_source(regulation, section=section, include_content=include_content)
+    return _attach_server_version(
+        read_source(regulation, section=section, include_content=include_content)
+    )
 
 
 # ── Tool 3: get_legal_context ─────────────────────────────────────────────────
@@ -382,10 +396,10 @@ def get_source_status(source_id: str) -> dict:
         source_id: A key from VALID_REGULATIONS (e.g. "labor-law", "pdpl").
     """
     if source_id not in VALID_REGULATIONS:
-        return {
+        return _attach_server_version({
             "error": f"Unknown source_id '{source_id}'.",
             "valid_options": sorted(VALID_REGULATIONS),
-        }
+        })
 
     from saudi_legal_mcp.tools.catalog import allows_verbatim_quotes, source_authority_type
     from saudi_legal_mcp.tools.corpus import corpus_stats, has_corpus, source_effective_status
@@ -451,7 +465,7 @@ def get_source_status(source_id: str) -> dict:
     )
 
     if manifest is None:
-        return SourceStatusResponse(
+        return _attach_server_version(SourceStatusResponse(
             source_id=source_id,
             verification_status="unverified",
             verification_status_explanation=human_status("unverified"),
@@ -463,7 +477,7 @@ def get_source_status(source_id: str) -> dict:
             statutory_status_label_ar=statutory_label,
             review_status_label_ar=review_label,
             trust_signals=trust,
-        ).to_dict()
+        ).to_dict())
 
     # Build warning — plain Arabic only, never raw internal terms
     # (v0.4.9: 'field_tested' must not appear in user-facing text)
@@ -508,7 +522,7 @@ def get_source_status(source_id: str) -> dict:
         except (ValueError, TypeError):
             warning_parts.append(f"قيمة review_due_at غير صالحة: {review_due_at_str!r}")
 
-    return SourceStatusResponse(
+    return _attach_server_version(SourceStatusResponse(
         source_id=source_id,
         verification_status=verification_status,
         verification_status_explanation=human_status(verification_status),
@@ -520,7 +534,7 @@ def get_source_status(source_id: str) -> dict:
         statutory_status_label_ar=statutory_label,
         review_status_label_ar=review_label,
         trust_signals=trust,
-    ).to_dict()
+    ).to_dict())
 
 
 # ── Tool 7: report_source_issue ───────────────────────────────────────────────
@@ -622,7 +636,7 @@ def search_legal_provision(
       - insufficient_evidence: true when nothing usable was found
       - placeholder_warning: set when summary sections contain [يحتاج تحقق]
 
-    v0.8.0 ARTICLE NUMBER EVIDENCE RULE: cite only articles actually returned
+    v0.8.2 ARTICLE NUMBER EVIDENCE RULE: cite only articles actually returned
     in `quotes[]` / `matched_sections`; never mention an article number that
     was not returned by a tool. When `insufficient_evidence` is true, abstain
     and relay the status banner instead of answering from memory.
@@ -641,7 +655,7 @@ def search_legal_provision(
         max_chars_per_section: Cap on returned summary body length (default 1500).
         require_in_force: If True, refuse instruments whose effective_on_iso is in the future.
     """
-    return search_provisions(
+    return _attach_server_version(search_provisions(
         query=query,
         source_id=source_id,
         max_sections=max_sections,
@@ -649,7 +663,7 @@ def search_legal_provision(
         apply_confidence_gate=True,
         prefer_corpus=True,
         require_in_force=require_in_force,
-    )
+    ))
 
 
 # ── Tool 9: build_legal_brief (v0.4.6 — was dead code, now registered) ────────
@@ -676,7 +690,7 @@ def get_legal_brief(
         text, the brief is withheld (insufficient_evidence: true)
       - placeholder_warning: attached when partial placeholder text exists
 
-    v0.8.0 briefing-control fields (independent JSON fields — never consume
+    v0.8.2 briefing-control fields (independent JSON fields — never consume
     the 4000-char brief cap and never drop any quote):
       - abstention_reason: e.g. "out_of_scope_no_legal_relevance" — abstain
         and ask for clarification instead of answering from memory.
@@ -698,12 +712,12 @@ def get_legal_brief(
         contract_type: Optional contract type for risk lookup (e.g. "SaaS Agreement").
         source_id:     Optional regulation key from VALID_REGULATIONS.
     """
-    return build_legal_brief(
+    return _attach_server_version(build_legal_brief(
         scenario=scenario,
         domain=domain,
         contract_type=contract_type,
         source_id=source_id,
-    )
+    ))
 
 
 # ── Entrypoint ────────────────────────────────────────────────────────────────────────────────

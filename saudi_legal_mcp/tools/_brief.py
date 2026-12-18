@@ -50,6 +50,7 @@ from saudi_legal_mcp.tools.fts import (
     _PROCLITIC_CHARS,
     _SAFE_PREFIXES,
     _is_non_substantive_query_term,
+    TAIL_PRUNE_RATIO,
 )
 from saudi_legal_mcp.tools.arabic import STATUTORY_FRAME_ONLY_WORDS
 from saudi_legal_mcp.tools.manifests import get_verification_status
@@ -69,11 +70,11 @@ from saudi_legal_mcp.tools.search import MATCH_CONFIDENCE_THRESHOLD, find_risks
 from saudi_legal_mcp.tools.skills import VALID_DOMAINS, read_skill
 
 _BRIEF_MAX_CHARS = 4000
-# Focused selection: keep the governing pair (statute + implementing reg) and
-# at most one additional high-relevance article.  Long scenarios otherwise
-# attracted low-relevance procedural tail articles (e.g. service-of-notice or
-# urgent-request provisions) that crowded out the governing text.
-_MAX_BRIEF_QUOTES = 3
+# Relevance-first brief budget: multi-question scenarios may keep up to four
+# verbatim quotes, but secondary quotes below TAIL_PRUNE_RATIO of the top
+# cross-source score are dropped so procedural tail articles (e.g. service of
+# notice / urgent requests) never crowd out the governing text.
+_MAX_BRIEF_QUOTES = 4
 _CLAUSE_SPLIT_WITH_DELIM_RE = re.compile(r"([.؟?!؛\n]+)")
 _PAIRED_ENRICH_RELATIONS = frozenset({"implementing_regulation", "parent_statute"})
 _COMPACT_DISTINCTION_NOTE_AR = (
@@ -127,8 +128,7 @@ _CLARIFYING_TEMPLATES: tuple[tuple[str, str, tuple[str, ...], str], ...] = (
         "commercial-dispute",
         "commercial-courts/art-16",
         (
-            "تجارية", "شخصية", "عامة", "مؤسسة", "شركة", "نزاع", "قضية",
-            "مطالبة", "قيمة", "اختصاص",
+            "شخصية", "عامة", "اختصاص", "نزاع",
         ),
         "لتحديد اختصاص المحكمة التجارية وفق المادة 16 المقتبسة: يرجى توضيح "
         "صفة أطراف النزاع (تاجر أو منشأة تجارية أم مستهلك أو شخص طبيعي)، "
@@ -139,7 +139,7 @@ _CLARIFYING_TEMPLATES: tuple[tuple[str, str, tuple[str, ...], str], ...] = (
         "commercial-dispute",
         "commercial-courts-exec-reg/art-6",
         (
-            "مطالبة", "قيمة", "أتعاب", "مصاريف", "مبلغ", "ريال", "تعويض",
+            "قيمة", "نصاب", "صحيفة", "أصلية",
         ),
         "لتحديد قيمة المطالبة الأصلية وفق المادة 6 المقتبسة: يرجى توضيح ما "
         "إذا كانت المطالبة في صحيفة الدعوى تتضمن مصاريف التقاضي أو أتعاب "
@@ -150,7 +150,8 @@ _CLARIFYING_TEMPLATES: tuple[tuple[str, str, tuple[str, ...], str], ...] = (
         "commercial-courts-exec-reg/art-164",
         (
             "حكم", "فاز", "فازت", "فوز", "المحكوم", "نهائي", "نهائية",
-            "تعويض", "أتعاب", "محاماة",
+            "قطعي", "قطعية", "ابتدائي", "تعويض", "أتعاب", "محاماة",
+            "مصاريف", "تقاضي",
         ),
         "بخصوص التعويض أو أتعاب المحاماة استنادًا إلى المادة 164 المقتبسة "
         "فقط: هل أصبح حكم الموضوع نهائيًا؟ وهل سبق أن قُدّم طلب التعويض عن "
@@ -650,6 +651,7 @@ def _discover_domain_candidates(
 
     selected: list[str] = []
     primary_pair_sids: set[str] = set()
+    paired_scope_present = False
     # 1. Pick top overall instrument first.
     ranked_global = sorted(
         per_source_best_score.items(), key=lambda kv: (-kv[1], kv[0])
@@ -666,21 +668,34 @@ def _discover_domain_candidates(
             if pair.get("relation") not in _PAIRED_ENRICH_RELATIONS:
                 continue
             psid = str(pair.get("runtime_source_id") or pair.get("document_id") or "")
+            if psid in verbatim_sids:
+                paired_scope_present = True
             if psid in per_source_best_score and psid not in selected and len(selected) < max_sources:
                 selected.append(psid)
                 primary_pair_sids.add(psid)
 
     # 3. When the #1 instrument already has an operative paired statute/reg,
     #    that pair is the primary scope: do not pull in unrelated codes that
-    #    only matched generic scenario words (e.g. الشركة / مؤسسة).  Extra
-    #    source slots are used only when no paired instrument was matched.
-    effective_max_sources = 2 if len(selected) >= 2 else max_sources
-    for _, sid, _ in sorted(per_query_winners, key=lambda x: -x[0]):
+    #    only matched generic scenario words (e.g. الشركة / مؤسسة / تجاري)
+    #    unless they score at least 55% of the primary instrument.
+    if paired_scope_present:
+        paired_extra_floor = (
+            per_source_best_score.get(selected[0], 0.0) * 0.55
+        )
+        effective_max_sources = 2 if len(selected) >= 2 else max_sources
+    else:
+        paired_extra_floor = 0.0
+        effective_max_sources = 2 if len(selected) >= 2 else max_sources
+    for score, sid, _ in sorted(per_query_winners, key=lambda x: -x[0]):
+        if paired_scope_present and score < paired_extra_floor:
+            continue
         if sid not in selected and len(selected) < effective_max_sources:
             selected.append(sid)
 
     # 4. Fill any remaining slots by global score.
-    for sid, _ in ranked_global:
+    for sid, score in ranked_global:
+        if paired_scope_present and score < paired_extra_floor:
+            continue
         if sid not in selected and len(selected) < effective_max_sources:
             selected.append(sid)
 
@@ -1235,15 +1250,11 @@ def assemble_legal_brief(
                             sid_fetched = oq.get("fetched_at")
                         if not sid_doc_url:
                             sid_doc_url = oq.get("document_url")
-                        if len(sid_quotes) >= 2:
-                            break
                     for ms in res.get("matched_sections") or []:
                         if ms.get("text_origin") == TEXT_ORIGIN_OFFICIAL:
                             provisions.append(ms)
                     collected_related.extend(res.get("related_instruments") or [])
                     collected_temporal.extend(res.get("temporal_routing") or [])
-                    if len(sid_quotes) >= 2:
-                        break
 
                 if sid_quotes:
                     sources_consulted.append(
@@ -1260,14 +1271,27 @@ def assemble_legal_brief(
                         evidence_parts.append(f"[provision:{cand_sid}:art-{sq.get('article')}]")
 
             if scored_quotes:
-                # Relevance-first selection within the 3-quote brief budget:
-                # 1. Top quote from each primary statute/regulation instrument.
-                # 2. One quote from each remaining consulted source (used only
+                # Relevance-first selection within the brief budget:
+                # 1. Drop secondary tail quotes below TAIL_PRUNE_RATIO of the
+                #    top cross-source score, but always protect the top quote
+                #    of each distinct consulted source.
+                # 2. Top quote from each primary statute/regulation instrument.
+                # 3. One quote from each remaining consulted source (used only
                 #    when the #1 instrument had no operative pair).
-                # 3. A second quote from a primary-pair instrument (e.g. the
+                # 4. A second quote from a primary-pair instrument (e.g. the
                 #    implementing-regulation compensation article).
-                # 4. Any remaining slot by cross-source score.
+                # 5. Any remaining slot by cross-source score.
                 scored_quotes.sort(key=lambda x: (-x[0], x[1]))
+                top_quote_score = scored_quotes[0][0]
+                cutoff_score = top_quote_score * TAIL_PRUNE_RATIO
+                eligible_quotes: list[tuple[float, int, dict]] = []
+                seen_quote_sources: set[str] = set()
+                for item in scored_quotes:
+                    qsid = str(item[2].get("source_id") or "")
+                    if item[0] >= cutoff_score or qsid not in seen_quote_sources:
+                        eligible_quotes.append(item)
+                        seen_quote_sources.add(qsid)
+                scored_quotes = eligible_quotes or scored_quotes[:1]
                 picked: list[dict] = []
                 picked_ids: set[str] = set()
                 per_src_picked: dict[str, int] = {}
@@ -1341,6 +1365,21 @@ def assemble_legal_brief(
             quotes,
             key=lambda q: -quote_scores.get(str(q.get("id") or ""), 0.0),
         )
+        top_score = quote_scores.get(str(quotes[0].get("id") or ""), 0.0)
+        if top_score > 0:
+            cutoff = top_score * TAIL_PRUNE_RATIO
+            kept: list[dict] = []
+            seen_explicit_sources: set[str] = set()
+            for q in quotes:
+                qid = str(q.get("id") or "")
+                qsid = str(q.get("source_id") or "")
+                if (
+                    quote_scores.get(qid, 0.0) >= cutoff
+                    or qsid not in seen_explicit_sources
+                ):
+                    kept.append(q)
+                    seen_explicit_sources.add(qsid)
+            quotes = kept or quotes[:1]
 
     quotes = quotes[:_MAX_BRIEF_QUOTES]
 

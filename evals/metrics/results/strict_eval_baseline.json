@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "run_at": "2026-12-15T08:56:14.033788+00:00",
+  "run_at": "2026-12-18T20:29:46.525914+00:00",
   "cases_path": "evals/strict/cases.json",
   "metric_definitions": {
     "exact_article_top1": "Fraction of exact_article cases where quotes[0]['id'] is in expected_article_ids and is_operative is True.",
@@ -28,7 +28,7 @@
       },
       "non_lexical_paraphrase": {
         "total": 14,
-        "top1": 7,
+        "top1": 9,
         "top3": 9,
         "passed": 9
       },
@@ -42,13 +42,13 @@
         "passed": 12
       }
     },
-    "total_quotes_evaluated": 116,
-    "honest_quotes_evaluated": 116
+    "total_quotes_evaluated": 106,
+    "honest_quotes_evaluated": 106
   },
   "metrics": {
     "exact_article_top1": 0.7917,
     "exact_article_top3": 0.9167,
-    "paraphrase_top1": 0.5,
+    "paraphrase_top1": 0.6429,
     "paraphrase_top3": 0.6429,
     "abstention_accuracy": 0.9286,
     "abstention_false_quote_count": 1,
@@ -57,8 +57,8 @@
     "old_vs_amended_pass_rate": 0.8571,
     "citation_honesty_rate": 1.0,
     "overall_strict_pass_rate": 0.8485,
-    "avg_response_time_ms": 15.74,
-    "p95_response_time_ms": 36.23
+    "avg_response_time_ms": 15.77,
+    "p95_response_time_ms": 32.17
   },
   "by_case": [
     {
@@ -71,9 +71,7 @@
       "top1_hit": true,
       "top3_hit": true,
       "returned_article_ids": [
-        "labor-law/art-81",
-        "labor-law/art-88",
-        "labor-law/art-111"
+        "labor-law/art-81"
       ],
       "expected_article_ids": [
         "labor-law/art-81"
@@ -84,9 +82,9 @@
       "stale_text_leaked": false,
       "deferred_in_force_leaked": false,
       "abstention_false_quote": false,
-      "quotes_total": 3,
-      "quotes_honest": 3,
-      "response_time_ms": 56.9,
+      "quotes_total": 1,
+      "quotes_honest": 1,
+      "response_time_ms": 41.9,
       "failures": []
     },
     {
@@ -114,7 +112,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 15.86,
+      "response_time_ms": 26.44,
       "failures": []
     },
     {
@@ -129,7 +127,7 @@
       "returned_article_ids": [
         "labor-law/art-85",
         "labor-law/art-84",
-        "labor-law/art-86"
+        "labor-law/art-18"
       ],
       "expected_article_ids": [
         "labor-law/art-85"
@@ -142,7 +140,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 16.43,
+      "response_time_ms": 15.41,
       "failures": []
     },
     {
@@ -170,7 +168,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 19.01,
+      "response_time_ms": 18.83,
       "failures": [
         "EXPECTED_ARTICLE_MISS: expected one of ['labor-law/art-98'] (is_operative=True), got [('labor-law/art-49', True), ('labor-law/art-6', True), ('labor-law/art-164', True)]"
       ]
@@ -200,7 +198,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 16.31,
+      "response_time_ms": 17.36,
       "failures": []
     },
     {
@@ -228,7 +226,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 17.18,
+      "response_time_ms": 17.49,
       "failures": []
     },
     {
@@ -256,7 +254,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 26.47,
+      "response_time_ms": 26.74,
       "failures": []
     },
     {
@@ -284,7 +282,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 13.28,
+      "response_time_ms": 13.19,
       "failures": []
     },
     {
@@ -312,7 +310,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 16.75,
+      "response_time_ms": 12.65,
       "failures": []
     },
     {
@@ -326,8 +324,8 @@
       "top3_hit": true,
       "returned_article_ids": [
         "commercial-courts/art-19",
-        "commercial-courts/art-24",
-        "commercial-courts/art-17"
+        "commercial-courts/art-67",
+        "commercial-courts/art-24"
       ],
       "expected_article_ids": [
         "commercial-courts/art-19"
@@ -340,7 +338,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 36.85,
+      "response_time_ms": 31.01,
       "failures": []
     },
     {
@@ -368,7 +366,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 25.32,
+      "response_time_ms": 20.22,
       "failures": []
     },
     {
@@ -381,9 +379,7 @@
       "top1_hit": true,
       "top3_hit": true,
       "returned_article_ids": [
-        "commercial-courts-exec-reg/art-31",
-        "commercial-courts-exec-reg/art-69",
-        "commercial-courts-exec-reg/art-280"
+        "commercial-courts-exec-reg/art-31"
       ],
       "expected_article_ids": [
         "commercial-courts-exec-reg/art-31"
@@ -394,9 +390,9 @@
       "stale_text_leaked": false,
       "deferred_in_force_leaked": false,
       "abstention_false_quote": false,
-      "quotes_total": 3,
-      "quotes_honest": 3,
-      "response_time_ms": 21.03,
+      "quotes_total": 1,
+      "quotes_honest": 1,
+      "response_time_ms": 14.69,
       "failures": []
     },
     {
@@ -410,8 +406,7 @@
       "top3_hit": true,
       "returned_article_ids": [
         "commercial-courts-exec-reg/art-164",
-        "commercial-courts-exec-reg/art-142",
-        "commercial-courts-exec-reg/art-78"
+        "commercial-courts-exec-reg/art-142"
       ],
       "expected_article_ids": [
         "commercial-courts-exec-reg/art-164"
@@ -422,9 +417,9 @@
       "stale_text_leaked": false,
       "deferred_in_force_leaked": false,
       "abstention_false_quote": false,
-      "quotes_total": 3,
-      "quotes_honest": 3,
-      "response_time_ms": 10.83,
+      "quotes_total": 2,
+      "quotes_honest": 2,
+      "response_time_ms": 9.57,
       "failures": []
     },
     {
@@ -452,7 +447,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 23.73,
+      "response_time_ms": 22.51,
       "failures": [
         "EXPECTED_ARTICLE_MISS: expected one of ['companies-law/art-4'] (is_operative=True), got [('companies-law/art-220', True), ('companies-law/art-19', True), ('companies-law/art-231', True)]"
       ]
@@ -482,7 +477,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 12.43,
+      "response_time_ms": 12.95,
       "failures": []
     },
     {
@@ -510,7 +505,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 13.66,
+      "response_time_ms": 13.11,
       "failures": []
     },
     {
@@ -538,7 +533,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 39.21,
+      "response_time_ms": 32.93,
       "failures": []
     },
     {
@@ -566,7 +561,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 16.69,
+      "response_time_ms": 24.99,
       "failures": []
     },
     {
@@ -594,7 +589,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 17.95,
+      "response_time_ms": 24.14,
       "failures": []
     },
     {
@@ -608,8 +603,7 @@
       "top3_hit": true,
       "returned_article_ids": [
         "enforcement-law/art-9",
-        "enforcement-law/art-7",
-        "enforcement-law/art-45"
+        "enforcement-law/art-7"
       ],
       "expected_article_ids": [
         "enforcement-law/art-9"
@@ -620,9 +614,9 @@
       "stale_text_leaked": false,
       "deferred_in_force_leaked": false,
       "abstention_false_quote": false,
-      "quotes_total": 3,
-      "quotes_honest": 3,
-      "response_time_ms": 16.5,
+      "quotes_total": 2,
+      "quotes_honest": 2,
+      "response_time_ms": 26.75,
       "failures": []
     },
     {
@@ -649,7 +643,7 @@
       "abstention_false_quote": false,
       "quotes_total": 2,
       "quotes_honest": 2,
-      "response_time_ms": 10.71,
+      "response_time_ms": 15.01,
       "failures": []
     },
     {
@@ -677,7 +671,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 8.33,
+      "response_time_ms": 13.46,
       "failures": []
     },
     {
@@ -692,7 +686,7 @@
       "returned_article_ids": [
         "off-plan-sales-law/art-10",
         "off-plan-sales-law/art-6",
-        "off-plan-sales-law/art-3"
+        "off-plan-sales-law/art-24"
       ],
       "expected_article_ids": [
         "off-plan-sales-law/art-10"
@@ -705,7 +699,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 9.9,
+      "response_time_ms": 13.98,
       "failures": []
     },
     {
@@ -719,8 +713,7 @@
       "top3_hit": true,
       "returned_article_ids": [
         "aml-law/art-26",
-        "aml-law/art-27",
-        "aml-law/art-28"
+        "aml-law/art-27"
       ],
       "expected_article_ids": [
         "aml-law/art-26"
@@ -731,9 +724,9 @@
       "stale_text_leaked": false,
       "deferred_in_force_leaked": false,
       "abstention_false_quote": false,
-      "quotes_total": 3,
-      "quotes_honest": 3,
-      "response_time_ms": 11.18,
+      "quotes_total": 2,
+      "quotes_honest": 2,
+      "response_time_ms": 17.1,
       "failures": []
     },
     {
@@ -757,7 +750,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 9.04,
+      "response_time_ms": 15.39,
       "failures": [
         "EXPECTED_ARTICLE_MISS: expected one of ['arbitration-law/art-9'] (is_operative=True), got []"
       ]
@@ -783,7 +776,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 11.84,
+      "response_time_ms": 12.31,
       "failures": [
         "EXPECTED_ARTICLE_MISS: expected one of ['pdpl/art-20'] (is_operative=True), got []"
       ]
@@ -813,7 +806,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 17.32,
+      "response_time_ms": 18.4,
       "failures": []
     },
     {
@@ -825,25 +818,21 @@
       "passed": false,
       "top1_hit": false,
       "top3_hit": false,
-      "returned_article_ids": [
-        "civil-transactions-law/art-96",
-        "civil-transactions-law/art-720",
-        "civil-transactions-law/art-95"
-      ],
+      "returned_article_ids": [],
       "expected_article_ids": [
         "civil-transactions-law/art-179"
       ],
-      "retrieval_scope": "verbatim_corpus",
-      "insufficient_evidence": false,
+      "retrieval_scope": null,
+      "insufficient_evidence": true,
       "not_yet_effective": false,
       "stale_text_leaked": false,
       "deferred_in_force_leaked": false,
       "abstention_false_quote": false,
-      "quotes_total": 3,
-      "quotes_honest": 3,
-      "response_time_ms": 14.43,
+      "quotes_total": 0,
+      "quotes_honest": 0,
+      "response_time_ms": 19.62,
       "failures": [
-        "EXPECTED_ARTICLE_MISS: expected one of ['civil-transactions-law/art-179'] (is_operative=True), got [('civil-transactions-law/art-96', True), ('civil-transactions-law/art-720', True), ('civil-transactions-law/art-95', True)]"
+        "EXPECTED_ARTICLE_MISS: expected one of ['civil-transactions-law/art-179'] (is_operative=True), got []"
       ]
     },
     {
@@ -857,8 +846,8 @@
       "top3_hit": true,
       "returned_article_ids": [
         "commercial-courts/art-24",
-        "commercial-courts/art-25",
-        "commercial-courts/art-59"
+        "commercial-courts/art-16",
+        "commercial-courts/art-25"
       ],
       "expected_article_ids": [
         "commercial-courts/art-24"
@@ -871,7 +860,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 19.84,
+      "response_time_ms": 20.41,
       "failures": []
     },
     {
@@ -881,12 +870,12 @@
       "source_id": "commercial-courts-exec-reg",
       "query": "هل يحكم القاضي للمدعي بأتعاب المحاماة ومصاريف رفع القضية إذا ماطل الخصم؟",
       "passed": true,
-      "top1_hit": false,
+      "top1_hit": true,
       "top3_hit": true,
       "returned_article_ids": [
-        "commercial-courts-exec-reg/art-76",
-        "commercial-courts-exec-reg/art-269",
-        "commercial-courts-exec-reg/art-164"
+        "commercial-courts-exec-reg/art-164",
+        "commercial-courts-exec-reg/art-6",
+        "commercial-courts-exec-reg/art-269"
       ],
       "expected_article_ids": [
         "commercial-courts-exec-reg/art-164"
@@ -899,7 +888,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 9.14,
+      "response_time_ms": 10.31,
       "failures": []
     },
     {
@@ -913,8 +902,8 @@
       "top3_hit": true,
       "returned_article_ids": [
         "labor-law/art-85",
-        "labor-law/art-18",
-        "labor-law/art-84"
+        "labor-law/art-84",
+        "labor-law/art-88"
       ],
       "expected_article_ids": [
         "labor-law/art-85"
@@ -927,7 +916,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 19.15,
+      "response_time_ms": 19.94,
       "failures": []
     },
     {
@@ -941,8 +930,8 @@
       "top3_hit": true,
       "returned_article_ids": [
         "labor-law/art-109",
-        "labor-law/art-110",
-        "labor-law/art-164"
+        "labor-law/art-164",
+        "labor-law/art-110"
       ],
       "expected_article_ids": [
         "labor-law/art-109"
@@ -955,7 +944,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 18.67,
+      "response_time_ms": 15.32,
       "failures": []
     },
     {
@@ -979,7 +968,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 19.67,
+      "response_time_ms": 17.95,
       "failures": [
         "EXPECTED_ARTICLE_MISS: expected one of ['labor-law/art-117'] (is_operative=True), got []"
       ]
@@ -994,7 +983,8 @@
       "top1_hit": true,
       "top3_hit": true,
       "returned_article_ids": [
-        "e-commerce-law/art-13"
+        "e-commerce-law/art-13",
+        "e-commerce-law/art-14"
       ],
       "expected_article_ids": [
         "e-commerce-law/art-13"
@@ -1005,9 +995,9 @@
       "stale_text_leaked": false,
       "deferred_in_force_leaked": false,
       "abstention_false_quote": false,
-      "quotes_total": 1,
-      "quotes_honest": 1,
-      "response_time_ms": 13.57,
+      "quotes_total": 2,
+      "quotes_honest": 2,
+      "response_time_ms": 13.07,
       "failures": []
     },
     {
@@ -1017,12 +1007,11 @@
       "source_id": "real-estate-brokerage-law",
       "query": "كم سعي مكتب العقار عند بيع شقة أو تأجير بيت؟",
       "passed": true,
-      "top1_hit": false,
+      "top1_hit": true,
       "top3_hit": true,
       "returned_article_ids": [
-        "real-estate-brokerage-law/art-18",
-        "real-estate-brokerage-law/art-15",
-        "real-estate-brokerage-law/art-14"
+        "real-estate-brokerage-law/art-14",
+        "real-estate-brokerage-law/art-15"
       ],
       "expected_article_ids": [
         "real-estate-brokerage-law/art-14"
@@ -1033,9 +1022,9 @@
       "stale_text_leaked": false,
       "deferred_in_force_leaked": false,
       "abstention_false_quote": false,
-      "quotes_total": 3,
-      "quotes_honest": 3,
-      "response_time_ms": 8.99,
+      "quotes_total": 2,
+      "quotes_honest": 2,
+      "response_time_ms": 6.99,
       "failures": []
     },
     {
@@ -1061,7 +1050,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 15.86,
+      "response_time_ms": 16.07,
       "failures": [
         "EXPECTED_ARTICLE_MISS: expected one of ['evidence-law/art-53', 'evidence-law/art-54', 'evidence-law/art-55'] (is_operative=True), got []"
       ]
@@ -1091,7 +1080,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 17.04,
+      "response_time_ms": 16.53,
       "failures": []
     },
     {
@@ -1106,7 +1095,7 @@
       "returned_article_ids": [
         "companies-law/art-182",
         "companies-law/art-188",
-        "companies-law/art-156"
+        "companies-law/art-140"
       ],
       "expected_article_ids": [
         "companies-law/art-182"
@@ -1119,7 +1108,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 14.08,
+      "response_time_ms": 12.54,
       "failures": []
     },
     {
@@ -1141,7 +1130,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 12.46,
+      "response_time_ms": 13.01,
       "failures": []
     },
     {
@@ -1163,7 +1152,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 36.23,
+      "response_time_ms": 32.17,
       "failures": []
     },
     {
@@ -1185,7 +1174,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 10.15,
+      "response_time_ms": 8.91,
       "failures": []
     },
     {
@@ -1207,7 +1196,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 8.31,
+      "response_time_ms": 7.15,
       "failures": []
     },
     {
@@ -1229,7 +1218,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 6.74,
+      "response_time_ms": 5.92,
       "failures": []
     },
     {
@@ -1251,7 +1240,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 5.4,
+      "response_time_ms": 4.91,
       "failures": []
     },
     {
@@ -1273,7 +1262,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 5.27,
+      "response_time_ms": 4.77,
       "failures": []
     },
     {
@@ -1295,7 +1284,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 4.96,
+      "response_time_ms": 4.95,
       "failures": []
     },
     {
@@ -1317,7 +1306,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 1.38,
+      "response_time_ms": 1.34,
       "failures": []
     },
     {
@@ -1339,7 +1328,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 5.15,
+      "response_time_ms": 4.4,
       "failures": []
     },
     {
@@ -1363,7 +1352,7 @@
       "abstention_false_quote": true,
       "quotes_total": 1,
       "quotes_honest": 1,
-      "response_time_ms": 8.82,
+      "response_time_ms": 8.99,
       "failures": [
         "EXPECTED_EMPTY_QUOTES: got ['civil-transactions-law/art-466']",
         "EXPECTED_INSUFFICIENT_EVIDENCE: got insufficient_evidence=False, scope='verbatim_corpus'"
@@ -1388,7 +1377,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 11.4,
+      "response_time_ms": 11.78,
       "failures": []
     },
     {
@@ -1410,7 +1399,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 20.21,
+      "response_time_ms": 19.65,
       "failures": []
     },
     {
@@ -1432,7 +1421,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 11.7,
+      "response_time_ms": 11.11,
       "failures": []
     },
     {
@@ -1454,7 +1443,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 8.63,
+      "response_time_ms": 7.97,
       "failures": []
     },
     {
@@ -1476,7 +1465,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 16.18,
+      "response_time_ms": 16.66,
       "failures": []
     },
     {
@@ -1498,7 +1487,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 13.97,
+      "response_time_ms": 14.69,
       "failures": []
     },
     {
@@ -1520,7 +1509,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 8.52,
+      "response_time_ms": 8.19,
       "failures": []
     },
     {
@@ -1542,7 +1531,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 11.61,
+      "response_time_ms": 9.31,
       "failures": []
     },
     {
@@ -1564,7 +1553,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 3.67,
+      "response_time_ms": 3.12,
       "failures": []
     },
     {
@@ -1592,7 +1581,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 11.96,
+      "response_time_ms": 11.74,
       "failures": [
         "EXPECTED_ARTICLE_MISS: expected one of ['pdpl/art-4'] (is_operative=True), got [('pdpl-exec-regulations/art-20', True), ('pdpl/art-15', True), ('pdpl-exec-regulations/art-32', True)]",
         "MISSING_TEXT_SNIPPET: 'الحق في العلم'"
@@ -1621,7 +1610,7 @@
       "abstention_false_quote": false,
       "quotes_total": 1,
       "quotes_honest": 1,
-      "response_time_ms": 19.49,
+      "response_time_ms": 19.53,
       "failures": []
     },
     {
@@ -1649,7 +1638,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 35.38,
+      "response_time_ms": 34.68,
       "failures": []
     },
     {
@@ -1675,7 +1664,7 @@
       "abstention_false_quote": false,
       "quotes_total": 1,
       "quotes_honest": 1,
-      "response_time_ms": 14.06,
+      "response_time_ms": 12.23,
       "failures": []
     },
     {
@@ -1701,7 +1690,7 @@
       "abstention_false_quote": false,
       "quotes_total": 1,
       "quotes_honest": 1,
-      "response_time_ms": 11.32,
+      "response_time_ms": 11.01,
       "failures": []
     },
     {
@@ -1727,7 +1716,7 @@
       "abstention_false_quote": false,
       "quotes_total": 1,
       "quotes_honest": 1,
-      "response_time_ms": 12.03,
+      "response_time_ms": 11.25,
       "failures": []
     },
     {
@@ -1741,8 +1730,8 @@
       "top3_hit": false,
       "returned_article_ids": [
         "gosi-law/art-18",
-        "gosi-law/art-3",
-        "gosi-law/art-43"
+        "gosi-law/art-43",
+        "gosi-law/art-49"
       ],
       "expected_article_ids": [
         "gosi-law/art-16"
@@ -1755,9 +1744,9 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 22.42,
+      "response_time_ms": 21.68,
       "failures": [
-        "EXPECTED_ARTICLE_MISS: expected one of ['gosi-law/art-16'] (is_operative=True), got [('gosi-law/art-18', True), ('gosi-law/art-3', True), ('gosi-law/art-43', True)]"
+        "EXPECTED_ARTICLE_MISS: expected one of ['gosi-law/art-16'] (is_operative=True), got [('gosi-law/art-18', True), ('gosi-law/art-43', True), ('gosi-law/art-49', True)]"
       ]
     },
     {
@@ -1785,7 +1774,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 20.33,
+      "response_time_ms": 22.2,
       "failures": []
     }
   ]
