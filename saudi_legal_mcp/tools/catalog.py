@@ -145,6 +145,26 @@ def load_catalog() -> dict:
 
 def clear_catalog_cache() -> None:
     _load_catalog_cached.cache_clear()
+    _effective_date_index_cached.cache_clear()
+
+
+@lru_cache(maxsize=8)
+def _effective_date_index_cached(path_str: str) -> dict[str, str]:
+    """Build a lookup map for `instrument_effective_date` once per catalog path."""
+    index: dict[str, str] = {}
+    for entry in _load_catalog_cached(path_str).get("entries", []):
+        val = entry.get("effective_on_iso")
+        if not val:
+            continue
+        iso = str(val)
+        for key in (
+            entry.get("corpus_stem"),
+            entry.get("document_id"),
+            entry.get("runtime_source_id"),
+        ):
+            if key and key not in index:
+                index[str(key)] = iso
+    return index
 
 
 def catalog_entries() -> list[dict]:
@@ -174,16 +194,7 @@ def instrument_effective_date(source_id_or_stem: str) -> Optional[str]:
     document_id, or runtime_source_id, or None when not set in the catalog."""
     if not source_id_or_stem:
         return None
-    for entry in catalog_entries():
-        if (
-            entry.get("corpus_stem") == source_id_or_stem
-            or entry.get("document_id") == source_id_or_stem
-            or entry.get("runtime_source_id") == source_id_or_stem
-        ):
-            val = entry.get("effective_on_iso")
-            if val:
-                return str(val)
-    return None
+    return _effective_date_index_cached(str(catalog_path())).get(str(source_id_or_stem))
 
 
 def source_authority_type(source_id: str) -> Optional[str]:

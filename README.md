@@ -1,6 +1,6 @@
 # المنظومة القانونية السعودية للذكاء الاصطناعي 🇸🇦 — Saudi Legal AI MCP retrieval server
 
-[![Version](https://img.shields.io/badge/version-0.8.3-blue.svg)](https://github.com/SMSMy/saudi-legal-ai/releases)
+[![Version](https://img.shields.io/badge/version-0.8.4-blue.svg)](https://github.com/SMSMy/saudi-legal-ai/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![MCP](https://img.shields.io/badge/MCP-stdio-blue.svg)](https://modelcontextprotocol.io)
 
@@ -8,7 +8,7 @@
 > For preliminary research only — not legal advice. Must be reviewed by a licensed Saudi legal professional.
 
 > **ترقيم الإصدار / Versioning:** رقم semver في `pyproject.toml` هو المرجع الرسمي الوحيد
-> (حاليًا `0.8.3`؛ `0.8.2` و`0.8.1` و`0.8.0` و`0.7.1` و`0.7.0` و`0.6.0` و`0.5.1` و`0.5.0` و`0.4.0` إصدارات سابقة وأدلتها محفوظة في `releases/`).
+> (حاليًا `0.8.4`؛ `0.8.3` و`0.8.2` و`0.8.1` و`0.8.0` و`0.7.1` و`0.7.0` و`0.6.0` و`0.5.1` و`0.5.0` و`0.4.0` إصدارات سابقة وأدلتها محفوظة في `releases/`).
 > أرقام `v0.4.x` في رسائل الـcommits علامات تغيير داخلية، **ليست إصدارات**.
 
 ---
@@ -32,6 +32,7 @@
 - ✅ **جودة الاسترجاع والموجز (v0.8.1)**: توحيد تكرار مصطلحات الاستعلام المعيارية قبل حساب BM25، وحصر مواد الموجز في 3 مواد محورية للسيناريو متعدد الأسئلة (بلا ضجيج إجرائي مثل `art-11`/`art-35`)، ومنع إلحاق الملخصات اليدوية غير الموثّقة (`to_verify` / `[يحتاج تحقق]`) بنتائج المتن الرسمي في `search_legal_provision`
 - ✅ **وضوح الإصدار وجودة الاسترجاع بعد الاختبار الميداني (v0.8.2)**: إظهار الإصدار المشغَّل في تعليمات MCP وأوصاف الأدوات وحقل `server_version` في الردود؛ حصر البحث الموجّه بأرقام المواد على المادة المطلوبة فقط بلا مواد مجاورة ضعيفة الصلة مع حفظ سجل `dropped_unanchored_quotes`؛ توسيع سياقي لتكاليف التقاضي والأتعاب مع الحكم يسترجع المادة 164 في أسئلة القطعية والمصاريف ويطلب التوضيح المناسب؛ وتقليم المصادر/الذيل وضبط الأسئلة التوضيحية (سؤالان لسيناريو الشحنة وسؤال واحد لأسئلة القطعية/المصاريف) مع تحسّن إعادة الصياغة غير المعجمية Top-1 إلى **64.3%**
 - ✅ **تدقيق مضاد للـ Overfitting وضبط الاسترجاع (v0.8.3)**: تقليم الهيمنة النسبي (تغطية ≥ 0.75 وBM25) يزيل المواد الجانبية رغم كلمات الضجيج؛ تقييد القواعد السياقية بنطاق الأوعية ومانعات القصد (الاختصاص المكاني/الدولي/الاستئناف، عقوبة تسرب البيانات، الأتعاب عبر الأنظمة) وإزالة المفردات الحرفية المفرطة؛ حظر الاسترجاع للاستعلامات الخارجة عن النطاق (أحوال شخصية/جنائي/فواتير منزلية)؛ أدوات الموجز للأرقام المنسقة والأطراف المتعددة والأسئلة المتعددة وتصفية مصادر `quotes_count = 0`؛ مجموعة محجوبة صفرية اللمس (**48 حالة**: 44/48 = 91.7% إجمالي، امتناع 100%، 0 تسربات) واختبارات ثبات اضطراب الضجيج/الأرقام/`PYTHONHASHSEED`
+- ✅ **إصلاحات الاختبار الميداني والطبقة الرابعة (v0.8.4)**: تقسيم السيناريوهات المضغوطة متعددة الأسئلة عند أدوات الاستفهام/العطف («وهل»، «وما» الاستفهامية، «، هل») لاستعادة المادتين 16 و164 معًا؛ إزالة أرقام المواد والقيم المالية غير المقتبسة من ملاحظات `paired_instruments`؛ توحيد ملخصات نظام العمل (فترة التجربة 180 يومًا، الإشعار 30/60، الإجازة التعويضية) وإزالة تناقضات 90 يومًا و`TODO`؛ إرفاق `server_version` بجميع الأدوات التسع وإضافة اختبار تكامل `stdio` فعلي (ترميز العربية، نظافة JSON-RPC، الكاش البارد/الدافئ)
 - ✅ سيرفر استرجاع خالص لأي عميل MCP — أي نموذج يعمل، بلا Docker وبلا مفاتيح API، وبلا ادعاء بوجود قضاء/أحكام منشورة حتى بناء مسار أحكام موثّق
 
 **What it does:**
@@ -43,6 +44,7 @@
 - ✅ **Retrieval & brief hygiene (v0.8.1)**: normalized/proclitic query-term deduplication before BM25 scoring, focused 3-quote brief selection for multi-question scenarios (dropping procedural noise such as `art-11`/`art-35`), and no unverified `hand_written_summary` sections (`to_verify` / `[يحتاج تحقق]`) attached beside official corpus quotes in `search_legal_provision`
 - ✅ **Version visibility & field-test retrieval fixes (v0.8.2)**: running version surfaced in MCP instructions, tool descriptions, and response `server_version`; explicit article-number queries restricted to the requested article(s) without weak neighbours while preserving `dropped_unanchored_quotes`; contextual litigation-costs/judgment expansion retrieves Commercial Courts Implementing Regulation Art 164 with quote-bound clarification for ambiguous finality/costs prompts; paired-scope source floor, tail pruning, and narrowed clarifying cues cut noise and clarification burden, lifting non-lexical paraphrase Top-1 to **64.3%**
 - ✅ **Anti-overfitting & retrieval hardening (v0.8.3)**: relative dominance pruning (coverage ≥ 0.75 + BM25) removes incidental tail articles even with appended noise words; contextual rules are corpus-scoped and intent-inhibited (spatial/international/appellate jurisdiction, data-breach penalties, attorney fees across laws) with literal overfit cues removed; FTS/brief out-of-scope practice guard blocks personal-status/criminal/household-utility traps; brief fact helpers handle grouped/Arabic-Indic/SAR amounts, dual/repeated commercial parties, one-sentence multi-questions and negative «ما», and zero-quote source filtering; zero-touch holdout suite (**48 cases**: 44/48 = 91.7% overall, 100% abstention, 0 leaks) plus metamorphic noise/number/`PYTHONHASHSEED` invariance tests
+- ✅ **Field-test fixes & Layer-4 stdio integration (v0.8.4)**: splits compressed multi-question prompts at interrogative conjunctions/markers («وهل»، «وما» interrogative, «، هل») so paired Art 16 + Art 164 both survive; paired-instrument `note_ar` metadata carries no unquoted article numbers or fixed monetary thresholds; labor-law summary sections 3/4/6 align Arabic/English M/44 updates (180-day probation cap, 30/60-day notice, compensatory leave) with stale 90-day/TODO residue removed; `server_version` attached to all nine tools plus a real `stdio` JSON-RPC integration test (Arabic transport on Windows, clean stdout, cold/warm cache)
 - ✅ Pure retrieval for any MCP client — any model works; no Docker, no external SDKs or keys, and no fabricated judicial-precedent coverage until an official verified precedent source is added
 
 ---
@@ -144,7 +146,7 @@ python scripts/verify_release.py
 | `scripts/` | `verify_release.py` · `generate_release_evidence.py` · `generate_manifests.py` · `validate_manifests.py` · `ingest_laws.py` (BOE / MOJ / UQN / HRSD PDF / SDAIA PDF) · `build_amendments.py` · `watch_uqn_rss.py` · `check_regulation_updates.py` · `measure_retrieval_perf.py` · والبقية |
 | `tests/` | اختبارات آلية شاملة (بدون API خارجي) — تشمل بوابات الصدق والنفاذ المؤجّل، مصدر الحقيقة الواحد، عزل الملغى/المعدّل، كاش FTS5، كشف التغييرات، تغطية الموجات، و`tests/adversarial/` (حقن الأوامر ومنع استيراد HTTP/LLM) |
 | `evals/` | **التقييم الذهبي الصارم الرئيسي** (`evals/strict/cases.json` + `evals/metrics/strict_eval_runner.py` — 66 حالة على `search_legal_provision`: إجمالي **84.85%**، دقة المادة **79.2% Top-1 / 91.7% Top-3**، إعادة صياغة غير معجمية **64.3% / 64.3%**، امتناع **92.9%**، قديم/معدّل **85.7%**، **0** تسربات، **100%** صدق استشهاد) + **التقييم المزدوج للموجز** (`evals/strict/brief_cases.json` + `evals/metrics/brief_eval_runner.py` — 26 حالة: **0/13** تسريب OOS، **0** امتناع خاطئ، **6/6** حالات مشروعة ضمن `4000` حرف، **11/11** إصابة المادة الحاكمة) (التعريفات الكاملة في [evals/strict/README.md](evals/strict/README.md)) + فحص انحدار ثانوي قديم (`eval_runner.py`، 104 أسئلة كلمات مفتاحية بمسار الملخص) + سجل المراقبة `source-registry.json` (**51 مصدرًا**) |
-| `releases/` | evidence bundles (`0.8.3-evidence.json`، `0.8.2-evidence.json`، `0.8.1-evidence.json`، `0.8.0`، `0.7.1`، `0.7.0`، `0.6.0`، `0.5.1`، `0.5.0`، `0.4.0`) — المصدر المعلن للحقائق لكل إصدار |
+| `releases/` | evidence bundles (`0.8.4-evidence.json`، `0.8.3-evidence.json`، `0.8.2-evidence.json`، `0.8.1-evidence.json`، `0.8.0`، `0.7.1`، `0.7.0`، `0.6.0`، `0.5.1`، `0.5.0`، `0.4.0`) — المصدر المعلن للحقائق لكل إصدار |
 | `memory/` | دروس الجلسات الحرجة — ما تعلمه المشروع من اكتشافات الاستخدام الفعلي |
 
 ---

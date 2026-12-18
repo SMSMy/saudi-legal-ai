@@ -195,6 +195,8 @@ def _explicit_article_numbers(query: str) -> set[str]:
 
 def clear_corpus_caches() -> None:
     load_corpus_file.cache_clear()
+    _corpus_file_stats_cached.cache_clear()
+    _corpus_stats_cached.cache_clear()
     clear_fts_cache()
 
 
@@ -813,20 +815,23 @@ def _article_status_counts(
     }
 
 
-def corpus_file_stats(stem: str, *, as_of: Optional[str] = None) -> dict:
-    """Counts for one corpus file (no merging). Used to avoid the ambiguous
-    pdpl=81 single number: pdpl-law is 43, pdpl-exec-regulations is 38."""
+@lru_cache(maxsize=256)
+def _corpus_file_stats_cached(
+    corpus_dir_str: str,
+    stem: str,
+    as_of_iso: str,
+) -> dict:
     corpus = load_corpus_file(stem)
     if not corpus:
         return {}
     articles = corpus.get("articles", [])
-    inst_status = instrument_effective_status(corpus, as_of=as_of)
+    inst_status = instrument_effective_status(corpus, as_of=as_of_iso)
     return {
         "stem": stem,
         "instrument_status": inst_status["instrument_status"],
         "not_yet_effective": inst_status["not_yet_effective"],
         "effective_on_iso": inst_status["effective_on_iso"],
-        **_article_status_counts(articles, corpus=corpus, as_of=as_of),
+        **_article_status_counts(articles, corpus=corpus, as_of=as_of_iso),
         "verbatim_count": sum(
             1 for a in articles if a.get("text_origin") == TEXT_ORIGIN_OFFICIAL
         ),
@@ -836,24 +841,55 @@ def corpus_file_stats(stem: str, *, as_of: Optional[str] = None) -> dict:
     }
 
 
-def corpus_stats(source_id: str, *, as_of: Optional[str] = None) -> dict:
-    """Counts used by list_legal_domains and tests."""
+def corpus_file_stats(stem: str, *, as_of: Optional[str] = None) -> dict:
+    """Counts for one corpus file (no merging). Used to avoid the ambiguous
+    pdpl=81 single number: pdpl-law is 43, pdpl-exec-regulations is 38."""
+    cached = _corpus_file_stats_cached(
+        str(corpus_dir()), stem, _resolve_as_of_iso(as_of)
+    )
+    if not cached:
+        return {}
+    return {
+        **cached,
+        "status_breakdown": dict(cached.get("status_breakdown") or {}),
+    }
+
+
+@lru_cache(maxsize=256)
+def _corpus_stats_cached(
+    corpus_dir_str: str,
+    source_id: str,
+    as_of_iso: str,
+) -> dict:
     corpora = load_source_corpora(source_id)
     if not corpora:
         return {}
     articles = [{**a, "_corpus": c} for c in corpora for a in c.get("articles", [])]
-    inst_status = instrument_effective_status(corpora[0], as_of=as_of)
+    inst_status = instrument_effective_status(corpora[0], as_of=as_of_iso)
     return {
         "instrument_count": len(corpora),
         "instrument_status": inst_status["instrument_status"],
         "not_yet_effective": inst_status["not_yet_effective"],
         "effective_on_iso": inst_status["effective_on_iso"],
-        **_article_status_counts(articles, as_of=as_of),
+        **_article_status_counts(articles, as_of=as_of_iso),
         "verbatim_count": sum(
             1 for a in articles if a.get("text_origin") == TEXT_ORIGIN_OFFICIAL
         ),
         "article_url_count": sum(1 for a in articles if a.get("article_url")),
         "fetched_at": max((c.get("fetched_at") or "" for c in corpora), default=None),
+    }
+
+
+def corpus_stats(source_id: str, *, as_of: Optional[str] = None) -> dict:
+    """Counts used by list_legal_domains and tests."""
+    cached = _corpus_stats_cached(
+        str(corpus_dir()), source_id, _resolve_as_of_iso(as_of)
+    )
+    if not cached:
+        return {}
+    return {
+        **cached,
+        "status_breakdown": dict(cached.get("status_breakdown") or {}),
     }
 
 

@@ -11,8 +11,9 @@ Covers all five pillars of Phase 1 (Honesty & Quotability):
   C. Instrument-level effective-date gate (`effective_on_iso`, `instrument_status`,
      isolated `upcoming_fts`, `require_in_force=True` fail-closed, exact boundary `as_of`
      flip on `2027-05-25` vs `2027-05-26`, while `sports-law` & `copyright-law` stay `in_force`).
-  D. Bidirectional `paired_instruments` (all 10 statute <-> exec-reg pairs, including
-     Commercial Courts Art 16(2) 100,000 -> Exec Reg Art 31 500,000 SAR) and
+  D. Bidirectional `paired_instruments` (all 10 statute <-> exec-reg pairs with
+     generic metadata notes that never inject unquoted article numbers or
+     fixed monetary thresholds) and
      `temporal_routing` (`gosi_dual_regime_2024`, `ip_1448h_transition_2027`), plus
      negative validation checks on `validate_catalog()`.
   E. Upfront `status_banner` covering all 7 `STATUS_BANNER_CODES` in both JSON and
@@ -296,18 +297,23 @@ def test_already_effective_2026_laws_remain_in_force_today(
 
 # ── D. Paired Statutes & Temporal Routing Rules ──────────────────────────────
 
-def test_commercial_courts_surfaces_paired_exec_reg_with_500k_threshold_note():
+def test_commercial_courts_surfaces_paired_exec_reg_with_generic_scope_note():
     res = search_legal_provision("المادة 16", "commercial-courts")
     assert res["retrieval_scope"] == "verbatim_corpus"
     related = res.get("related_instruments") or []
     pair = next((p for p in related if p.get("document_id") == "commercial-courts-exec-reg"), None)
     assert pair is not None, related
     assert pair["relation"] == "implementing_regulation"
-    assert "500,000" in pair["note_ar"] and "31" in pair["note_ar"]
+    note = pair["note_ar"]
+    assert "النصاب" in note and "مصاريف التقاضي" in note
+    assert "المادة" not in note
+    assert "500,000" not in note and "100,000" not in note
 
     md = res.get("answer_markdown") or ""
     assert "صكوك مقترنة" in md
-    assert "500,000" in md
+    assert note in md
+    assert "500,000" not in md
+    assert "المادة 31" not in md
 
     # Bidirectional check: exec-reg points back to statute.
     rev = paired_instruments("commercial-courts-exec-reg")

@@ -1,5 +1,5 @@
 """
-server.py — Saudi Legal AI MCP Server (v0.8.3)
+server.py — Saudi Legal AI MCP Server (v0.8.4)
 Pure local retrieval for any MCP client. No external API calls, no LLM keys.
 """
 from __future__ import annotations
@@ -211,16 +211,16 @@ def get_legal_context(contract_type: str) -> dict:
 
     skill_domain = skill_map.get(contract_type)
     if skill_domain is None:
-        return {
+        return _attach_server_version({
             "error": f"Unknown contract_type '{contract_type}'.",
             "valid_types": sorted(skill_map),
-        }
+        })
 
     skill = read_skill(skill_domain, include_content=False, max_chars=6000)
     source = read_source(source_map[skill_domain], include_content=False, max_chars=6000)
     risks = find_risks(contract_type=contract_type)  # returns dict directly (v0.3)
 
-    return {
+    return _attach_server_version({
         "contract_type": contract_type,
         "skill": skill,
         "regulation": source,
@@ -230,7 +230,7 @@ def get_legal_context(contract_type: str) -> dict:
             "Use include_content=True on individual tools for full text."
         ),
         "disclaimer": "هذه معلومات قانونية عامة وليست استشارة قانونية.",
-    }
+    })
 
 
 # ── Tool 4: search_contract_risks ────────────────────────────────────────────
@@ -272,7 +272,7 @@ def search_contract_risks(
         enforced_risks.append(risk)
 
     data["risks"] = enforced_risks
-    return data
+    return _attach_server_version(data)
 
 
 # ── Tool 5: list_legal_domains ────────────────────────────────────────────────
@@ -353,7 +353,7 @@ def list_legal_domains() -> dict:
             file_stats = corpus_file_stats(stem)
             if file_stats:
                 corpus_files[stem] = file_stats
-    return {
+    return _attach_server_version({
         "skills": sorted(VALID_DOMAINS),
         "regulations": sorted(VALID_REGULATIONS),
         "skill_count": len(VALID_DOMAINS),
@@ -388,7 +388,7 @@ def list_legal_domains() -> dict:
             "article_level = مادة مجزّأة ورابط يفتحها."
         ),
         "disclaimer": "هذه معلومات قانونية عامة وليست استشارة قانونية.",
-    }
+    })
 
 
 # ── Tool 6: get_source_status ─────────────────────────────────────────────────
@@ -578,11 +578,11 @@ def report_source_issue(
 
     # ── Only after validation: check if writing is enabled ───────────────────
     if not ENABLE_LOCAL_REPORTS:
-        return ReportIssueResponse(
+        return _attach_server_version(ReportIssueResponse(
             report_id="N/A",
             written=False,
             path=None,
-        ).to_dict()
+        ).to_dict())
 
     # Write the report
     report_id = str(uuid.uuid4())[:8]
@@ -598,11 +598,11 @@ def report_source_issue(
     report_path = ISSUE_REPORTS_DIR / f"{report_id}.json"
     report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    return ReportIssueResponse(
+    return _attach_server_version(ReportIssueResponse(
         report_id=report_id,
         written=True,
         path=str(report_path),
-    ).to_dict()
+    ).to_dict())
 
 
 # ── Tool 8: find_legal_provision (v0.4.6 — was dead code, now registered) ─────
@@ -643,7 +643,7 @@ def search_legal_provision(
       - insufficient_evidence: true when nothing usable was found
       - placeholder_warning: set when summary sections contain [يحتاج تحقق]
 
-    v0.8.3 ARTICLE NUMBER EVIDENCE RULE: cite only articles actually returned
+    v0.8.4 ARTICLE NUMBER EVIDENCE RULE: cite only articles actually returned
     in `quotes[]` / `matched_sections`; never mention an article number that
     was not returned by a tool. When `insufficient_evidence` is true, abstain
     and relay the status banner instead of answering from memory.
@@ -697,7 +697,7 @@ def get_legal_brief(
         text, the brief is withheld (insufficient_evidence: true)
       - placeholder_warning: attached when partial placeholder text exists
 
-    v0.8.3 briefing-control fields (independent JSON fields — never consume
+    v0.8.4 briefing-control fields (independent JSON fields — never consume
     the 4000-char brief cap and never drop any quote):
       - abstention_reason: e.g. "out_of_scope_no_legal_relevance" — abstain
         and ask for clarification instead of answering from memory.

@@ -1,0 +1,335 @@
+"""
+test_mcp_stdio_e2e.py — Layer 4 real-stdio end-to-end verification (v0.8.4).
+
+Spawns the real MCP server subprocess (`python -m saudi_legal_mcp.server`) over
+newline-delimited JSON-RPC stdin/stdout to lock behavior that in-process unit
+tests cannot catch:
+
+  1. Arabic round-trip over Windows stdio: raw UTF-8 Arabic bytes sent on stdin
+     return intact in `quotes[]` / `answer_markdown` with no replacement chars
+     or encoding failures (the test uses binary pipes with strict UTF-8 decoding,
+     and strips PYTHONIOENCODING/PYTHONUTF8 so the MCP SDK transport itself is
+     exercised).
+  2. Clean stdout protocol: every stdout line parses as JSON-RPC 2.0 with the
+     matching request id and no stray log/print pollution; nothing remains on
+     stdout after clean shutdown.
+  3. Real-process `instructions` and `server_version`: initialize instructions
+     advertise `v{__version__}` and all four v0.8.4-wrapped tools plus
+     `search_legal_provision` return `server_version` matching the package.
+  4. Cold vs warm persistent FTS cache across processes: process 1 builds the
+     on-disk cache file; a second already-initialized process reuses that exact
+     file without rewriting it (same size/mtime), returning the right article.
+"""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+from saudi_legal_mcp import __version__
+from saudi_legal_mcp.tools.sources import VALID_REGULATIONS
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = REPO_ROOT / "saudi_legal_mcp" / "data"
+
+EXPECTED_TOOL_NAMES = {
+    "get_legal_skill",
+    "get_regulation_source",
+    "get_legal_context",
+    "search_contract_risks",
+    "list_legal_domains",
+    "get_source_status",
+    "report_source_issue",
+    "search_legal_provision",
+    "get_legal_brief",
+}
+
+
+class _StdioServer:
+    """Minimal binary JSON-RPC client around a real server subprocess."""
+
+    def __init__(self, env: dict[str, str]) -> None:
+        self.proc = subprocess.Popen(
+            [sys.executable, "-m", "saudi_legal_mcp.server"],
+            cwd=str(REPO_ROOT),
+            env=env,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+        self.sent_lines: list[bytes] = []
+        self.raw_stdout_lines: list[bytes] = []
+
+    def send_json(self, obj: dict[str, Any]) -> bytes:
+        raw = (json.dumps(obj, ensure_ascii=False) + "\n").encode("utf-8")
+        assert self.proc.stdin is not None
+        self.proc.stdin.write(raw)
+        self.proc.stdin.flush()
+        self.sent_lines.append(raw)
+        return raw
+
+    def read_message(self) -> dict[str, Any]:
+        assert self.proc.stdout is not None
+        raw = self.proc.stdout.readline()
+        if not raw:
+            stderr = b""
+            if self.proc.stderr is not None:
+                try:
+                    stderr = self.proc.stderr.read()
+                except OSError:
+                    pass
+            raise AssertionError(
+                "MCP server stdout closed unexpectedly; "
+                f"stderr={stderr.decode('utf-8', 'replace')[-1500:]}"
+            )
+        self.raw_stdout_lines.append(raw)
+        # Strict UTF-8 decode: fails on Windows cp1256/cp1252 or broken bytes.
+        text = raw.decode("utf-8", errors="strict")
+        try:
+            msg = json.loads(text)
+        except json.JSONDecodeError as exc:
+            raise AssertionError(
+                f"Non-JSON stdout pollution from MCP server: {raw!r}"
+            ) from exc
+        assert isinstance(msg, dict) and msg.get("jsonrpc") == "2.0", (
+            f"Unexpected stdout message (not JSON-RPC 2.0): {msg!r}"
+        )
+        return msg
+
+    def request(
+        self,
+        req_id: int,
+        method: str,
+        params: dict[str, Any] | None = None,
+    ) -> tuple[dict[str, Any], float]:
+        payload: dict[str, Any] = {
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "method": method,
+        }
+        if params is not None:
+            payload["params"] = params
+        start = time.perf_counter()
+        self.send_json(payload)
+        msg = self.read_message()
+        elapsed = time.perf_counter() - start
+        assert msg.get("id") == req_id, (
+            f"Expected response id={req_id}, got: {msg!r}"
+        )
+        assert "error" not in msg, f"JSON-RPC error for {method}: {msg['error']!r}"
+        return msg, elapsed
+
+    def notify(self, method: str, params: dict[str, Any] | None = None) -> None:
+        payload: dict[str, Any] = {"jsonrpc": "2.0", "method": method}
+        if params is not None:
+            payload["params"] = params
+        self.send_json(payload)
+
+    def call_tool(
+        self,
+        req_id: int,
+        name: str,
+        arguments: dict[str, Any],
+    ) -> tuple[dict[str, Any], float]:
+        msg, elapsed = self.request(
+            req_id,
+            "tools/call",
+            {"name": name, "arguments": arguments},
+        )
+        result = msg.get("result") or {}
+        assert result.get("isError") is not True, (
+            f"Tool {name} failed over stdio: {result!r}"
+        )
+        content = result.get("content") or []
+        assert content and content[0].get("type") == "text", result
+        return json.loads(content[0]["text"]), elapsed
+
+    def close(self) -> tuple[int, bytes, str]:
+        assert self.proc.stdin is not None
+        assert self.proc.stdout is not None
+        assert self.proc.stderr is not None
+        try:
+            self.proc.stdin.close()
+        except OSError:
+            pass
+        try:
+            returncode = self.proc.wait(timeout=15)
+        except subprocess.TimeoutExpired:
+            self.proc.kill()
+            self.proc.wait(timeout=5)
+            raise AssertionError("MCP server did not exit after stdin EOF")
+        leftover = self.proc.stdout.read()
+        stderr_text = self.proc.stderr.read().decode("utf-8", "replace")
+        self.proc.stdout.close()
+        self.proc.stderr.close()
+        return returncode, leftover, stderr_text
+
+
+def _spawn_env(cache_dir: Path, issues_dir: Path) -> dict[str, str]:
+    env = dict(os.environ)
+    env["REPO_PATH"] = str(DATA_DIR)
+    env["SAUDI_LEGAL_FTS_CACHE_DIR"] = str(cache_dir)
+    env["ISSUE_REPORTS_DIR"] = str(issues_dir)
+    env["ENABLE_LOCAL_REPORTS"] = "false"
+    existing = env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = (
+        str(REPO_ROOT) + (os.pathsep + existing if existing else "")
+    )
+    # Exercise the MCP SDK's own UTF-8 stdio transport on Windows rather than
+    # relying on interpreter-level encoding overrides.
+    env.pop("PYTHONIOENCODING", None)
+    env.pop("PYTHONUTF8", None)
+    return env
+
+
+def test_real_stdio_arabic_clean_jsonrpc_version_and_cold_warm_cache(tmp_path):
+    cache_dir = tmp_path / "fts-cache"
+    issues_dir = tmp_path / "issues"
+    env = _spawn_env(cache_dir, issues_dir)
+
+    cold = _StdioServer(env)
+    warm = _StdioServer(env)
+    try:
+        init_params = {
+            "protocolVersion": "2024-11-05",
+            "capabilities": {},
+            "clientInfo": {"name": "pytest-stdio-e2e", "version": __version__},
+        }
+        init_cold, _ = cold.request(1, "initialize", init_params)
+        init_warm, _ = warm.request(1, "initialize", init_params)
+        for label, init_msg in (("cold", init_cold), ("warm", init_warm)):
+            result = init_msg["result"]
+            instructions = result.get("instructions") or ""
+            assert "Saudi Legal AI MCP Server" in instructions, label
+            assert f"v{__version__}" in instructions, label
+            assert "هذه معلومات قانونية عامة وليست استشارة قانونية." in instructions, (
+                label
+            )
+
+        cold.notify("notifications/initialized")
+        warm.notify("notifications/initialized")
+
+        tools_msg, _ = cold.request(2, "tools/list", {})
+        tool_names = {t["name"] for t in tools_msg["result"]["tools"]}
+        assert tool_names == EXPECTED_TOOL_NAMES, (
+            tool_names ^ EXPECTED_TOOL_NAMES
+        )
+
+        # Cold phase: first search builds and persists the FTS disk cache.
+        assert not list(cache_dir.glob("fts-*.sqlite3"))
+        cold_payload, cold_elapsed = cold.call_tool(
+            3,
+            "search_legal_provision",
+            {
+                "query": "اختصاص المحكمة التجارية",
+                "source_id": "commercial-courts",
+            },
+        )
+        # Raw (non-escaped) Arabic UTF-8 bytes actually crossed stdin on Windows.
+        assert "اختصاص المحكمة التجارية".encode("utf-8") in cold.sent_lines[-1]
+        assert cold_payload["server_version"] == __version__
+        assert cold_payload["quotes"], cold_payload
+        top_cold = cold_payload["quotes"][0]
+        assert top_cold["id"] == "commercial-courts/art-16", top_cold
+        assert top_cold["text_origin"] == "official_verbatim", top_cold
+        cold_text = top_cold["text"]
+        assert "\ufffd" not in cold_text
+        assert "تختص المحكمة" in cold_text and "التجار" in cold_text, cold_text[:200]
+        cold_md = cold_payload.get("answer_markdown") or ""
+        assert "المحكمة" in cold_md
+        assert "المادة 31" not in cold_md and "500,000" not in cold_md, cold_md
+
+        cache_files = sorted(cache_dir.glob("fts-*.sqlite3"))
+        assert len(cache_files) == 1, cache_files
+        cold_stat = cache_files[0].stat()
+
+        # Warm phase: a second fresh process reuses the persisted cache file
+        # without rebuilding or rewriting it.
+        warm_payload, warm_elapsed = warm.call_tool(
+            4,
+            "search_legal_provision",
+            {
+                "query": "الاختصاص المكاني للمحكمة التجارية",
+                "source_id": "commercial-courts",
+            },
+        )
+        assert warm_payload["server_version"] == __version__
+        assert warm_payload["quotes"], warm_payload
+        top_warm = warm_payload["quotes"][0]
+        assert top_warm["id"] == "commercial-courts/art-17", top_warm
+        warm_text = top_warm["text"]
+        assert "\ufffd" not in warm_text
+        assert "الاختصاص المكاني للمحكمة" in warm_text, warm_text[:200]
+
+        cache_files_after = sorted(cache_dir.glob("fts-*.sqlite3"))
+        assert cache_files_after == cache_files, cache_files_after
+        warm_stat = cache_files_after[0].stat()
+        assert warm_stat.st_size == cold_stat.st_size
+        assert warm_stat.st_mtime_ns == cold_stat.st_mtime_ns
+        assert cold_elapsed < 5.0 and warm_elapsed < 2.0, (
+            cold_elapsed,
+            warm_elapsed,
+        )
+
+        # The four remaining tools wrapped in v0.8.4 also carry server_version
+        # over a real stdio process.
+        context, _ = cold.call_tool(
+            5, "get_legal_context", {"contract_type": "Employment Contract"}
+        )
+        risks, _ = cold.call_tool(
+            6, "search_contract_risks", {"contract_type": "NDA"}
+        )
+        report, _ = cold.call_tool(
+            7,
+            "report_source_issue",
+            {"source_id": "labor-law", "issue_type": "outdated", "notes": "e2e"},
+        )
+        domains, _ = cold.call_tool(8, "list_legal_domains", {})
+        assert report.get("written") is False, report
+        assert not issues_dir.exists(), "report_source_issue wrote while disabled"
+        for name, payload in (
+            ("get_legal_context", context),
+            ("search_contract_risks", risks),
+            ("report_source_issue", report),
+            ("list_legal_domains", domains),
+        ):
+            assert payload.get("server_version") == __version__, name
+        assert domains.get("regulation_count") == len(VALID_REGULATIONS)
+
+        # Clean shutdown: no leftover or non-JSON stdout bytes.
+        for label, server in (("cold", cold), ("warm", warm)):
+            returncode, leftover, stderr_text = server.close()
+            assert leftover == b"", (
+                f"Stray stdout after shutdown ({label}): {leftover!r}"
+            )
+            assert returncode == 0, (
+                f"Server {label} exit code {returncode}; "
+                f"stderr={stderr_text[-1000:]}"
+            )
+            assert "Traceback" not in stderr_text, (
+                f"Server {label} crashed: {stderr_text[-1000:]}"
+            )
+    finally:
+        for server in (cold, warm):
+            proc = server.proc
+            if proc.poll() is None:
+                try:
+                    if proc.stdin is not None:
+                        proc.stdin.close()
+                except OSError:
+                    pass
+                try:
+                    proc.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait(timeout=5)
+            for stream in (proc.stdin, proc.stdout, proc.stderr):
+                try:
+                    if stream is not None:
+                        stream.close()
+                except OSError:
+                    pass

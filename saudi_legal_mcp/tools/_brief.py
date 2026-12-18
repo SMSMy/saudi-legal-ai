@@ -87,6 +87,14 @@ _BRIEF_PAIR_KEEP_RATIO = 0.60
 # inflation); independent clause winners bypass this check.
 _BRIEF_PAIR_BM25_KEEP_RATIO = 0.65
 _CLAUSE_SPLIT_WITH_DELIM_RE = re.compile(r"([.؟?!؛\n]+)")
+# v0.8.4 — also split punctuation-free multi-question prompts at interrogative
+# conjunctions/markers (وهل/وما الاستفهامية/ومتى/وكيف/وكم، أو «، + أداة
+# استفهام») so each independent question clause can surface its governing
+# instrument without relying on sentence punctuation.
+_CLAUSE_TRIM_CHARS = " \t\r\n،,;؛:.-"
+_INTERROGATIVE_CLAUSE_MARKERS = frozenset({
+    "هل", "متى", "كيف", "كم", "اين", "لماذا", "اي", "ماذا", "وش",
+})
 _PAIRED_ENRICH_RELATIONS = frozenset({"implementing_regulation", "parent_statute"})
 _COMPACT_DISTINCTION_NOTE_AR = (
     "توضيح: «نص رسمي نافذ» يصف مصدر النص المسحوب من البوابة الرسمية وتاريخه، "
@@ -915,24 +923,148 @@ def _query_term_profile(query: str) -> tuple[int, int]:
     return n_sub, n_frame
 
 
+_INDIRECT_QUESTION_LEADERS = frozenset({
+    "اعرف", "اعلم", "ادري", "نعرف", "نعلم", "تعرف", "تعلم",
+    "يعرف", "يعلم", "يدري",
+})
+
+
+def _has_direct_question_marker(text: str) -> bool:
+    """True when `text` contains a direct interrogative marker (not an
+    indirect embedded question after «لا أعرف/أعلم» e.g. «لا أعرف هل الحكم
+    قطعي نهائي»)."""
+    normalized = normalize_arabic((text or "").lower())
+    tokens = _ARABIC_WORD_RE.findall(normalized)
+    for idx, tok in enumerate(tokens):
+        base = _strip_question_proclitic(tok)
+        if tok == "ما":
+            if _is_interrogative_ma(tokens, idx + 1):
+                return True
+            continue
+        if base in _QUESTION_CLAUSE_TOKENS:
+            if (
+                base == "هل"
+                and idx > 0
+                and tokens[idx - 1] in _INDIRECT_QUESTION_LEADERS
+            ):
+                continue
+            return True
+    return False
+
+
+def _interrogative_split_breaks(segment: str) -> list[tuple[int, int]]:
+    """Return `(end_of_previous, start_of_next)` boundaries where a new
+    question clause starts: attached interrogative conjunctions («وهل»،
+    «وما» الاستفهامية، «ومتى»، «وكيف»، «وكم») or an interrogative marker
+    following a comma/colon separator («، هل»، «، ما») after a direct
+    question clause.  Embedded indirect questions («لا أعرف هل...») are
+    deliberately not split."""
+    tokens = list(_ARABIC_WORD_RE.finditer(segment))
+    if not tokens:
+        return []
+    norm_tokens = [normalize_arabic(tok.group(0).lower()) for tok in tokens]
+    breaks: list[tuple[int, int]] = []
+    for idx, match in enumerate(tokens):
+        token = norm_tokens[idx]
+        gap_start = tokens[idx - 1].end() if idx > 0 else 0
+        gap = segment[gap_start:match.start()]
+        has_separator = any(sep in gap for sep in ("،", ",", ":"))
+        prior_is_question = _has_direct_question_marker(segment[: match.start()])
+        end_prev: Optional[int] = None
+        start_next: Optional[int] = None
+        if (
+            len(token) >= 3
+            and token[0] in ("و", "ف")
+            and token[1:] in _INTERROGATIVE_CLAUSE_MARKERS
+            and prior_is_question
+        ):
+            # Attached conjunction begins a new question clause only when the
+            # preceding clause is itself a direct question; drop the
+            # conjunction character so the clause starts cleanly.
+            end_prev = match.start()
+            start_next = match.start() + 1
+        elif (
+            token in _INTERROGATIVE_CLAUSE_MARKERS
+            and has_separator
+            and prior_is_question
+        ):
+            end_prev = match.start()
+            start_next = match.start()
+        elif (
+            len(token) >= 3
+            and token[0] in ("و", "ف")
+            and token[1:] == "ما"
+            and _is_interrogative_ma(norm_tokens, idx + 1)
+            and prior_is_question
+        ):
+            end_prev = match.start()
+            start_next = match.start() + 1
+        elif (
+            token == "ما"
+            and has_separator
+            and _is_interrogative_ma(norm_tokens, idx + 1)
+            and prior_is_question
+        ):
+            end_prev = match.start()
+            start_next = match.start()
+        if end_prev is None or start_next is None or end_prev <= 0:
+            continue
+        if breaks and start_next <= breaks[-1][1]:
+            continue
+        breaks.append((end_prev, start_next))
+    return breaks
+
+
+def _split_segment_at_interrogatives(segment: str) -> list[str]:
+    """Split one punctuation-delimited segment into independent question
+    clauses at interrogative markers; trims punctuation separators."""
+    breaks = _interrogative_split_breaks(segment)
+    if not breaks:
+        return [segment]
+    out: list[str] = []
+    prev = 0
+    for end_prev, start_next in breaks:
+        chunk = segment[prev:end_prev].strip(_CLAUSE_TRIM_CHARS)
+        if chunk:
+            out.append(chunk)
+        prev = start_next
+    tail = segment[prev:].strip(_CLAUSE_TRIM_CHARS)
+    if tail:
+        out.append(tail)
+    return out
+
+
 def _extract_scenario_clauses(scenario: str, max_clauses: int = 4) -> list[str]:
     """Split a multi-sentence/multi-question scenario into focused sub-clauses
     so distinct legal questions in one prompt each surface their governing
-    article without letting tiny 2-3 word factual fragments inflate coverage."""
+    article without letting tiny 2-3 word factual fragments inflate coverage.
+
+    Splits on sentence punctuation AND interrogative conjunctions/markers
+    («وهل»، «وما» الاستفهامية، «ومتى»، «وكيف»، «وكم»، «، + أداة استفهام»)
+    so compact single-sentence, punctuation-free prompts still yield one
+    question clause per legal axis."""
     full = (scenario or "").strip()
     if not full:
         return []
     parts = _CLAUSE_SPLIT_WITH_DELIM_RE.split(full)
+    segments: list[tuple[str, str]] = []
+    for i in range(0, len(parts), 2):
+        text_part = parts[i]
+        delim = parts[i + 1] if i + 1 < len(parts) else ""
+        subparts = _split_segment_at_interrogatives(text_part)
+        for j, sub in enumerate(subparts):
+            segments.append((sub, delim if j == len(subparts) - 1 else ""))
     clauses: list[str] = []
     seen_norm: set[str] = {full}
-    i = 0
-    while i < len(parts):
-        part = parts[i].strip()
-        delim = parts[i + 1] if i + 1 < len(parts) else ""
-        i += 2
+    for raw_part, delim in segments:
+        part = raw_part.strip()
         if not part or part in seen_norm:
             continue
-        is_question = ("؟" in delim) or ("?" in delim) or part.startswith("هل ")
+        is_question = (
+            ("؟" in delim)
+            or ("?" in delim)
+            or _count_question_markers(part) > 0
+        )
         tok_count = len(tokenize_query(part))
         # Require >= 4 content tokens for declarative clauses, or >= 3 for explicit questions.
         if tok_count >= 4 or (is_question and tok_count >= 3):

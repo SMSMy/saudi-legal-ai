@@ -281,9 +281,9 @@ Many contracts calculate EOSB on total compensation including allowances. Prevai
 | الحقل | القيمة |
 |-------|-------|
 | **الوصف** | لا يجوز تمديد فترة التجربة تعاقديًا فوق مجموع 180 يومًا في جميع الأحوال (المادة 53 بتعديل م/44، نفاذ 1446/8/20 — ملخص بشري مؤقت يحتاج مراجعة مرخّص)؛ ولا تُكرَّر مع نفس العامل على العمل ذاته |
-| **Description** | Probation cannot exceed 90 days (or 180 with written agreement); cannot be repeated for the same worker in the same role |
+| **Description** | Probation may not be contractually extended beyond a total of 180 days in all cases (Article 53 as amended by M/44, effective 20/8/1446H — temporary human summary pending licensed review); it may not be repeated for the same worker in the same role |
 | **سبب الإلزام** | حماية استقرار العلاقة العمالية ومنع التحايل على الحماية النظامية |
-| **المادة** | ضمن المواد 51–65 — رقم المادة المحدد يحتاج تحقق <!-- TODO: يحتاج تحقق من النص النظامي الرسمي --> |
+| **المادة** | المادة 53 بتعديل م/44 |
 | **المرسوم الملكي** | م/51 1426هـ |
 | **الجهة النظامية** | وزارة الموارد البشرية والتنمية الاجتماعية — المحكمة العمالية |
 | **الرابط الرسمي** | https://www.boe.gov.sa |
@@ -312,9 +312,9 @@ Foreign templates sometimes include open-ended or employer-extensible probation 
 | الحقل | القيمة |
 |-------|-------|
 | **الوصف** | أجر ساعات العمل الإضافية لا يقل عن 150% من الأجر العادي؛ ويجوز بموافقة العامل احتساب إجازة تعويضية مدفوعة بدلًا عن الأجر المستحق (المادة 107 فقرة 1 بتعديل م/44 — ملخص بشري مؤقت)؛ لا يجوز الاتفاق على معدل أدنى |
-| **Description** | Overtime must be paid at no less than 150% of the ordinary rate; no contractual reduction is permitted |
+| **Description** | Overtime hours must be paid at no less than 150% of the ordinary wage; with the worker's agreement, paid compensatory leave may be counted instead of the wages due (Article 107(1) as amended by M/44 — temporary human summary); no contractual reduction is permitted |
 | **سبب الإلزام** | الأحكام الآمرة لنظام العمل في باب الأجور |
-| **المادة** | ضمن المواد 88–108 — رقم المادة المحدد يحتاج تحقق <!-- TODO: يحتاج تحقق من النص النظامي الرسمي --> |
+| **المادة** | المادة 107 (الفقرة 1 بتعديل م/44) |
 | **المرسوم الملكي** | م/51 1426هـ |
 | **الجهة النظامية** | وزارة الموارد البشرية والتنمية الاجتماعية |
 | **الرابط الرسمي** | https://www.boe.gov.sa |
@@ -374,9 +374,9 @@ Deduction limits apply even where the worker contractually agreed to higher dedu
 | الحقل | القيمة |
 |-------|-------|
 | **الوصف** | إنهاء العقد غير محدد المدة لسبب مشروع يستلزم إشعارًا كتابيًا: 30 يومًا من العامل و60 يومًا من صاحب العمل عند الأجر الشهري، و30 يومًا لأي طرف عند الأجر غير الشهري (المادة 75 بتعديل م/44، نفاذ 1446/8/20 — ملخص بشري مؤقت يحتاج مراجعة مرخّص) |
-| **Description** | Termination of open-term contracts requires written advance notice of at least 60 days for monthly-paid workers |
+| **Description** | Termination of an open-term contract for a lawful reason requires written notice: 30 days by the worker and 60 days by the employer for monthly-paid workers, and 30 days by either party for non-monthly-paid workers (Article 75 as amended by M/44, effective 20/8/1446H — temporary human summary pending licensed review) |
 | **سبب الإلزام** | حماية استقرار الدخل وإتاحة وقت كافٍ للبحث عن عمل بديل |
-| **المادة** | ضمن المواد 74–87 — رقم المادة المحدد يحتاج تحقق <!-- TODO: يحتاج تحقق من النص النظامي الرسمي --> |
+| **المادة** | المادة 75 بتعديل م/44 |
 | **المرسوم الملكي** | م/51 1426هـ |
 | **الجهة النظامية** | المحكمة العمالية |
 | **الرابط الرسمي** | https://www.boe.gov.sa |

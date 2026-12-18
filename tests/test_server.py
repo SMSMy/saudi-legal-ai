@@ -67,9 +67,11 @@ def test_search_legal_provision_confidence_gate():
 def test_list_legal_domains_reports_provenance_distribution_not_verified_count():
     """Wave 1: verified_count was a false maturity gate.  The tool now reports
     the actual link/provenance mix."""
+    from saudi_legal_mcp import __version__
     from saudi_legal_mcp.server import list_legal_domains
 
     result = list_legal_domains()
+    assert result.get("server_version") == __version__
     assert "verified_count" not in result
     distribution = result["provenance_distribution"]
     assert set(distribution) == {

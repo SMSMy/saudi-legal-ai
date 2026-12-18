@@ -1,5 +1,5 @@
 """
-generate_release_evidence.py — Legal Release Gate evidence bundle (v0.8.3).
+generate_release_evidence.py — Legal Release Gate evidence bundle (v0.8.4).
 
 Produces releases/<version>-evidence.json — the public 'source of truth'
 for a release.  EVERY number is pulled from an actual run:

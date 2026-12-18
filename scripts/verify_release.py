@@ -1,5 +1,5 @@
 """
-verify_release.py — Legal Release Gate (v0.8.3).
+verify_release.py — Legal Release Gate (v0.8.4).
 
 Single command that runs the release checks in order and stops at the
 first failure:
@@ -18,7 +18,7 @@ first failure:
                                       Slice C constraints == 0, and governing
                                       article miss_count == 0 + baseline check
                                       = hard failure)
-  4.6 holdout_cases.json             (v0.8.3 zero-touch holdout safety gate:
+  4.6 holdout_cases.json             (zero-touch holdout safety gate:
                                       zero stale/deferred leaks, 100% citation
                                       honesty, and abstention invariants — hard
                                       failure; overall pass rate NOT locked)
