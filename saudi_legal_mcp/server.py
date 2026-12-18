@@ -1,5 +1,5 @@
 """
-server.py — Saudi Legal AI MCP Server (v0.8.0)
+server.py — Saudi Legal AI MCP Server (v0.8.1)
 Pure local retrieval for any MCP client. No external API calls, no LLM keys.
 """
 from __future__ import annotations

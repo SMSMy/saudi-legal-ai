@@ -328,6 +328,57 @@ def _extract_article_hints(
     return hints[:3]
 
 
+_SUMMARY_SUPPLEMENT_UNVERIFIED_MARKERS = (
+    "[يحتاج تحقق]",
+    "to_verify",
+    "<!--",
+    "todo",
+    "الأرقام تحتاج تحقق",
+)
+
+
+def summary_supplement_allowed(
+    top_section: dict,
+    query: str,
+    quotes: list[dict],
+    explicit_numbers: Optional[set[str]] = None,
+) -> bool:
+    """Return True when a confident hand-written summary section may ride along
+    with verbatim official quotes in `matched_sections`.
+
+    Official corpus quotes are the primary evidence.  A hand-written section is
+    attached only when it is clean (no pending-verification markers such as
+    `[يحتاج تحقق]` / `to_verify` / TODO comments) AND topically corroborates the
+    quoted article(s):
+      - explicit article-number queries require the summary to cite at least
+        one of those requested numbers;
+      - otherwise, if the summary cites article numbers, at least one must
+        match an article actually quoted in `quotes[]`.
+    This prevents off-topic or unverified summary sections from appearing next
+    to official provisions (e.g. a limitation-period or labor-jurisdiction
+    summary accompanying a Commercial Courts Art 16 quote).
+    """
+    body = str(top_section.get("body") or "")
+    heading = str(top_section.get("heading") or "")
+    summary_text = f"{heading}\n{body}"
+    lowered = summary_text.lower()
+    if any(marker.lower() in lowered for marker in _SUMMARY_SUPPLEMENT_UNVERIFIED_MARKERS):
+        return False
+
+    summary_numbers = _article_numbers_in_text(summary_text)
+    if explicit_numbers:
+        return bool(summary_numbers & explicit_numbers)
+
+    quoted_numbers = {
+        str(q.get("article") or "").strip()
+        for q in quotes
+        if str(q.get("article") or "").strip()
+    }
+    if summary_numbers and quoted_numbers:
+        return bool(summary_numbers & quoted_numbers)
+    return True
+
+
 def _summary_top_section(
     query: str,
     source_id: str,

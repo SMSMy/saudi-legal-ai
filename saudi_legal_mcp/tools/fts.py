@@ -283,6 +283,42 @@ def normalize_for_fts(text: str) -> str:
     return " ".join(out)
 
 
+def _canonical_query_term_key(term: str) -> str:
+    """Return one normalized key for deduplicating query terms.
+
+    Natural-language scenarios often repeat the same noun in definite and
+    indefinite/proclitic forms (e.g. «مؤسسة» + «المؤسسة», «شركة» + «الشركة»).
+    Treating those as separate query terms inflated both term counts and
+    BM25-backed hit scores for long boilerplate articles.  This key folds
+    orthographic normalization, safe prefixes (ال/بال/...), and a single
+    attached proclitic (و/ل/ب/ف) on tokens long enough to keep a real stem.
+    """
+    norm = normalize_arabic((term or "").lower())
+    if not norm:
+        return ""
+    candidates = {norm, _strip_safe_prefix(norm)}
+    for base in list(candidates):
+        if len(base) >= 5 and base[0] in _PROCLITIC_CHARS:
+            stem = base[1:]
+            candidates.add(stem)
+            candidates.add(_strip_safe_prefix(stem))
+    candidates.discard("")
+    return min(candidates, key=lambda s: (len(s), s))
+
+
+def _dedupe_query_terms(terms: list[str]) -> list[str]:
+    """Keep first occurrence of each canonical query term, preserving order."""
+    seen: set[str] = set()
+    unique: list[str] = []
+    for term in terms:
+        key = _canonical_query_term_key(term)
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        unique.append(term)
+    return unique
+
+
 def _context_term_variants(term: str) -> set[str]:
     """Normalize a contextual-cue term, stripping safe/attached proclitics.
 
@@ -723,7 +759,9 @@ class CorpusFTSIndex:
         if not pool_rows:
             return []
         base_query_terms = tokenize_query(query)
-        query_terms = _apply_contextual_query_expansions(base_query_terms)
+        query_terms = _dedupe_query_terms(
+            _apply_contextual_query_expansions(base_query_terms)
+        )
         compiled_terms = _compile_query_terms(query_terms) if query_terms else []
         hints = hint_numbers or set()
         explicit = explicit_numbers or set()

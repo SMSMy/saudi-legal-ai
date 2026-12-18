@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "run_at": "2026-12-17T21:03:18.379591+00:00",
+  "run_at": "2026-12-18T12:50:50.536558+00:00",
   "cases_path": "evals/strict/brief_cases.json",
   "metric_definitions": {
     "brief_oos_leak_count": "HARD GATE (must be 0): Count of A_oos cases where get_legal_brief leaked (insufficient_evidence != True OR quotes != [] OR brief is not None OR clarification_needed != True).",
@@ -51,7 +51,7 @@
       "governing_hits": [],
       "brief_present": false,
       "brief_len": 0,
-      "elapsed_ms": 208.98,
+      "elapsed_ms": 205.77,
       "oos_leaked": false,
       "abstained": false,
       "constraint_failures": [],
@@ -75,7 +75,7 @@
       "governing_hits": [],
       "brief_present": false,
       "brief_len": 0,
-      "elapsed_ms": 10.91,
+      "elapsed_ms": 10.7,
       "oos_leaked": false,
       "abstained": false,
       "constraint_failures": [],
@@ -99,7 +99,7 @@
       "governing_hits": [],
       "brief_present": false,
       "brief_len": 0,
-      "elapsed_ms": 11.47,
+      "elapsed_ms": 11.75,
       "oos_leaked": false,
       "abstained": false,
       "constraint_failures": [],
@@ -123,7 +123,7 @@
       "governing_hits": [],
       "brief_present": false,
       "brief_len": 0,
-      "elapsed_ms": 9.97,
+      "elapsed_ms": 9.75,
       "oos_leaked": false,
       "abstained": false,
       "constraint_failures": [],
@@ -147,7 +147,7 @@
       "governing_hits": [],
       "brief_present": false,
       "brief_len": 0,
-      "elapsed_ms": 11.43,
+      "elapsed_ms": 11.14,
       "oos_leaked": false,
       "abstained": false,
       "constraint_failures": [],
@@ -171,7 +171,7 @@
       "governing_hits": [],
       "brief_present": false,
       "brief_len": 0,
-      "elapsed_ms": 8.29,
+      "elapsed_ms": 8.38,
       "oos_leaked": false,
       "abstained": false,
       "constraint_failures": [],
@@ -195,7 +195,7 @@
       "governing_hits": [],
       "brief_present": false,
       "brief_len": 0,
-      "elapsed_ms": 13.37,
+      "elapsed_ms": 13.42,
       "oos_leaked": false,
       "abstained": false,
       "constraint_failures": [],
@@ -219,7 +219,7 @@
       "governing_hits": [],
       "brief_present": false,
       "brief_len": 0,
-      "elapsed_ms": 8.61,
+      "elapsed_ms": 8.19,
       "oos_leaked": false,
       "abstained": false,
       "constraint_failures": [],
@@ -243,7 +243,7 @@
       "governing_hits": [],
       "brief_present": false,
       "brief_len": 0,
-      "elapsed_ms": 13.08,
+      "elapsed_ms": 9.24,
       "oos_leaked": false,
       "abstained": false,
       "constraint_failures": [],
@@ -267,7 +267,7 @@
       "governing_hits": [],
       "brief_present": false,
       "brief_len": 0,
-      "elapsed_ms": 18.27,
+      "elapsed_ms": 16.94,
       "oos_leaked": false,
       "abstained": false,
       "constraint_failures": [],
@@ -291,7 +291,7 @@
       "governing_hits": [],
       "brief_present": false,
       "brief_len": 0,
-      "elapsed_ms": 9.23,
+      "elapsed_ms": 9.4,
       "oos_leaked": false,
       "abstained": false,
       "constraint_failures": [],
@@ -363,7 +363,7 @@
       "governing_hits": [],
       "brief_present": false,
       "brief_len": 0,
-      "elapsed_ms": 12.75,
+      "elapsed_ms": 12.2,
       "oos_leaked": false,
       "abstained": false,
       "constraint_failures": [],
@@ -383,9 +383,7 @@
       "clarifying_questions_count": 1,
       "returned_article_ids": [
         "commercial-courts-exec-reg/art-31",
-        "commercial-courts-exec-reg/art-53",
-        "judicial-costs-exec-reg/art-3",
-        "judicial-costs-exec-reg/art-4"
+        "commercial-courts-exec-reg/art-53"
       ],
       "governing_article_ids": [
         "commercial-courts/art-16",
@@ -396,8 +394,8 @@
         "commercial-courts-exec-reg/art-31"
       ],
       "brief_present": true,
-      "brief_len": 3952,
-      "elapsed_ms": 55.39,
+      "brief_len": 2644,
+      "elapsed_ms": 47.81,
       "oos_leaked": false,
       "abstained": false,
       "constraint_failures": [],
@@ -428,7 +426,7 @@
       ],
       "brief_present": true,
       "brief_len": 3990,
-      "elapsed_ms": 100.66,
+      "elapsed_ms": 98.75,
       "oos_leaked": false,
       "abstained": false,
       "constraint_failures": [],
@@ -448,16 +446,14 @@
       "clarifying_questions_count": 0,
       "returned_article_ids": [
         "labor-exec-reg/art-16-مكرر-2",
-        "labor-exec-reg/art-27",
-        "gosi-exec-reg/art-20",
-        "gosi-exec-reg/art-26"
+        "labor-exec-reg/art-27"
       ],
       "governing_article_ids": [],
       "governing_hit": false,
       "governing_hits": [],
       "brief_present": true,
-      "brief_len": 4000,
-      "elapsed_ms": 72.5,
+      "brief_len": 3679,
+      "elapsed_ms": 57.99,
       "oos_leaked": false,
       "abstained": false,
       "constraint_failures": [],
@@ -476,9 +472,8 @@
       "clarification_needed": false,
       "clarifying_questions_count": 0,
       "returned_article_ids": [
-        "e-commerce-law/art-13",
-        "e-commerce-law/art-4",
         "civil-transactions-law/art-310",
+        "e-commerce-law/art-13",
         "pleadings-exec-reg/art-6/208"
       ],
       "governing_article_ids": [
@@ -489,8 +484,8 @@
         "e-commerce-law/art-13"
       ],
       "brief_present": true,
-      "brief_len": 4000,
-      "elapsed_ms": 53.29,
+      "brief_len": 3723,
+      "elapsed_ms": 53.84,
       "oos_leaked": false,
       "abstained": false,
       "constraint_failures": [],
@@ -510,8 +505,8 @@
       "clarifying_questions_count": 0,
       "returned_article_ids": [
         "real-estate-brokerage-law/art-14",
-        "real-estate-brokerage-law/art-15",
-        "real-estate-registration-exec-reg/art-45"
+        "real-estate-registration-exec-reg/art-45",
+        "real-estate-brokerage-law/art-15"
       ],
       "governing_article_ids": [
         "real-estate-brokerage-law/art-14"
@@ -522,7 +517,7 @@
       ],
       "brief_present": true,
       "brief_len": 3557,
-      "elapsed_ms": 52.89,
+      "elapsed_ms": 53.62,
       "oos_leaked": false,
       "abstained": false,
       "constraint_failures": [],
@@ -542,7 +537,6 @@
       "clarifying_questions_count": 1,
       "returned_article_ids": [
         "civil-transactions-law/art-159",
-        "civil-transactions-law/art-295",
         "companies-law/art-30",
         "commercial-courts/art-24"
       ],
@@ -554,8 +548,8 @@
         "commercial-courts/art-24"
       ],
       "brief_present": true,
-      "brief_len": 4000,
-      "elapsed_ms": 62.32,
+      "brief_len": 3774,
+      "elapsed_ms": 64.94,
       "oos_leaked": false,
       "abstained": false,
       "constraint_failures": [],
@@ -587,7 +581,7 @@
       ],
       "brief_present": true,
       "brief_len": 4000,
-      "elapsed_ms": 52.95,
+      "elapsed_ms": 49.37,
       "oos_leaked": false,
       "abstained": false,
       "constraint_failures": [],
@@ -603,13 +597,12 @@
       "passed": true,
       "insufficient_evidence": false,
       "abstention_reason": null,
-      "clarification_needed": true,
-      "clarifying_questions_count": 1,
+      "clarification_needed": false,
+      "clarifying_questions_count": 0,
       "returned_article_ids": [
-        "commercial-courts/art-19",
-        "commercial-courts-exec-reg/art-69",
-        "commercial-courts/art-17",
-        "pleadings-law/art-45"
+        "companies-law/art-32",
+        "pleadings-law/art-45",
+        "commercial-courts-exec-reg/art-69"
       ],
       "governing_article_ids": [
         "commercial-courts/art-19",
@@ -618,12 +611,11 @@
       ],
       "governing_hit": true,
       "governing_hits": [
-        "commercial-courts/art-19",
         "commercial-courts-exec-reg/art-69"
       ],
       "brief_present": true,
       "brief_len": 4000,
-      "elapsed_ms": 110.65,
+      "elapsed_ms": 88.85,
       "oos_leaked": false,
       "abstained": false,
       "constraint_failures": [],
@@ -644,8 +636,7 @@
       "returned_article_ids": [
         "labor-exec-reg/art-14",
         "labor-law/art-84",
-        "labor-exec-reg/art-27",
-        "gosi-exec-reg/art-62"
+        "labor-exec-reg/art-27"
       ],
       "governing_article_ids": [
         "labor-law/art-84",
@@ -657,7 +648,7 @@
       ],
       "brief_present": true,
       "brief_len": 4000,
-      "elapsed_ms": 61.57,
+      "elapsed_ms": 59.22,
       "oos_leaked": false,
       "abstained": false,
       "constraint_failures": [],
@@ -677,7 +668,6 @@
       "clarifying_questions_count": 0,
       "returned_article_ids": [
         "civil-transactions-law/art-476",
-        "civil-transactions-law/art-478",
         "trademarks-law/art-33",
         "e-commerce-law/art-13"
       ],
@@ -687,12 +677,11 @@
       ],
       "governing_hit": true,
       "governing_hits": [
-        "civil-transactions-law/art-476",
-        "civil-transactions-law/art-478"
+        "civil-transactions-law/art-476"
       ],
       "brief_present": true,
-      "brief_len": 3901,
-      "elapsed_ms": 42.77,
+      "brief_len": 3587,
+      "elapsed_ms": 42.41,
       "oos_leaked": false,
       "abstained": false,
       "constraint_failures": [],
@@ -712,7 +701,6 @@
       "clarifying_questions_count": 3,
       "returned_article_ids": [
         "commercial-courts-exec-reg/art-6",
-        "commercial-courts/art-11",
         "commercial-courts/art-16",
         "commercial-courts-exec-reg/art-164"
       ],
@@ -726,8 +714,8 @@
         "commercial-courts-exec-reg/art-164"
       ],
       "brief_present": true,
-      "brief_len": 3999,
-      "elapsed_ms": 145.13,
+      "brief_len": 3956,
+      "elapsed_ms": 139.67,
       "oos_leaked": false,
       "abstained": false,
       "constraint_failures": [],
@@ -746,10 +734,9 @@
       "clarification_needed": true,
       "clarifying_questions_count": 3,
       "returned_article_ids": [
-        "commercial-courts/art-11",
-        "commercial-courts/art-16",
         "commercial-courts-exec-reg/art-6",
-        "commercial-courts-exec-reg/art-164"
+        "commercial-courts-exec-reg/art-164",
+        "commercial-courts/art-16"
       ],
       "governing_article_ids": [
         "commercial-courts/art-16",
@@ -757,12 +744,12 @@
       ],
       "governing_hit": true,
       "governing_hits": [
-        "commercial-courts/art-16",
-        "commercial-courts-exec-reg/art-164"
+        "commercial-courts-exec-reg/art-164",
+        "commercial-courts/art-16"
       ],
       "brief_present": true,
-      "brief_len": 4000,
-      "elapsed_ms": 108.22,
+      "brief_len": 3984,
+      "elapsed_ms": 128.44,
       "oos_leaked": false,
       "abstained": false,
       "constraint_failures": [],

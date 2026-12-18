@@ -69,7 +69,11 @@ from saudi_legal_mcp.tools.search import MATCH_CONFIDENCE_THRESHOLD, find_risks
 from saudi_legal_mcp.tools.skills import VALID_DOMAINS, read_skill
 
 _BRIEF_MAX_CHARS = 4000
-_MAX_BRIEF_QUOTES = 4
+# Focused selection: keep the governing pair (statute + implementing reg) and
+# at most one additional high-relevance article.  Long scenarios otherwise
+# attracted low-relevance procedural tail articles (e.g. service-of-notice or
+# urgent-request provisions) that crowded out the governing text.
+_MAX_BRIEF_QUOTES = 3
 _CLAUSE_SPLIT_WITH_DELIM_RE = re.compile(r"([.؟?!؛\n]+)")
 _PAIRED_ENRICH_RELATIONS = frozenset({"implementing_regulation", "parent_statute"})
 _COMPACT_DISTINCTION_NOTE_AR = (
@@ -500,18 +504,51 @@ def _cross_source_score(article: dict) -> float:
     """Cross-source comparability score for ranking candidates from different
     corpora.
 
-    Raw BM25 magnitudes are not comparable across corpora of different sizes
-    and query lengths, so BM25 is capped and weighted by per-query term
-    coverage, then combined with genuine substantive/base hits.  This keeps a
-    full-coverage match in a small corpus (e.g. e-commerce 3/7) competitive
-    with a 2-term BM25 outlier in a 281-article code, without letting long
-    colloquial clauses reward noisy matches of many generic words alone.
+    BM25 is IDF-aware and length-normalized, so it is the primary signal
+    (scaled by query-term coverage within the focused clause).  Raw
+    substantive/base hit counts act only as a bounded secondary signal; this
+    prevents long boilerplate articles that happen to repeat generic scenario
+    words (e.g. الشركة / مؤسسة / عامة) from outranking a precise governing
+    article with higher BM25 and clause coverage.
     """
     bm25 = min(float(article.get("_bm25_score", 0.0)), _BM25_CROSS_SOURCE_CAP)
     tcov = float(article.get("_term_coverage", 0.0))
     substantive = float(article.get("_substantive_hits", 0.0) or 0.0)
     base = float(article.get("_base_score", 0.0) or 0.0)
-    return bm25 * (0.20 + 2.0 * tcov) + 2.5 * substantive + 0.5 * base
+    return bm25 * (0.50 + 2.0 * tcov) + 1.0 * substantive + 0.5 * base
+
+
+def _best_quote_cross_scores(
+    quotes: list[dict],
+    queries: list[str],
+    *,
+    as_of: Optional[str] = None,
+) -> dict[str, float]:
+    """Map quote ids to their best cross-source relevance score across queries.
+
+    Used by the explicit-`source_id` brief path (which gathers primary quotes,
+    clause supplements, and paired-instrument quotes from separate search
+    calls) so final selection can rank all candidates on one comparable scale
+    and drop low-relevance procedural tail quotes.
+    """
+    scores: dict[str, float] = {}
+    by_sid: dict[str, list[dict]] = {}
+    for q in quotes:
+        sid = str(q.get("source_id") or "")
+        if sid:
+            by_sid.setdefault(sid, []).append(q)
+    for sid, sid_quotes in by_sid.items():
+        wanted = {str(q.get("id") or "") for q in sid_quotes}
+        for query in queries:
+            if not query:
+                continue
+            for article in search_articles(query, sid, limit=10, as_of=as_of):
+                aid = str(article.get("id") or f"{sid}/art-{article.get('article')}")
+                if aid in wanted:
+                    scores[aid] = max(
+                        scores.get(aid, 0.0), _cross_source_score(article)
+                    )
+    return scores
 
 
 def _passes_cross_source_floor(
@@ -633,14 +670,18 @@ def _discover_domain_candidates(
                 selected.append(psid)
                 primary_pair_sids.add(psid)
 
-    # 3. Ensure distinct sub-clause winners are represented.
+    # 3. When the #1 instrument already has an operative paired statute/reg,
+    #    that pair is the primary scope: do not pull in unrelated codes that
+    #    only matched generic scenario words (e.g. الشركة / مؤسسة).  Extra
+    #    source slots are used only when no paired instrument was matched.
+    effective_max_sources = 2 if len(selected) >= 2 else max_sources
     for _, sid, _ in sorted(per_query_winners, key=lambda x: -x[0]):
-        if sid not in selected and len(selected) < max_sources:
+        if sid not in selected and len(selected) < effective_max_sources:
             selected.append(sid)
 
     # 4. Fill any remaining slots by global score.
     for sid, _ in ranked_global:
-        if sid not in selected and len(selected) < max_sources:
+        if sid not in selected and len(selected) < effective_max_sources:
             selected.append(sid)
 
     out: list[tuple[str, list[str], dict[str, float]]] = []
@@ -1219,11 +1260,13 @@ def assemble_legal_brief(
                         evidence_parts.append(f"[provision:{cand_sid}:art-{sq.get('article')}]")
 
             if scored_quotes:
-                # 1. Keep up to 2 top quotes from each instrument in the primary
-                #    statute + implementing-regulation pair so both jurisdiction
-                #    and implementing rules (e.g. Art 16 + Art 164) stay together.
-                # 2. Fill remaining slots by cross-source score (with distinct
-                #    consulted sources represented).
+                # Relevance-first selection within the 3-quote brief budget:
+                # 1. Top quote from each primary statute/regulation instrument.
+                # 2. One quote from each remaining consulted source (used only
+                #    when the #1 instrument had no operative pair).
+                # 3. A second quote from a primary-pair instrument (e.g. the
+                #    implementing-regulation compensation article).
+                # 4. Any remaining slot by cross-source score.
                 scored_quotes.sort(key=lambda x: (-x[0], x[1]))
                 picked: list[dict] = []
                 picked_ids: set[str] = set()
@@ -1237,23 +1280,10 @@ def assemble_legal_brief(
                         picked.append(qobj)
                         picked_ids.add(qid)
                         per_src_picked[qsid] = per_src_picked.get(qsid, 0) + 1
-                # Pass 2: second quote from each primary-pair instrument (up to 4 total).
-                for _, _, qobj in scored_quotes:
-                    qsid = str(qobj.get("source_id") or "")
-                    qid = str(qobj.get("id") or "")
-                    if (
-                        qsid in primary_pair_sids
-                        and qid not in picked_ids
-                        and per_src_picked.get(qsid, 0) < 2
-                        and len(picked) < min(4, _MAX_BRIEF_QUOTES)
-                    ):
-                        picked.append(qobj)
-                        picked_ids.add(qid)
-                        per_src_picked[qsid] = per_src_picked.get(qsid, 0) + 1
-                # Pass 3a: fill remaining slots with one quote from each
+                # Pass 2: fill remaining slots with one quote from each
                 # distinct consulted source not yet represented (keeps the
-                # multi-source brief diverse instead of filling with repeats
-                # from a single non-primary corpus).
+                # multi-source brief diverse when no pair was formed, e.g.
+                # limitation articles across codes).
                 picked_sources = {
                     str(qobj.get("source_id") or "") for qobj in picked
                 }
@@ -1268,7 +1298,20 @@ def assemble_legal_brief(
                         picked.append(qobj)
                         picked_ids.add(qid)
                         picked_sources.add(qsid)
-                # Pass 3b: fill any remaining slot(s) from highest-scoring
+                # Pass 3: second quote from a primary-pair instrument if slots remain.
+                for _, _, qobj in scored_quotes:
+                    qsid = str(qobj.get("source_id") or "")
+                    qid = str(qobj.get("id") or "")
+                    if (
+                        qsid in primary_pair_sids
+                        and qid not in picked_ids
+                        and per_src_picked.get(qsid, 0) < 2
+                        and len(picked) < _MAX_BRIEF_QUOTES
+                    ):
+                        picked.append(qobj)
+                        picked_ids.add(qid)
+                        per_src_picked[qsid] = per_src_picked.get(qsid, 0) + 1
+                # Pass 4: fill any remaining slot(s) from highest-scoring
                 # remaining quotes.
                 for _, _, qobj in scored_quotes:
                     qid = str(qobj.get("id") or "")
@@ -1289,6 +1332,15 @@ def assemble_legal_brief(
                 temporal_routing = _dedupe_temporal(collected_temporal)
             else:
                 prov_insufficient = True
+
+    if source_id and len(quotes) > 1:
+        quote_scores = _best_quote_cross_scores(
+            quotes, [scenario] + clauses, as_of=as_of
+        )
+        quotes = sorted(
+            quotes,
+            key=lambda q: -quote_scores.get(str(q.get("id") or ""), 0.0),
+        )
 
     quotes = quotes[:_MAX_BRIEF_QUOTES]
 

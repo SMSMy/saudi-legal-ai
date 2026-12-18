@@ -55,6 +55,7 @@ from saudi_legal_mcp.tools._summary_search import (
     _split_into_sections,
     _summary_search as _summary_search_impl,
     _summary_top_section as _summary_top_section_impl,
+    summary_supplement_allowed,
 )
 from saudi_legal_mcp.tools.arabic import (
     ARABIC_STOPWORDS,
@@ -496,6 +497,7 @@ def search_legal_provision(
                 top_confidence >= MATCH_CONFIDENCE_THRESHOLD
                 and top_section
                 and str(top_section.get("body", "")).strip()
+                and summary_supplement_allowed(top_section, query, quotes, explicit_numbers)
             ):
                 matched_sections.append(dict(top_section))
                 summary_supplement = True
