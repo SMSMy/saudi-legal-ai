@@ -53,9 +53,9 @@
       "category": "exact_article",
       "subtype": "anti_hijack_penalty_vs_notice",
       "source_id": "pdpl",
-      "query": "ما عقوبة اختراق قاعدة بيانات عملاء شركة ونشر هوياتهم؟",
+      "query": "ما عقوبة اختراق قاعدة بيانات عملاء شركة ونشر سجلاتهم الصحية أو الائتمانية بقصد الإضرار؟",
       "expected_article_ids": ["pdpl/art-35"],
-      "notes": "Penalty intent inhibits the data-breach notification rule and targets Art 35."
+      "notes": "Penalty intent inhibits the data-breach notification rule and targets Art 35 (sensitive health/credit data with intent to harm; ID numbers are not sensitive data under PDPL Art 1)."
     },
     {
       "id": "hold-exact-007",

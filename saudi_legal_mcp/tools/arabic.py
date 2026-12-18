@@ -104,7 +104,7 @@ QUERY_TERM_EXPANSIONS: dict[str, frozenset[str]] = {
     "تسربت": frozenset({"تسرب", "تسريب"}),
     "تسريب": frozenset({"تسرب"}),
     "نشر": frozenset({"افصح", "افشاء", "نشرها"}),
-    "هويات": frozenset({"هويه", "حساسه"}),
+    "هويات": frozenset({"هويه"}),
     "عقوبه": frozenset({"يعاقب", "غرامه"}),
     "ورقه": frozenset({"مكتوب", "محرر"}),
     "موقعه": frozenset({"مكتوب", "محرر", "موثق"}),

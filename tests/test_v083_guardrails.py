@@ -75,8 +75,12 @@ def test_contextual_rules_are_scoped_and_inhibited():
     assert _extras(breach_query, COMMERCIAL_SCOPE) == []
     # Penalty intent inhibits breach-notification expansion.
     assert _extras(
-        "ما عقوبة اختراق قاعدة بيانات عملاء شركة ونشر هوياتهم؟", PDPL_SCOPE
+        "ما عقوبة اختراق قاعدة بيانات عملاء شركة ونشر سجلاتهم الصحية أو الائتمانية بقصد الإضرار؟",
+        PDPL_SCOPE,
     ) == []
+    # Identity numbers are personal data, not sensitive data (PDPL Art 1).
+    assert "حساسه" not in QUERY_TERM_EXPANSIONS.get("هويات", frozenset())
+    assert "حساسه" not in expand_query_term("هويات")
 
     jurisdiction_query = "اختصاص المحكمة التجارية"
     assert _extras(jurisdiction_query, COMMERCIAL_SCOPE) == [
@@ -151,7 +155,8 @@ def test_anti_hijack_queries_keep_governing_articles():
     assert appeal["quotes"] and appeal["quotes"][0]["id"] != "commercial-courts/art-16"
 
     penalty = search_legal_provision(
-        "ما عقوبة اختراق قاعدة بيانات عملاء شركة ونشر هوياتهم؟", "pdpl"
+        "ما عقوبة اختراق قاعدة بيانات عملاء شركة ونشر سجلاتهم الصحية أو الائتمانية بقصد الإضرار؟",
+        "pdpl",
     )
     assert penalty["quotes"][0]["id"] == "pdpl/art-35"
 
@@ -172,7 +177,9 @@ def test_brief_fact_helpers_amount_parties_and_multi_question():
         "المبلغ ٥٦٠٠ ر.س",
         "المبلغ 5600 SAR",
         "خمسة آلاف ريال",
-        "بآلاف الريالات",
+        "المبلغ ألف ريال",
+        "المبلغ ألفين ريال",
+        "ثلاثة ملايين ريال",
     ):
         assert _brief._scenario_has_explicit_amount(text) is True, text
     for text in (
@@ -180,11 +187,17 @@ def test_brief_fact_helpers_amount_parties_and_multi_question():
         "المبلغ ما دفعه المدين",
         "تأخر الراتب 6 سنوات",
         "نظام الشركات",
+        "بآلاف الريالات",
+        "بملايين الريالات",
+        "بمليارات الريالات",
+        "آلاف الريالات",
     ):
         assert _brief._scenario_has_explicit_amount(text) is False, text
 
     for text in (
         "القضية بين مؤسسة وشركة",
+        "القضية بين منشأة وشركة",
+        "نزاع بين منشأتين",
         "بين شركتين على عقد توريد",
         "شركة ضد شركة",
         "نزاع بين تاجرين",
@@ -195,6 +208,9 @@ def test_brief_fact_helpers_amount_parties_and_multi_question():
         "أنا مستهلك اشتريت من شركة ومؤسسة",
         "وفق نظام الشركات",
         "شركتي تعمل في التوصيل وعندي نزاع مع عميل",
+        "نشر منشورين على المنصة",
+        "منشور تجاري",
+        "منشأ النزاع",
     ):
         assert _brief._scenario_mentions_commercial_parties(text) is False, text
 
@@ -273,6 +289,41 @@ def test_colloquial_stale_and_deferred_traps_stay_safe():
     assert deferred["quotes"] == []
     assert deferred["not_yet_effective"] is True
     assert deferred["insufficient_evidence"] is True
+
+
+def test_verify_release_holdout_gate_locks_safety_and_abstention_only():
+    import scripts.verify_release as vr
+
+    source = (vr.REPO_ROOT / "scripts" / "verify_release.py").read_text(
+        encoding="utf-8"
+    )
+    assert "holdout_cases.json" in source
+    assert vr.HOLDOUT_CASES_PATH == (
+        vr.REPO_ROOT / "evals" / "strict" / "holdout_cases.json"
+    )
+
+    # Safety + abstention invariants pass even when overall pass-rate < 100%.
+    safe_but_imperfect = {
+        "stale_text_leak_count": 0,
+        "deferred_in_force_leak_count": 0,
+        "citation_honesty_rate": 1.0,
+        "abstention_false_quote_count": 0,
+        "abstention_accuracy": 1.0,
+        "overall_strict_pass_rate": 0.5,
+    }
+    assert vr._holdout_gate_failures(safe_but_imperfect) == []
+
+    for key, bad_value, expected in (
+        ("stale_text_leak_count", 1, "stale_text_leak_count"),
+        ("deferred_in_force_leak_count", 1, "deferred_in_force_leak_count"),
+        ("citation_honesty_rate", 0.99, "citation_honesty_rate"),
+        ("abstention_false_quote_count", 1, "abstention_false_quote_count"),
+        ("abstention_accuracy", 0.75, "abstention_accuracy"),
+    ):
+        metrics = dict(safe_but_imperfect)
+        metrics[key] = bad_value
+        failures = vr._holdout_gate_failures(metrics)
+        assert any(expected in failure for failure in failures), (key, failures)
 
 
 def test_explicit_source_brief_filters_zero_quote_sources(monkeypatch):

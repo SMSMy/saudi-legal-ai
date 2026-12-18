@@ -4,15 +4,18 @@ test_metamorphic_invariants.py — Layer 2 perturbation & invariant checks (v0.8
 Verifies without hand-authoring hundreds of cases:
   1. Noise-suffix invariance: appending «في السعودية», «حسب النظام السعودي»,
      or «حاليًا» to every strict `exact_article` query must leave query
-     tokenization unchanged (trailing noise stripped) and, on a representative
-     cross-domain slice, must preserve Top-1 / Top-3 and bound quote counts.
+     tokenization unchanged (trailing noise stripped) and preserve end-to-end
+     Top-1 / Top-3 plus bounded quote counts across all exact cases; prefix and
+     mid-sentence noise must still trigger relative dominance pruning
+     (`DOMINANCE_MIN_TOP_COVERAGE`), not merely trailing-noise trimming.
   2. Number-format & punctuation perturbations: replacing «5600 ريال» with
      grouped digits, Arabic-Indic digits, ر.س / SAR, or Arabic word amounts
      keeps fact-presence suppression and governing articles; removing
      mid-sentence punctuation keeps the governing article and clarification cap.
-  3. Structural invariants on briefs: no `sources_consulted` entry with
-     `quotes_count == 0`, counts match `quotes[]`, and every article number
-     mentioned in `clarifying_questions[]` belongs to an article in `quotes[]`.
+  3. Structural invariants on all 12 legal brief cases in `brief_cases.json`:
+     no `sources_consulted` entry with `quotes_count == 0`, counts match
+     `quotes[]`, and every article number mentioned in `clarifying_questions[]`
+     belongs to an article in `quotes[]`.
   4. Hash-seed determinism: identical retrieval/contextual-expansion output
      across PYTHONHASHSEED=1,2,42 (executed in parallel for test-suite speed).
 """
@@ -26,7 +29,7 @@ import sys
 from pathlib import Path
 
 from evals.metrics.brief_eval_runner import load_brief_cases
-from evals.metrics.strict_eval_runner import load_strict_cases
+from evals.metrics.strict_eval_runner import DEFAULT_BASELINE_PATH, load_strict_cases
 from saudi_legal_mcp.tools import _brief
 from saudi_legal_mcp.tools.arabic import (
     _strip_trailing_query_noise,
@@ -50,11 +53,8 @@ AMOUNT_VARIANTS = (
     "٥٦٠٠ ر.س",
     "5600 SAR",
     "خمسة آلاف ريال",
-    "بآلاف الريالات",
     "٥٬٦٠٠ ريال",
 )
-# Representative cross-domain exact cases for end-to-end perturbed searches.
-_NOISE_PROBE_IDS = frozenset({"exact-010", "exact-022"})
 
 
 def test_noise_suffix_perturbations_preserve_top_article_and_bounded_quotes():
@@ -62,6 +62,17 @@ def test_noise_suffix_perturbations_preserve_top_article_and_bounded_quotes():
         c for c in load_strict_cases() if c["category"] == "exact_article"
     ]
     assert exact_cases, "strict exact_article cases must be present"
+    # Reuse the frozen strict baseline's recorded base run instead of repeating
+    # 24 unperturbed searches; fall back to a live base search for any case
+    # missing from the baseline.
+    baseline_by_case: dict[str, dict] = {}
+    if DEFAULT_BASELINE_PATH.is_file():
+        baseline = json.loads(DEFAULT_BASELINE_PATH.read_text(encoding="utf-8"))
+        baseline_by_case = {
+            str(row["id"]): row
+            for row in baseline.get("by_case", [])
+            if isinstance(row, dict) and row.get("id")
+        }
     for case in exact_cases:
         base_terms = tokenize_query(case["query"])
         for noise in NOISE_SUFFIXES:
@@ -71,11 +82,13 @@ def test_noise_suffix_perturbations_preserve_top_article_and_bounded_quotes():
                 "query"
             ].strip(), (case["id"], noise)
             assert tokenize_query(noisy_query) == base_terms, (case["id"], noise)
-        if case["id"] not in _NOISE_PROBE_IDS:
-            continue
         expected = set(case["expected_article_ids"])
-        base = search_legal_provision(case["query"], case["source_id"])
-        base_ids = [q.get("id") for q in base.get("quotes") or []]
+        base_row = baseline_by_case.get(case["id"])
+        if base_row is not None and "returned_article_ids" in base_row:
+            base_ids = [str(x) for x in base_row.get("returned_article_ids") or []]
+        else:
+            base = search_legal_provision(case["query"], case["source_id"])
+            base_ids = [str(q.get("id")) for q in base.get("quotes") or []]
         base_top1_ok = bool(base_ids and base_ids[0] in expected)
         base_top3_ok = any(qid in expected for qid in base_ids[:3])
         for noise in NOISE_SUFFIXES:
@@ -102,6 +115,26 @@ def test_noise_suffix_perturbations_preserve_top_article_and_bounded_quotes():
             )
 
 
+def test_prefix_and_middle_noise_perturbations_trigger_dominance_pruning():
+    base = "اختصاص المحكمة التجارية"
+    base_terms = tokenize_query(base)
+    for noisy in (
+        "في السعودية، ما اختصاص المحكمة التجارية؟",
+        "ما اختصاص، في السعودية، المحكمة التجارية؟",
+        "في السعودية اختصاص المحكمة التجارية",
+    ):
+        # This noise is NOT at the trailing edge, so tail stripping cannot mask
+        # coverage dilution; relative dominance pruning must fire itself.
+        assert _strip_trailing_query_noise(noisy) == noisy, noisy
+        terms = tokenize_query(noisy)
+        assert "السعودية" in terms and terms != base_terms, noisy
+        res = search_legal_provision(noisy, "commercial-courts")
+        ids = [q.get("id") for q in res.get("quotes") or []]
+        assert ids == ["commercial-courts/art-16"], (noisy, ids)
+        dropped = res.get("dropped_unanchored_quotes") or []
+        assert "15" in dropped and "3" in dropped, (noisy, dropped)
+
+
 def test_amount_format_perturbations_preserve_shipment_governing_articles():
     art16 = {"id": "commercial-courts/art-16", "article": "16"}
     art164 = {"id": "commercial-courts-exec-reg/art-164", "article": "164"}
@@ -125,6 +158,22 @@ def test_amount_format_perturbations_preserve_shipment_governing_articles():
         for q in qs:
             assert "قيمة المطالبة" not in q, (amount, q)
             assert "صفة الأطراف" not in q, (amount, q)
+
+    # Vague plural amounts are NOT explicit: claim-value clarification remains.
+    for vague in ("بآلاف الريالات", "بملايين الريالات"):
+        vague_scenario = SHIPMENT_SCENARIO.format(amount=vague)
+        assert _brief._scenario_has_explicit_amount(vague_scenario) is False, vague
+        qs_vague = _brief._select_clarifying_questions(
+            "commercial-dispute",
+            vague_scenario,
+            [art16],
+            is_multi_question=True,
+            quote_scores={"commercial-courts/art-16": 22.0},
+        )
+        assert len(qs_vague) == 1 and "قيمة المطالبة" in qs_vague[0], (
+            vague,
+            qs_vague,
+        )
 
     # End-to-end governing-article check on grouped digits.
     res = build_legal_brief(
@@ -172,23 +221,18 @@ def test_punctuation_removal_keeps_governing_article_and_duplicate_suppression()
 
 
 def test_brief_structural_invariants_across_legal_suite():
-    cases_by_id = {c["id"]: c for c in load_brief_cases()}
-    scenarios: list[tuple[str, str, str | None]] = []
-    labor_case = cases_by_id.get("legal-generic-001")
-    if labor_case is not None:
-        scenarios.append(
-            (labor_case["query"], labor_case["domain"], labor_case.get("source_id"))
-        )
-    scenarios.append(
-        (
-            SHIPMENT_SCENARIO.format(amount="5,600 ريال"),
-            "commercial-dispute",
-            "commercial-courts",
-        )
-    )
+    legal_cases = [
+        c for c in load_brief_cases() if c.get("expect_abstain") is False
+    ]
+    assert len(legal_cases) == 12, len(legal_cases)
     arabic_digits = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
-    for query, domain, source_id in scenarios:
-        res = build_legal_brief(query, domain=domain, source_id=source_id)
+    for case in legal_cases:
+        query = case["query"]
+        res = build_legal_brief(
+            query,
+            domain=case["domain"],
+            source_id=case.get("source_id"),
+        )
         assert res["insufficient_evidence"] is False, query
         quote_counts = {}
         for q in res["quotes"]:
@@ -231,7 +275,7 @@ def test_deterministic_outputs_across_pythonhashseed(tmp_path):
         "out = {}\n"
         "searches = [\n"
         "    ('اختصاص المحكمة التجارية في السعودية حاليًا', 'commercial-courts'),\n"
-        "    ('ما عقوبة اختراق قاعدة بيانات عملاء شركة ونشر هوياتهم؟', 'pdpl'),\n"
+        "    ('ما عقوبة اختراق قاعدة بيانات عملاء شركة ونشر سجلاتهم الصحية أو الائتمانية بقصد الإضرار؟', 'pdpl'),\n"
         "]\n"
         "for q, sid in searches:\n"
         "    rows = search_articles(q, sid, limit=5)\n"

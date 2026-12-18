@@ -294,6 +294,10 @@ def list_legal_domains() -> dict:
     }
     per_source: dict[str, dict] = {}
     corpus_sources = set(available_corpus_sources())
+    stats_by_source = {
+        source_id: corpus_stats(source_id)
+        for source_id in sorted(corpus_sources)
+    }
 
     for source_id in sorted(VALID_REGULATIONS):
         path = get_repo_path() / "sources" / f"{source_id}.md"
@@ -301,7 +305,7 @@ def list_legal_domains() -> dict:
         if path.exists():
             document = document_reference(path.read_text(encoding="utf-8"))
         if source_id in corpus_sources:
-            stats = corpus_stats(source_id)
+            stats = stats_by_source[source_id]
             article_levels = int(stats.get("article_url_count") or 0)
             active_total = (
                 stats["active_count"]
@@ -341,6 +345,14 @@ def list_legal_domains() -> dict:
         }
 
     catalog = load_catalog()
+    corpus_files: dict[str, dict] = {}
+    for stems in CORPUS_FILES.values():
+        for stem in stems:
+            if stem in corpus_files:
+                continue
+            file_stats = corpus_file_stats(stem)
+            if file_stats:
+                corpus_files[stem] = file_stats
     return {
         "skills": sorted(VALID_DOMAINS),
         "regulations": sorted(VALID_REGULATIONS),
@@ -357,22 +369,17 @@ def list_legal_domains() -> dict:
         "provenance_by_source": per_source,
         "corpus_sources": sorted(corpus_sources),
         "corpus_coverage": {
-            source_id: corpus_stats(source_id)
+            source_id: stats_by_source[source_id]
             for source_id in sorted(corpus_sources)
         },
         # Per-file breakdown to avoid the ambiguous pdpl=81 single number:
         # pdpl is 43, pdpl-exec-regulations is 38.  Retrieval still merges
         # both files under source_id=pdpl (see CORPUS_FILES); only the stats
         # are split here for honest display.
-        "corpus_files": {
-            stem: corpus_file_stats(stem)
-            for stems in CORPUS_FILES.values()
-            for stem in stems
-            if corpus_file_stats(stem)
-        },
+        "corpus_files": corpus_files,
         "article_level_articles": sum(
-            int(corpus_stats(source_id).get("article_url_count") or 0)
-            for source_id in corpus_sources
+            int(stats_by_source.get(source_id, {}).get("article_url_count") or 0)
+            for source_id in sorted(corpus_sources)
         ),
         "provenance_note": (
             "التوزيع يقيس قوة الرابط المتاح، لا مراجعة بشرية. "

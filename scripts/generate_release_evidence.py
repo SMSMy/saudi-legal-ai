@@ -19,6 +19,7 @@ for a release.  EVERY number is pulled from an actual run:
   - policy_gates:      match_confidence_threshold imported from live constant;
                        placeholder_dominated_abstention, evidence policy,
                        effective_date_gate_2027, strict_eval_zero_leaks,
+                       holdout_zero_leaks_honest_citations_and_abstention,
                        brief_eval_zero_oos_leaks_and_false_abstentions, and
                        brief_eval_governing_article_misses_zero
                        VERIFIED BY BEHAVIOR, not by assumption
@@ -226,6 +227,7 @@ def build_evidence() -> dict:
         and holdout_m["deferred_in_force_leak_count"] == 0
         and holdout_m["citation_honesty_rate"] == 1.0
         and holdout_m["abstention_false_quote_count"] == 0
+        and holdout_m["abstention_accuracy"] == 1.0
     )
     brief_eval = _run_brief_evaluation()
     brief_m = brief_eval["metrics"]

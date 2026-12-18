@@ -18,6 +18,10 @@ first failure:
                                       Slice C constraints == 0, and governing
                                       article miss_count == 0 + baseline check
                                       = hard failure)
+  4.6 holdout_cases.json             (v0.8.3 zero-touch holdout safety gate:
+                                      zero stale/deferred leaks, 100% citation
+                                      honesty, and abstention invariants — hard
+                                      failure; overall pass rate NOT locked)
   5. eval_runner.py                  (legacy 104q summary-path regression check
                                       against canonical baseline — warning only)
 
@@ -41,6 +45,7 @@ REPO_ROOT = Path(__file__).parent.parent
 BASELINE_PATH = REPO_ROOT / "evals" / "metrics" / "results" / "baseline_v04_7_fullcover.json"
 STRICT_BASELINE_PATH = REPO_ROOT / "evals" / "metrics" / "results" / "strict_eval_baseline.json"
 BRIEF_BASELINE_PATH = REPO_ROOT / "evals" / "metrics" / "results" / "brief_eval_baseline.json"
+HOLDOUT_CASES_PATH = REPO_ROOT / "evals" / "strict" / "holdout_cases.json"
 
 # Relative drop (fraction) beyond which a clear warning is printed.
 # 0.01 = 1% — warning threshold, NOT a hard failure (the first three
@@ -259,6 +264,76 @@ def _run_golden_cases() -> None:
     print("[golden] All Phase A golden cases passed (TEMPORARY — pending licensed review) [OK]")
 
 
+def _holdout_gate_failures(metrics: dict) -> list[str]:
+    """Hard safety + abstention failures for the zero-touch holdout suite.
+
+    Only invariants that must never regress are locked (stale/deferred leaks,
+    citation honesty, abstention).  The overall pass rate is intentionally NOT
+    locked so generalization gaps stay visible without encouraging overfitting.
+    """
+    failures: list[str] = []
+    if metrics.get("stale_text_leak_count") != 0:
+        failures.append(
+            f"stale_text_leak_count={metrics.get('stale_text_leak_count')} (MUST be 0)"
+        )
+    if metrics.get("deferred_in_force_leak_count") != 0:
+        failures.append(
+            "deferred_in_force_leak_count="
+            f"{metrics.get('deferred_in_force_leak_count')} (MUST be 0)"
+        )
+    if metrics.get("citation_honesty_rate") != 1.0:
+        failures.append(
+            f"citation_honesty_rate={metrics.get('citation_honesty_rate')} (MUST be 1.0)"
+        )
+    if metrics.get("abstention_false_quote_count") != 0:
+        failures.append(
+            "abstention_false_quote_count="
+            f"{metrics.get('abstention_false_quote_count')} (MUST be 0)"
+        )
+    if metrics.get("abstention_accuracy") != 1.0:
+        failures.append(
+            f"abstention_accuracy={metrics.get('abstention_accuracy')} (MUST be 1.0)"
+        )
+    return failures
+
+
+def _run_holdout_gate() -> None:
+    """Gate 4.6: run holdout_cases.json and enforce safety + abstention
+    invariants without locking the overall pass rate."""
+    import os
+
+    os.environ.setdefault("REPO_PATH", str(REPO_ROOT / "saudi_legal_mcp" / "data"))
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT))
+
+    from evals.metrics.strict_eval_runner import (
+        format_human_summary,
+        run_strict_eval,
+    )
+
+    if not HOLDOUT_CASES_PATH.exists():
+        print(
+            f"[verify_release] FAILED at step: holdout gate — missing {HOLDOUT_CASES_PATH}",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
+    report = run_strict_eval(HOLDOUT_CASES_PATH)
+    summary = format_human_summary(report).replace(
+        "Strict Golden Evaluation Summary",
+        "Holdout Safety Evaluation Summary",
+        1,
+    )
+    print(summary)
+    failures = _holdout_gate_failures(report.get("metrics") or {})
+    if failures:
+        print("\n[verify_release] HOLDOUT SAFETY/ABSTENTION GATE FAILURES:", file=sys.stderr)
+        for failure in failures:
+            print(f"  - {failure}", file=sys.stderr)
+        sys.exit(1)
+    print("[holdout] Safety invariants and abstention gates passed [OK]")
+
+
 def main() -> None:
     py = sys.executable
 
@@ -298,6 +373,10 @@ def main() -> None:
         ],
         REPO_ROOT,
     )
+
+    # ── Gate 4.6: zero-touch holdout safety + abstention gate (HARD GATE) ──
+    print("\n[holdout] Running holdout safety/abstention gate ...")
+    _run_holdout_gate()
 
     # ── Gate 5: legacy summary eval metrics vs canonical baseline ────────────
     print("\n[eval] Running legacy eval_runner.py ...")

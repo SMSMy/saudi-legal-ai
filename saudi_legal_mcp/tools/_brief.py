@@ -459,15 +459,36 @@ def _normalized_token_key(term: str) -> str:
 
 # Explicit monetary amount detection for fact-presence suppression:
 # supports thousands separators (5,600 / ٥٬٦٠٠), Arabic-Indic digits,
-# currency variants (ريال / ر.س / SAR), and scale words with currency
-# (خمسة آلاف ريال / بآلاف الريالات).
+# currency variants (ريال / ر.س / SAR), numeric amounts with a scale word
+# (5600 ريال / 5 آلاف ريال), explicit single-scale amounts (ألف ريال /
+# ألفين ريال / مليون ريال), and counted word amounts (خمسة آلاف ريال /
+# ثلاثة ملايين ريال).  Vague plural phrases with no numeral before the scale
+# («بآلاف الريالات»، «بملايين الريالات») are deliberately not explicit amounts.
 _AMOUNT_NUMBER_RE = r"[0-9٠-٩]+(?:[,\u066B\u066C][0-9٠-٩]{3})*(?:\.[0-9٠-٩]+)?"
 _CURRENCY_TOKEN = r"(?:[وفبلك]?(?:ال)?(?:ريالات|ريالا|ريال)|ر\s*\.?\s*س|sar)"
-_SCALE_TOKEN = r"(?:[وفبلك]?(?:ال)?(?:الاف|الف|ملايين|مليون|مليارات|مليار))"
+_PLURAL_SCALE_TOKEN = r"(?:[وفبلك]?(?:ال)?(?:الاف|ملايين|مليارات))"
+_SINGLE_SCALE_TOKEN = (
+    r"(?:[وفبلك]?(?:ال)?"
+    r"(?:الفين|الفان|الف|مليونين|مليونان|مليون|مليارين|ملياران|مليار))"
+)
+_NUMERAL_WORD_TOKEN = (
+    r"[وفبلك]?(?:"
+    r"واحد(?:ه)?|احد(?:ي)?|اثن(?:ان|ين|تان|تين)|"
+    r"عشرون|عشرين|ثلاثون|ثلاثين|اربعون|اربعين|خمسون|خمسين|"
+    r"ستون|ستين|سبعون|سبعين|ثمانون|ثمانين|تسعون|تسعين|"
+    r"ثلاثمائه|اربعمائه|خمسمائه|ستمائه|سبعمائه|ثمانمائه|تسعمائه|"
+    r"مائه|مئه|مايه|مئتان|مئتين|مائتان|مائتين|مئات|"
+    r"ثلاثه|اربعه|خمسه|سته|سبعه|ثمانيه|تسعه|عشره|"
+    r"ثلاث|اربع|خمس|ست|سبع|ثمان|تسع|عشر|"
+    r"الفين|الفان|الف|مليونين|مليونان|مليون|مليارين|ملياران|مليار"
+    r")"
+)
 _AMOUNT_RE = re.compile(
     rf"(?<![\u0621-\u064A0-9٠-٩])(?:"
-    rf"{_AMOUNT_NUMBER_RE}\s*(?:{_CURRENCY_TOKEN}|{_SCALE_TOKEN})"
-    rf"|{_SCALE_TOKEN}\s*{_CURRENCY_TOKEN}"
+    rf"{_AMOUNT_NUMBER_RE}\s*(?:{_CURRENCY_TOKEN}|{_PLURAL_SCALE_TOKEN}|{_SINGLE_SCALE_TOKEN})"
+    rf"|{_SINGLE_SCALE_TOKEN}\s*{_CURRENCY_TOKEN}"
+    rf"|{_NUMERAL_WORD_TOKEN}(?:\s+{_NUMERAL_WORD_TOKEN}){{0,2}}"
+    rf"\s*{_PLURAL_SCALE_TOKEN}\s*{_CURRENCY_TOKEN}"
     rf"|{_CURRENCY_TOKEN}\s*{_AMOUNT_NUMBER_RE}"
     rf")(?![\u0621-\u064A0-9٠-٩])"
 )
@@ -475,7 +496,7 @@ _AMOUNT_RE = re.compile(
 
 def _scenario_has_explicit_amount(norm_scenario: str) -> bool:
     """True when the scenario states an explicit monetary amount (e.g. «5600 ريال»,
-    «5,600 ريال», «٥٦٠٠ ر.س», «5600 SAR», «خمسة آلاف ريال»)."""
+    «5,600 ريال», «٥٦٠٠ ر.س», «5600 SAR», «خمسة آلاف ريال», «ألف ريال»)."""
     norm = normalize_arabic((norm_scenario or "").lower())
     return bool(_AMOUNT_RE.search(norm))
 
@@ -497,8 +518,8 @@ def _classify_commercial_party(key: str) -> tuple[str, bool]:
         return "institution", key.endswith(("ين", "ان")) or key == "مؤسساتين"
     if key == "تاجر" or key.startswith("تاجر") or key == "تجار":
         return "merchant", key != "تاجر" and (key.endswith(("ين", "ان")) or key == "تجارتين")
-    if key == "منشاه" or key.startswith("منش"):
-        return "business", key.endswith(("ين", "ان"))
+    if key in {"منشاه", "منشات", "منشاتين", "منشاتان"}:
+        return "business", key in {"منشاتين", "منشاتان"}
     return "", False
 
 
