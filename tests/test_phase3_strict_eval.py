@@ -236,14 +236,21 @@ def test_falsification_dishonest_citation_fails_strict_gate():
 
 def test_falsification_baseline_regression_fails_strict_gate():
     report = _real_strict_report()
+    # exact_article_top3 is saturated at 1.0 after v0.8.3 retrieval fixes, so
+    # use a still-unsaturated tracked metric to prove regression detection.
+    metric_key = (
+        "exact_article_top1"
+        if report["metrics"]["exact_article_top1"] < 1.0
+        else "exact_article_top3"
+    )
     artificially_higher = {
         "metrics": {
             **report["metrics"],
-            "exact_article_top3": min(1.0, report["metrics"]["exact_article_top3"] + 0.05),
+            metric_key: min(1.0, report["metrics"][metric_key] + 0.05),
         }
     }
     hard_failures, _ = ser.check_gates(report, baseline=artificially_higher, tolerance=0.01)
-    assert any("REGRESSION exact_article_top3" in f for f in hard_failures)
+    assert any(f"REGRESSION {metric_key}" in f for f in hard_failures)
 
 
 # ── 4. Phase 3 Retrieval Hygiene Unit Tests ──────────────────────────────────

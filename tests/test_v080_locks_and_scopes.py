@@ -108,7 +108,12 @@ def test_contextual_expansion_is_deterministic_deduplicated_and_directional():
         additions = rule[-1]
         assert isinstance(additions, tuple)
         seen_additions.add(additions)
-    assert seen_additions == {("تسمع", "دعاوى"), ("تقاضي", "تعويض")}
+    assert seen_additions == {
+        ("تسمع", "دعاوى"),
+        ("تقاضي", "تعويض", "اضرار"),
+        ("تشعر", "جهه", "تحكم", "بيانات", "شخصيه"),
+        ("منازعات", "تاجر", "عقود", "افلاس"),
+    }
 
     base_terms = ["تاجر", "دفع", "الفاتورة", "سنوات"]
     first = _apply_contextual_query_expansions(list(base_terms))
@@ -125,7 +130,9 @@ def test_contextual_expansion_is_deterministic_deduplicated_and_directional():
     for _ in range(5):
         assert _apply_contextual_query_expansions(list(cost_terms)) == cost_first
     assert cost_first[: len(cost_terms)] == cost_terms
-    assert cost_first[len(cost_terms):] == ["تقاضي", "تعويض"]
+    assert cost_first[len(cost_terms):] == [
+        "تقاضي", "تعويض", "اضرار",
+    ]
     plain_judgment = ["حكم", "تجاري", "نهائي"]
     assert (
         _apply_contextual_query_expansions(list(plain_judgment))
@@ -361,7 +368,9 @@ def test_fts_tail_prune_ratio_and_stem_protection_and_explicit_bypass():
     articles = [
         _synthetic_article("pdpl/art-1", "1", " ".join(_BROKERAGE_WORDS)),
         _synthetic_article("pdpl/art-2", "2", "البيع المقاولة"),
-        _synthetic_article("pdpl-exec-regulations/art-1", "1", "البيع المقاولة"),
+        # 3/8 substantive coverage (>= 0.30 floor) yet below 0.40 tail ratio,
+        # so only per-stem protection keeps this paired exec-reg leader.
+        _synthetic_article("pdpl-exec-regulations/art-1", "1", " ".join(_BROKERAGE_WORDS[:3])),
     ]
     for i in range(3, 10):
         articles.append(_synthetic_article(f"pdpl/art-{i}", str(i), "البيع الشراء"))

@@ -35,8 +35,10 @@ from saudi_legal_mcp.tools.catalog import instrument_effective_date
 from saudi_legal_mcp.tools.fts import (
     clear_fts_cache,
     count_token_term_hits,
+    extract_law_name_sequences,
     get_fts_index,
     normalize_for_fts,
+    strip_law_name_mentions,
 )
 from saudi_legal_mcp.tools.provenance import (
     DISCLAIMER,
@@ -427,6 +429,17 @@ def _score_article(article: dict, query_terms: list[str]) -> int:
     return count_token_term_hits(norm_body, query_terms)
 
 
+def strip_source_law_names(query: str, source_id: str) -> str:
+    """Strip explicit mentions of `source_id`'s own instrument title from a
+    query so query-scoring matches reconcile between FTS, stale comparison and
+    summary anchoring."""
+    corpora = load_source_corpora(source_id)
+    if not corpora:
+        return query
+    titles = [str(c.get("title_ar") or "") for c in corpora]
+    return strip_law_name_mentions(query, extract_law_name_sequences(titles))
+
+
 def _fts_index_for(source_id: str, *, as_of: Optional[str] = None):
     corpora = load_source_corpora(source_id)
     stems = CORPUS_FILES.get(source_id, ())
@@ -451,6 +464,49 @@ def _fts_index_for(source_id: str, *, as_of: Optional[str] = None):
     )
 
 
+def search_articles_with_meta(
+    query: str,
+    source_id: str,
+    *,
+    limit: int = 3,
+    article_hints: Optional[Iterable[str]] = None,
+    include_upcoming: bool = False,
+    as_of: Optional[str] = None,
+) -> tuple[list[dict], list[str]]:
+    """Like `search_articles`, also returning dominance-pruned article numbers
+    so callers can expose them in `dropped_unanchored_quotes`."""
+    if not has_corpus(source_id):
+        return [], []
+
+    hint_numbers: set[str] = set()
+    if article_hints:
+        for number in article_hints:
+            hint_numbers.add(str(number).strip())
+
+    explicit_numbers = _explicit_article_numbers(query)
+    definition_intent = _has_definition_intent(query)
+
+    index = _fts_index_for(source_id, as_of=as_of)
+    pruned: list[str] = []
+    results = index.query_operative(
+        query,
+        limit=limit,
+        hint_numbers=hint_numbers,
+        explicit_numbers=explicit_numbers,
+        definition_intent=definition_intent,
+        pruned_out=pruned,
+    )
+    if not results and include_upcoming:
+        results = index.query_upcoming(
+            query,
+            limit=limit,
+            hint_numbers=hint_numbers,
+            explicit_numbers=explicit_numbers,
+            definition_intent=definition_intent,
+        )
+    return results, pruned
+
+
 def search_articles(
     query: str,
     source_id: str,
@@ -468,33 +524,14 @@ def search_articles(
     Canceled, stale base, and not-yet-effective articles NEVER enter the
     default operative index (`include_upcoming=False`).
     """
-    if not has_corpus(source_id):
-        return []
-
-    hint_numbers: set[str] = set()
-    if article_hints:
-        for number in article_hints:
-            hint_numbers.add(str(number).strip())
-
-    explicit_numbers = _explicit_article_numbers(query)
-    definition_intent = _has_definition_intent(query)
-
-    index = _fts_index_for(source_id, as_of=as_of)
-    results = index.query_operative(
+    results, _ = search_articles_with_meta(
         query,
+        source_id,
         limit=limit,
-        hint_numbers=hint_numbers,
-        explicit_numbers=explicit_numbers,
-        definition_intent=definition_intent,
+        article_hints=article_hints,
+        include_upcoming=include_upcoming,
+        as_of=as_of,
     )
-    if not results and include_upcoming:
-        results = index.query_upcoming(
-            query,
-            limit=limit,
-            hint_numbers=hint_numbers,
-            explicit_numbers=explicit_numbers,
-            definition_intent=definition_intent,
-        )
     return results
 
 

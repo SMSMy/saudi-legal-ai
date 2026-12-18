@@ -1,5 +1,5 @@
 """
-generate_release_evidence.py — Legal Release Gate evidence bundle (v0.8.2).
+generate_release_evidence.py — Legal Release Gate evidence bundle (v0.8.3).
 
 Produces releases/<version>-evidence.json — the public 'source of truth'
 for a release.  EVERY number is pulled from an actual run:
@@ -11,6 +11,8 @@ for a release.  EVERY number is pulled from an actual run:
   - skills:            fixed not_applicable policy string
   - tests:             pytest -q output parsed (real run)
   - strict_evaluation: Phase 3 strict corpus-first golden eval executed in-process
+  - holdout_evaluation: zero-touch holdout (48 cases, anti-hijack + fresh
+                       paraphrases + OOS/temporal traps) executed in-process
   - brief_evaluation:  v0.8.0 dual brief eval executed in-process (OOS leaks,
                        false abstentions, Slice C constraints, governing hits)
   - evaluation:        legacy 104q summary eval_runner.run_eval() in-process
@@ -127,6 +129,22 @@ def _run_strict_evaluation() -> dict:
     }
 
 
+def _run_holdout_evaluation() -> dict:
+    from evals.metrics.strict_eval_runner import run_strict_eval
+
+    report = run_strict_eval(REPO_ROOT / "evals" / "strict" / "holdout_cases.json")
+    counts = report["counts"]
+    metrics = report["metrics"]
+    return {
+        "cases_path": report["cases_path"],
+        "total_cases": counts["total_cases"],
+        "passed_cases": counts["passed_cases"],
+        "failed_cases": counts["failed_cases"],
+        "metrics": metrics,
+        "metric_definitions": report["metric_definitions"],
+    }
+
+
 def _run_brief_evaluation() -> dict:
     from evals.metrics.brief_eval_runner import run_brief_eval
 
@@ -201,6 +219,14 @@ def build_evidence() -> dict:
         and strict_m["deferred_in_force_leak_count"] == 0
         and strict_m["citation_honesty_rate"] == 1.0
     )
+    holdout_eval = _run_holdout_evaluation()
+    holdout_m = holdout_eval["metrics"]
+    holdout_zero_leaks = (
+        holdout_m["stale_text_leak_count"] == 0
+        and holdout_m["deferred_in_force_leak_count"] == 0
+        and holdout_m["citation_honesty_rate"] == 1.0
+        and holdout_m["abstention_false_quote_count"] == 0
+    )
     brief_eval = _run_brief_evaluation()
     brief_m = brief_eval["metrics"]
     brief_zero_oos_and_false_abstentions = (
@@ -220,6 +246,7 @@ def build_evidence() -> dict:
         "skills_verification_status": _SKILLS_POLICY,
         "tests": _run_pytest(),
         "strict_evaluation": strict_eval,
+        "holdout_evaluation": holdout_eval,
         "brief_evaluation": brief_eval,
         "evaluation": _run_evaluation(),
         "policy_gates": {
@@ -228,6 +255,7 @@ def build_evidence() -> dict:
             "all_claims_require_evidence_or_insufficient_evidence": _verify_evidence_policy_enforced(),
             "effective_date_gate_2027": _verify_effective_date_gate_fires(),
             "strict_eval_zero_leaks_and_honest_citations": strict_zero_leaks,
+            "holdout_zero_leaks_honest_citations_and_abstention": holdout_zero_leaks,
             "brief_eval_zero_oos_leaks_and_false_abstentions": brief_zero_oos_and_false_abstentions,
             "brief_eval_governing_article_misses_zero": brief_governing_misses_zero,
         },

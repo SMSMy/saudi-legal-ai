@@ -36,10 +36,14 @@ from pathlib import Path
 from typing import Callable, Iterable, Optional
 
 from saudi_legal_mcp.tools.arabic import (
+    CONTEXTUAL_QUERY_EXPANSION_INHIBITORS,
     CONTEXTUAL_QUERY_EXPANSION_RULES,
+    CONTEXTUAL_QUERY_EXPANSION_SCOPES,
     NON_SUBSTANTIVE_TERMS,
+    PRACTICE_AREA_NEUTRAL_LEGAL_TERMS,
     QUERY_TERM_EXPANSIONS,
     SYNONYM_GROUPS,
+    UNSUPPORTED_PRACTICE_AREAS,
     normalize_arabic,
     synonym_variants,
     tokenize_query,
@@ -57,6 +61,15 @@ _DISABLE_CACHE_VALUES = frozenset({"memory", "none", "off", "0", "false"})
 # corpus instrument (protecting paired statute/exec-reg files merged under one
 # runtime source such as pdpl + pdpl-exec-regulations) are always preserved.
 TAIL_PRUNE_RATIO = 0.40
+
+# v0.8.3 — relative dominance pruning: when the top candidate achieves full
+# query-term coverage with strong BM25, lower-coverage followers whose raw
+# BM25 falls below DOMINANCE_PRUNE_RATIO of the top candidate are pruned and
+# recorded for transparency.  Explicit-article queries and per-corpus-stem
+# leaders are always protected.
+DOMINANCE_PRUNE_RATIO = 0.55
+DOMINANCE_MIN_TOP_BM25 = 4.0
+DOMINANCE_MIN_TOP_COVERAGE = 0.75
 
 
 def resolve_fts_cache_dir() -> Optional[Path]:
@@ -106,7 +119,7 @@ def _cache_file_for_key(cache_dir: Path, cache_key: str) -> Path:
     return cache_dir / f"fts-{FTS_CACHE_SCHEMA_VERSION}-{digest}.sqlite3"
 
 _SAFE_PREFIXES = ("لل", "وال", "بال", "كال", "فال", "ال")
-_PROCLITIC_CHARS = ("و", "ل", "ب", "ف")
+_PROCLITIC_CHARS = ("و", "ل", "ب", "ف", "ك")
 _DOC_PROCLITICS = ("و", "ف", "ب", "ل", "ك")
 _WORD_RE = re.compile(r"[\u0621-\u064A]{2,}|[a-zA-Z0-9]{2,}")
 _SYNONYM_KEYS: frozenset[str] = (
@@ -320,11 +333,9 @@ def _dedupe_query_terms(terms: list[str]) -> list[str]:
 
 
 def _context_term_variants(term: str) -> set[str]:
-    """Normalize a contextual-cue term, stripping safe/attached proclitics.
-
-    Handles forms like «الدعاوى», «لسنوات», «بعقد», «والمطالبة» so cue
-    matching and duplicate checks work on the same normalized forms.
-    """
+    """Normalize a contextual-cue term, stripping safe/attached proclitics,
+    attached pronoun suffixes, and folding hamza carriers for lemma-level cue
+    matching (e.g. «عملائها» -> «عملاء», «هوياتهم» -> «هويات»)."""
     norm = normalize_arabic((term or "").lower())
     if not norm:
         return set()
@@ -336,11 +347,33 @@ def _context_term_variants(term: str) -> set[str]:
             stripped_stem = _strip_safe_prefix(stem)
             if stripped_stem:
                 variants.add(stripped_stem)
+    for base in list(variants):
+        if len(base) >= 4:
+            for suf in _PRONOUN_SUFFIXES:
+                if base.endswith(suf) and len(base) - len(suf) >= 3:
+                    stem = base[: -len(suf)]
+                    variants.add(stem)
+                    variants.add(_strip_safe_prefix(stem))
+    variants |= {
+        v.replace("ئ", "ء").replace("ؤ", "ء")
+        for v in variants
+        if v
+    }
     return {v for v in variants if v}
 
 
-def _apply_contextual_query_expansions(query_terms: list[str]) -> list[str]:
-    """Append statutory terms for co-occurring legal-intent cues (query-side)."""
+def _apply_contextual_query_expansions(
+    query_terms: list[str],
+    *,
+    corpus_scope_keys: Optional[frozenset[str]] = None,
+) -> list[str]:
+    """Append statutory terms for co-occurring legal-intent cues (query-side).
+
+    Optional `corpus_scope_keys` gates corpus-scoped rules (see
+    `CONTEXTUAL_QUERY_EXPANSION_SCOPES`) so domain vocabulary is never injected
+    into unrelated statutes; rule inhibitors (e.g. penalty intent, specific
+    jurisdiction qualifiers) suppress hijacking rules.
+    """
     if not query_terms or not CONTEXTUAL_QUERY_EXPANSION_RULES:
         return query_terms
     keys: set[str] = set()
@@ -350,17 +383,51 @@ def _apply_contextual_query_expansions(query_terms: list[str]) -> list[str]:
             keys.update(synonym_variants(key))
     extras: list[str] = []
     for cue_a, cue_b, additions in CONTEXTUAL_QUERY_EXPANSION_RULES:
-        if (keys & cue_a) and (keys & cue_b):
-            for term in additions:
-                term_keys = _context_term_variants(term)
-                expanded_term_keys = set(term_keys)
-                for key in term_keys:
-                    expanded_term_keys.update(synonym_variants(key))
-                if term in query_terms or (expanded_term_keys & keys):
-                    continue
-                extras.append(term)
-                keys.update(expanded_term_keys)
+        if not ((keys & cue_a) and (keys & cue_b)):
+            continue
+        inhibitors = CONTEXTUAL_QUERY_EXPANSION_INHIBITORS.get(additions)
+        if inhibitors and (keys & inhibitors):
+            continue
+        required_scope = CONTEXTUAL_QUERY_EXPANSION_SCOPES.get(additions)
+        if required_scope and corpus_scope_keys is not None:
+            if not (corpus_scope_keys & required_scope):
+                continue
+        for term in additions:
+            term_keys = _context_term_variants(term)
+            expanded_term_keys = set(term_keys)
+            for key in term_keys:
+                expanded_term_keys.update(synonym_variants(key))
+            if term in query_terms or (expanded_term_keys & keys):
+                continue
+            extras.append(term)
+            keys.update(expanded_term_keys)
     return query_terms + extras if extras else query_terms
+
+
+def _practice_area_guard_terms(base_query_terms: list[str]) -> list[str]:
+    """Return original query terms from an unsupported practice area when the
+    query has no supported-domain substantive anchor (neutral procedural and
+    relief vocabulary excluded); candidates must then match at least one of
+    these area terms or be rejected."""
+    substantive = [
+        t for t in base_query_terms
+        if not _is_non_substantive_query_term(t)
+    ]
+    if not substantive:
+        return []
+    area_terms: list[str] = []
+    for term in substantive:
+        keys: set[str] = set()
+        for key in _context_term_variants(term):
+            keys.add(key)
+            keys.update(synonym_variants(key))
+        if any(keys & area for area in UNSUPPORTED_PRACTICE_AREAS):
+            area_terms.append(term)
+            continue
+        if keys & PRACTICE_AREA_NEUTRAL_LEGAL_TERMS:
+            continue
+        return []
+    return area_terms
 
 
 def expand_query_term(term: str) -> list[str]:
@@ -379,8 +446,10 @@ def expand_query_term(term: str) -> list[str]:
     bases = {norm, _strip_safe_prefix(norm)}
 
     # Query-side only: single-letter attached Arabic prepositions/conjunctions
-    # (لـ، بـ، فـ، و) when the remaining stem is >= 4 chars (e.g. "لساعات" -> "ساعات",
-    # "لاستحقاق" -> "استحقاق", "وتسربت" -> "تسربت"). Never discards the original.
+    # (لـ، بـ، فـ، و، كـ) when the remaining stem is >= 4 chars (e.g. "لساعات" ->
+    # "ساعات", "لاستحقاق" -> "استحقاق", "وتسربت" -> "تسربت", "كاثبات" -> "اثبات").
+    # Never discards the original.  Short stems (e.g. «ونشر» -> «نشر») are only
+    # stripped when the resulting stem is a documented synonym/expansion key.
     for base in list(bases):
         if len(base) >= 5 and base[0] in _PROCLITIC_CHARS:
             stem = base[1:]
@@ -388,6 +457,20 @@ def expand_query_term(term: str) -> list[str]:
             stripped_stem = _strip_safe_prefix(stem)
             if stripped_stem and len(stripped_stem) >= 3:
                 bases.add(stripped_stem)
+        elif (
+            len(base) >= 4
+            and base[0] in _PROCLITIC_CHARS
+            and base[1:] in _SYNONYM_KEYS
+        ):
+            bases.add(base[1:])
+
+    variants: set[str] = set()
+    # v0.8.3 — broken-plural -> singular statutory bridge for «حقوق» -> «حق»
+    # applied only when the query itself carries «حقوق» (not when it is a
+    # pronoun-stripped stem of «حقوقه», which would otherwise pull in unrelated
+    # «حق» tokens from unrelated articles' amendment histories).
+    if "حقوق" in bases:
+        variants.add("حق")
 
     # Conservative suffix check strictly against documented synonym keys.
     for base in list(bases):
@@ -397,7 +480,6 @@ def expand_query_term(term: str) -> list[str]:
                 if stem in _SYNONYM_KEYS:
                     bases.add(stem)
 
-    variants: set[str] = set()
     for base in bases:
         variants.add(base)
         for syn in synonym_variants(base):
@@ -410,6 +492,19 @@ def expand_query_term(term: str) -> list[str]:
             stripped = _strip_safe_prefix(extra)
             if stripped:
                 variants.add(stripped)
+
+    # v0.8.3 — Arabic nisba/feminine adjective inflection bridge (query-side
+    # only): normalized words ending in «ـيه» (e.g. «اليومية» -> «يوميه»,
+    # «والأسبوعية» -> «اسبوعيه», «الشخصية» -> «شخصيه», «المرضية» -> «مرضيه»)
+    # share the masculine nisba stem «ـي» used by statutory adverbs
+    # («يومياً» -> «يوميا», «أسبوعياً» -> «اسبوعيا») and base adjectives.
+    for v in list(variants):
+        if len(v) >= 5 and v.endswith("يه") and not v.endswith("ايه"):
+            stem = v[:-1]
+            variants.add(stem)
+            stripped_stem = _strip_safe_prefix(stem)
+            if stripped_stem and len(stripped_stem) >= 3:
+                variants.add(stripped_stem)
 
     return sorted(v for v in variants if len(v) >= 2)
 
@@ -425,16 +520,223 @@ def _fts_quote(token: str) -> str:
     return f'"{cleaned}"'
 
 
+_LAW_NAME_MODIFIERS = frozenset({"جديد", "جديده", "معدل", "معدله", "قديم", "قديمه"})
+
+
+def _normalize_law_name_token(token: str) -> str:
+    """Normalize a word for instrument-title phrase matching (proclitic-safe)."""
+    norm = normalize_arabic((token or "").lower())
+    stripped = _strip_safe_prefix(norm)
+    if stripped != norm:
+        return stripped
+    if len(norm) >= 4 and norm[0] in _PROCLITIC_CHARS:
+        stem = _strip_safe_prefix(norm[1:])
+        if len(stem) >= 2:
+            return stem
+    return norm
+
+
+def _normalize_bigram_token(term: str) -> str:
+    """Normalize one query token for adjacent-bigram phrase matching."""
+    norm = normalize_arabic((term or "").lower())
+    stripped = _strip_safe_prefix(norm)
+    if stripped != norm:
+        return stripped
+    if len(norm) >= 5 and norm[0] in _PROCLITIC_CHARS:
+        stem = _strip_safe_prefix(norm[1:])
+        if len(stem) >= 3:
+            return stem
+    return norm
+
+
+def _doc_bigram_set(norm_body: str) -> frozenset[str]:
+    """Build a set of adjacent normalized token bigrams for fast phrase
+    proximity scoring.  Each document token keeps both its normalized form and
+    (when long enough to carry an attached single-letter proclitic) its
+    proclitic-stripped form, so «لصاحب البيانات» matches «صاحب بيانات» without
+    corrupting lexical words that legitimately start with ب/ل/و/ف/ك."""
+    toks = norm_body.split()
+    if len(toks) < 2:
+        return frozenset()
+    variants: list[tuple[str, ...]] = []
+    for tok in toks:
+        if "_" not in tok and len(tok) >= 5 and tok[0] in _DOC_PROCLITICS:
+            variants.append((tok, tok[1:]))
+        else:
+            variants.append((tok,))
+    out: set[str] = set()
+    for i in range(len(variants) - 1):
+        for a in variants[i]:
+            for b in variants[i + 1]:
+                out.add(f"{a} {b}")
+    return frozenset(out)
+
+
+def extract_law_name_sequences(titles: Iterable[str]) -> tuple[tuple[str, ...], ...]:
+    """Derive canonical instrument-name token sequences from corpus titles.
+
+    Titles such as «نظام العمل» or «اللائحة التنفيذية لنظام حماية البيانات
+    الشخصية» yield the normalized base statute name («نظام العمل», «نظام حماية
+    البيانات الشخصية») so a query that merely names the law does not give
+    spurious term-hit credit to articles that happen to repeat law-name
+    boilerplate («هذا النظام», «التأمينات الاجتماعية», «عمله الجديد»).
+    """
+    sequences: set[tuple[str, ...]] = set()
+    for title in titles:
+        raw = str(title or "").strip()
+        if not raw:
+            continue
+        toks: list[str] = []
+        for word in raw.split():
+            if re.search(r"[0-9a-zA-Z]", word):
+                continue
+            parts = re.findall(r"[\u0621-\u064A]+", word)
+            if not parts:
+                continue
+            norm = _normalize_law_name_token(parts[0])
+            if len(norm) >= 2:
+                toks.append(norm)
+        if len(toks) < 2:
+            continue
+        if "نظام" in toks:
+            idx = toks.index("نظام")
+            if idx > 0:
+                sequences.add(tuple(toks[idx:]))
+        if "نظام" in toks or toks[0] in ("لائحه",):
+            sequences.add(tuple(toks))
+    return tuple(sorted(sequences, key=len, reverse=True))
+
+
+def strip_law_name_mentions(
+    query: str,
+    law_names: tuple[tuple[str, ...], ...],
+) -> str:
+    """Remove explicit mentions of the searched instrument's own law name
+    (and an immediate «الجديد/المعدل/القديم» modifier) from `query`.
+
+    Falls back to the original query when nothing substantive would remain.
+    """
+    if not query or not law_names:
+        return query
+    raw_words = re.findall(r"\S+", query)
+    if not raw_words:
+        return query
+    word_norms: list[str] = []
+    for word in raw_words:
+        parts = re.findall(r"[\u0621-\u064A]+", word)
+        if not parts:
+            word_norms.append("")
+            continue
+        word_norms.append(_normalize_law_name_token(parts[0]))
+
+    remove_idx: set[int] = set()
+    for seq in law_names:
+        n = len(seq)
+        if n < 2 or len(word_norms) < n:
+            continue
+        for i in range(len(word_norms) - n + 1):
+            if tuple(word_norms[i : i + n]) != seq:
+                continue
+            if remove_idx & set(range(i, i + n)):
+                continue
+            span_end = i + n
+            if span_end < len(word_norms) and word_norms[span_end] in _LAW_NAME_MODIFIERS:
+                span_end += 1
+            remove_idx.update(range(i, span_end))
+            break
+    if not remove_idx:
+        return query
+    cleaned = " ".join(w for idx, w in enumerate(raw_words) if idx not in remove_idx)
+    if not tokenize_query(cleaned):
+        return query
+    return cleaned
+
+
+_PARENT_LAW_PRIORITY_BOOST = 0.5
+
+
+def _query_word_norms(query: str) -> list[str]:
+    norms: list[str] = []
+    for word in re.findall(r"\S+", query or ""):
+        parts = re.findall(r"[\u0621-\u064A]+", word)
+        norms.append(
+            _normalize_law_name_token(parts[0]) if parts else ""
+        )
+    return norms
+
+
+def _named_parent_statute_ids(query: str, pool_rows: list[dict]) -> frozenset[str]:
+    """Return corpus `law` ids of parent statutes explicitly named by title in
+    `query` (e.g. «نظام حماية البيانات الشخصية») when the pool combines a
+    parent statute and its implementing regulation (multi-corpus source)."""
+    law_ids: set[str] = set()
+    titles_by_law: dict[str, str] = {}
+    for article in pool_rows:
+        corpus = article.get("_corpus") or {}
+        law_id = str(corpus.get("law") or "").strip()
+        if not law_id:
+            continue
+        law_ids.add(law_id)
+        if law_id not in titles_by_law:
+            titles_by_law[law_id] = str(corpus.get("title_ar") or "").strip()
+    if len(law_ids) < 2:
+        return frozenset()
+    word_norms = _query_word_norms(query)
+    if len(word_norms) < 2:
+        return frozenset()
+    matched: set[str] = set()
+    for law_id, title in titles_by_law.items():
+        # Only a full statute title starting with «نظام» (not «اللائحة التنفيذية ...»).
+        title_toks = [
+            t for t in (
+                _normalize_law_name_token(
+                    (re.findall(r"[\u0621-\u064A]+", word) or [""])[0]
+                )
+                for word in title.split()
+                if not re.search(r"[0-9a-zA-Z]", word)
+            )
+            if len(t) >= 2
+        ]
+        if not title_toks or title_toks[0] != "نظام":
+            continue
+        n = len(title_toks)
+        if n < 2 or len(word_norms) < n:
+            continue
+        seq_t = tuple(title_toks)
+        for i in range(len(word_norms) - n + 1):
+            if tuple(word_norms[i : i + n]) == seq_t:
+                matched.add(law_id)
+                break
+    return frozenset(matched)
+
+
 def build_fts_match_query(terms: Iterable[str]) -> str:
-    """Build a safe FTS5 MATCH expression (OR across expanded term variants)."""
-    clauses: list[str] = []
-    seen: set[str] = set()
+    """Build a safe FTS5 MATCH expression (OR across expanded term variants).
+
+    Overlapping prefix clauses are collapsed to the shortest prefix (e.g.
+    «يومي*» subsumes «يوميه*»), preventing FTS5 from double-counting a single
+    document token in BM25 when nisba/feminine variants co-exist.
+    """
+    variants: list[str] = []
+    seen_variants: set[str] = set()
     for term in terms:
         for variant in expand_query_term(term):
-            q = _fts_quote(variant)
-            if q and q not in seen:
-                seen.add(q)
-                clauses.append(q)
+            cleaned = variant.replace('"', "").strip()
+            if cleaned and cleaned not in seen_variants:
+                seen_variants.add(cleaned)
+                variants.append(cleaned)
+    # Shortest first so each kept prefix subsumes longer variants starting with it.
+    variants.sort(key=lambda v: (len(v), v))
+    kept_prefixes: list[str] = []
+    clauses: list[str] = []
+    for variant in variants:
+        if len(variant) >= 4 and any(variant.startswith(p) for p in kept_prefixes):
+            continue
+        q = _fts_quote(variant)
+        if q:
+            clauses.append(q)
+            if len(variant) >= 4:
+                kept_prefixes.append(variant)
     return " OR ".join(clauses)
 
 
@@ -467,6 +769,9 @@ class CorpusFTSIndex:
         self._op_tok_cache: dict[int, _DocTokenIndex] = {}
         self._up_tok_cache: dict[int, _DocTokenIndex] = {}
         self._st_tok_cache: dict[int, _DocTokenIndex] = {}
+        self._law_names_cache: dict[int, tuple[tuple[str, ...], ...]] = {}
+        self._bigram_cache: dict[str, dict[int, frozenset[str]]] = {}
+        self._scope_keys_cache: dict[int, Optional[frozenset[str]]] = {}
 
         db_path: Optional[Path] = None
         if cache_key and cache_dir is not None:
@@ -739,6 +1044,43 @@ class CorpusFTSIndex:
             cache[idx] = cached
         return cached
 
+    def _law_names_for_rows(self, pool_rows: list[dict]) -> tuple[tuple[str, ...], ...]:
+        key = id(pool_rows)
+        cached = self._law_names_cache.get(key)
+        if cached is None:
+            titles = [
+                str((a.get("_corpus") or {}).get("title_ar") or "")
+                for a in pool_rows
+            ]
+            cached = extract_law_name_sequences(titles)
+            self._law_names_cache[key] = cached
+        return cached
+
+    def _scope_keys_for_rows(
+        self, pool_rows: list[dict]
+    ) -> Optional[frozenset[str]]:
+        """Corpus title/scope keys used to gate corpus-scoped contextual rules
+        (None when the pool carries no corpus metadata, e.g. synthetic tests)."""
+        key = id(pool_rows)
+        if key in self._scope_keys_cache:
+            return self._scope_keys_cache[key]
+        keys: set[str] = set()
+        for article in pool_rows:
+            title = str((article.get("_corpus") or {}).get("title_ar") or "")
+            if not title:
+                continue
+            for tok in _WORD_RE.findall(normalize_arabic(title.lower())):
+                stripped = _strip_safe_prefix(tok)
+                if stripped:
+                    keys.add(stripped)
+                if len(tok) >= 4 and tok[0] in _PROCLITIC_CHARS:
+                    stem = _strip_safe_prefix(tok[1:])
+                    if stem:
+                        keys.add(stem)
+        cached: Optional[frozenset[str]] = frozenset(keys) if keys else None
+        self._scope_keys_cache[key] = cached
+        return cached
+
     def _query_pool(
         self,
         *,
@@ -753,16 +1095,28 @@ class CorpusFTSIndex:
         hint_numbers: Optional[set[str]] = None,
         explicit_numbers: Optional[set[str]] = None,
         definition_intent: bool = False,
+        pruned_out: Optional[list[str]] = None,
     ) -> list[dict]:
         """Rank articles in one FTS5 pool (operative or upcoming) using BM25 +
         term hits + grounded hints."""
         if not pool_rows:
             return []
-        base_query_terms = tokenize_query(query)
+        scoring_query = strip_law_name_mentions(
+            query, self._law_names_for_rows(pool_rows)
+        )
+        parent_law_ids = _named_parent_statute_ids(query, pool_rows)
+        base_query_terms = tokenize_query(scoring_query)
         query_terms = _dedupe_query_terms(
-            _apply_contextual_query_expansions(base_query_terms)
+            _apply_contextual_query_expansions(
+                base_query_terms,
+                corpus_scope_keys=self._scope_keys_for_rows(pool_rows),
+            )
         )
         compiled_terms = _compile_query_terms(query_terms) if query_terms else []
+        area_guard_terms = _practice_area_guard_terms(base_query_terms)
+        area_guard_compiled = (
+            _compile_query_terms(area_guard_terms) if area_guard_terms else []
+        )
         hints = hint_numbers or set()
         explicit = explicit_numbers or set()
 
@@ -806,7 +1160,7 @@ class CorpusFTSIndex:
         # appended statutory terms cannot synthesize spurious user-term bigrams
         # or create hash-order-dependent phrase bonuses.
         norm_terms = [
-            _strip_safe_prefix(normalize_arabic(t.lower()))
+            _normalize_bigram_token(t)
             for t in base_query_terms
         ]
         query_bigrams = [
@@ -814,7 +1168,7 @@ class CorpusFTSIndex:
             for i in range(len(norm_terms) - 1)
             if norm_terms[i] and norm_terms[i + 1]
         ]
-
+        bigram_cache = self._bigram_cache.setdefault(table_name, {})
         n_terms = len(query_terms)
         substantive_compiled_terms = [
             ct for qt, ct in zip(query_terms, compiled_terms)
@@ -826,6 +1180,15 @@ class CorpusFTSIndex:
             number = str(article.get("article", "")).strip()
             norm_body = pool_norm_bodies[idx]
             doc_idx = self._doc_token_index(tok_cache, idx, norm_body)
+            # Practice-area guard: an unsupported-practice query (personal
+            # status / criminal law with no supported anchor) only matches
+            # candidates that actually contain one of its practice-area terms.
+            if (
+                area_guard_compiled
+                and not explicit
+                and _count_compiled_hits(doc_idx, area_guard_compiled) == 0
+            ):
+                continue
             base_score = _count_compiled_hits(doc_idx, compiled_terms) if compiled_terms else 0
             substantive_hits = (
                 _count_compiled_hits(doc_idx, substantive_compiled_terms)
@@ -836,8 +1199,18 @@ class CorpusFTSIndex:
             is_hinted = bool(number and number in hints)
             is_explicit = bool(number and number in explicit)
 
-            bigram_hits = sum(1 for bg in query_bigrams if bg in norm_body)
+            doc_bg_set = bigram_cache.get(idx)
+            if doc_bg_set is None:
+                doc_bg_set = _doc_bigram_set(norm_body)
+                bigram_cache[idx] = doc_bg_set
+            bigram_hits = sum(1 for bg in query_bigrams if bg in doc_bg_set)
             coverage = (base_score / n_terms) if n_terms else 1.0
+            n_substantive_terms = len(substantive_compiled_terms)
+            substantive_coverage = (
+                (substantive_hits / n_substantive_terms)
+                if n_substantive_terms
+                else 0.0
+            )
 
             # v0.8.0 Phase 1 unified acceptance gate: for multi-term
             # non-explicit queries, reject any candidate that matched only
@@ -845,6 +1218,23 @@ class CorpusFTSIndex:
             # (e.g. «شروط الكبسة», «شروط وأحكام طبخ الكبسة»).
             if n_terms >= 2 and not explicit and substantive_hits == 0:
                 continue
+
+            # v0.8.3 substantive-hit floor: when a query carries >= 3
+            # substantive terms (excluding statutory-frame/discourse words
+            # such as «شروط»), require at least 2 genuine substantive hits and
+            # >= 30% substantive coverage unless an adjacent query bigram
+            # matched.  Closes the single-term OR leak seen on out-of-scope
+            # queries like «شروط الطلاق وحضانة الأطفال والنفقة الزوجية»
+            # (base_score=2 came from «شروط» + one substantive hit).
+            if n_substantive_terms >= 3 and not explicit:
+                if substantive_hits < 2:
+                    continue
+                if (
+                    substantive_coverage < 0.30
+                    and bm25_mag < 4.5
+                    and bigram_hits == 0
+                ):
+                    continue
 
             # Principled out-of-scope relevance floor (Phase 3): for multi-term
             # non-explicit queries (>= 3 content terms), refuse to emit random
@@ -880,6 +1270,10 @@ class CorpusFTSIndex:
             total = float(base_score) + hint_boost + explicit_boost + phrase_bonus + bm25_bonus
             if is_definitions_article(article) and not definition_intent and total > 0 and not is_explicit:
                 total = max(0.0, total - 2.0)
+            if parent_law_ids:
+                row_law = str((article.get("_corpus") or {}).get("law") or "")
+                if row_law in parent_law_ids:
+                    total += _PARENT_LAW_PRIORITY_BOOST
             if total > 0:
                 scored.append((total, _article_sort_key(number), article, bm25_mag, coverage, substantive_hits, base_score))
 
@@ -915,6 +1309,37 @@ class CorpusFTSIndex:
                 if stem and stem not in seen_stems:
                     seen_stems.add(stem)
                     protected_ids.add(aid)
+            # v0.8.3 — dominance pruning on relative coverage + raw BM25: if
+            # the top candidate covers most query terms (>= 0.75) with strong
+            # BM25, drop followers with strictly lower coverage whose raw BM25
+            # is below DOMINANCE_PRUNE_RATIO of the top candidate's BM25
+            # (recorded in `pruned_out` for transparency).  Equal-coverage
+            # followers (sibling provisions) are untouched.
+            top_cov = float(scored[0][4])
+            top_bm25 = float(scored[0][3])
+            if (
+                len(scored) > 1
+                and top_cov >= DOMINANCE_MIN_TOP_COVERAGE - 1e-9
+                and top_bm25 >= DOMINANCE_MIN_TOP_BM25
+            ):
+                dom_cutoff = top_bm25 * DOMINANCE_PRUNE_RATIO
+                kept_scored = []
+                for item in scored:
+                    aid = str(item[2].get("id") or "")
+                    if aid in protected_ids:
+                        kept_scored.append(item)
+                        continue
+                    if (
+                        float(item[4]) < top_cov - 1e-9
+                        and float(item[3]) < dom_cutoff
+                    ):
+                        if pruned_out is not None:
+                            num = str(item[2].get("article", "")).strip()
+                            if num and num not in pruned_out:
+                                pruned_out.append(num)
+                        continue
+                    kept_scored.append(item)
+                scored = kept_scored
             cutoff_total = top_total * TAIL_PRUNE_RATIO
             scored = [
                 item for item in scored
@@ -940,6 +1365,7 @@ class CorpusFTSIndex:
         hint_numbers: Optional[set[str]] = None,
         explicit_numbers: Optional[set[str]] = None,
         definition_intent: bool = False,
+        pruned_out: Optional[list[str]] = None,
     ) -> list[dict]:
         """Rank operative (currently in-force) articles via FTS5 BM25."""
         return self._query_pool(
@@ -954,6 +1380,7 @@ class CorpusFTSIndex:
             hint_numbers=hint_numbers,
             explicit_numbers=explicit_numbers,
             definition_intent=definition_intent,
+            pruned_out=pruned_out,
         )
 
     def query_upcoming(
@@ -996,7 +1423,9 @@ class CorpusFTSIndex:
         excluded unless the query carries `definition_intent` so giant glossary
         articles never falsely hijack substantive operative queries.
         """
-        terms = tokenize_query(query)
+        terms = tokenize_query(
+            strip_law_name_mentions(query, self._law_names_for_rows(self.stale_rows))
+        )
         if not terms or not self.stale_rows:
             return []
 

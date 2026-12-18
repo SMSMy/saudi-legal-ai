@@ -31,7 +31,12 @@ from saudi_legal_mcp.tools._notices import (
 from saudi_legal_mcp.tools._summary_search import (
     _extract_relevant_skill_excerpt,
 )
-from saudi_legal_mcp.tools.arabic import normalize_arabic, tokenize_query
+from saudi_legal_mcp.tools.arabic import (
+    PRACTICE_AREA_NEUTRAL_LEGAL_TERMS,
+    UNSUPPORTED_PRACTICE_AREAS,
+    normalize_arabic,
+    tokenize_query,
+)
 from saudi_legal_mcp.tools.catalog import (
     allows_verbatim_quotes,
     domain_coverage,
@@ -50,7 +55,6 @@ from saudi_legal_mcp.tools.fts import (
     _PROCLITIC_CHARS,
     _SAFE_PREFIXES,
     _is_non_substantive_query_term,
-    TAIL_PRUNE_RATIO,
 )
 from saudi_legal_mcp.tools.arabic import STATUTORY_FRAME_ONLY_WORDS
 from saudi_legal_mcp.tools.manifests import get_verification_status
@@ -71,10 +75,17 @@ from saudi_legal_mcp.tools.skills import VALID_DOMAINS, read_skill
 
 _BRIEF_MAX_CHARS = 4000
 # Relevance-first brief budget: multi-question scenarios may keep up to four
-# verbatim quotes, but secondary quotes below TAIL_PRUNE_RATIO of the top
-# cross-source score are dropped so procedural tail articles (e.g. service of
-# notice / urgent requests) never crowd out the governing text.
+# verbatim quotes, while single-axis briefs cap at two (paired statute/reg) or
+# three (multi-instrument) focused quotes.  Secondary quotes below 60% of the
+# top cross-source score are pruned unless their instrument clearly won an
+# independent question clause.
 _MAX_BRIEF_QUOTES = 4
+_BRIEF_SECONDARY_PRUNE_RATIO = 0.60
+_BRIEF_PAIR_KEEP_RATIO = 0.60
+# A paired statute/regulation top quote is also kept when its raw BM25 is
+# competitive with the top quote (dual-signal guard against generic-coverage
+# inflation); independent clause winners bypass this check.
+_BRIEF_PAIR_BM25_KEEP_RATIO = 0.65
 _CLAUSE_SPLIT_WITH_DELIM_RE = re.compile(r"([.؟?!؛\n]+)")
 _PAIRED_ENRICH_RELATIONS = frozenset({"implementing_regulation", "parent_statute"})
 _COMPACT_DISTINCTION_NOTE_AR = (
@@ -93,20 +104,10 @@ _OUT_OF_SCOPE_CLARIFYING_QUESTION = (
 )
 
 # v0.8.0 — practice areas explicitly outside the supported domain catalog
-# (personal status / criminal law).  Only used when ALL substantive query
-# tokens belong to one of these unsupported practice areas, so a mixed
-# commercial query mentioning a criminal/family word is never blocked.
-_OUT_OF_SCOPE_PRACTICE_AREAS: tuple[frozenset[str], ...] = (
-    frozenset({
-        "طلاق", "خلع", "حضانه", "نفقه", "زواج", "نكاح", "رجعه", "ميراث",
-        "وصيه", "نسب", "رضاع", "عده", "زوجيه", "اطفال", "طفل", "ارث",
-        "تركه", "ولايه", "وصايه", "قاصر", "حجر", "خطبه", "مهر",
-    }),
-    frozenset({
-        "قتل", "عمد", "قصاص", "ديه", "سرقه", "حرابه", "رده", "تعزير",
-        "اغتصاب", "اعدام", "قتله", "ذبح",
-    }),
-)
+# (personal status / criminal law).  Shared with FTS via arabic.py; only used
+# to stop queries dominated by an unsupported practice area while supported
+# domain anchors (شركة/عقد عمل/بيانات/عقار...) keep mixed queries searchable.
+_OUT_OF_SCOPE_PRACTICE_AREAS = UNSUPPORTED_PRACTICE_AREAS
 
 # v0.8.0 Step 5 — fixed, bounded procedural clarifying-question registry.
 # Exactly three domains: commercial-dispute, labor-law-analysis, data-privacy
@@ -128,7 +129,8 @@ _CLARIFYING_TEMPLATES: tuple[tuple[str, str, tuple[str, ...], str], ...] = (
         "commercial-dispute",
         "commercial-courts/art-16",
         (
-            "شخصية", "عامة", "اختصاص", "نزاع",
+            "اختصاص", "اختصاصات", "تختص", "مختصة", "شخصية", "عامة",
+            "شروط تجارية",
         ),
         "لتحديد اختصاص المحكمة التجارية وفق المادة 16 المقتبسة: يرجى توضيح "
         "صفة أطراف النزاع (تاجر أو منشأة تجارية أم مستهلك أو شخص طبيعي)، "
@@ -139,7 +141,8 @@ _CLARIFYING_TEMPLATES: tuple[tuple[str, str, tuple[str, ...], str], ...] = (
         "commercial-dispute",
         "commercial-courts-exec-reg/art-6",
         (
-            "قيمة", "نصاب", "صحيفة", "أصلية",
+            "نصاب", "احتساب", "قيمة المطالبة", "المطالبة الأصلية",
+            "صحيفة الدعوى",
         ),
         "لتحديد قيمة المطالبة الأصلية وفق المادة 6 المقتبسة: يرجى توضيح ما "
         "إذا كانت المطالبة في صحيفة الدعوى تتضمن مصاريف التقاضي أو أتعاب "
@@ -190,7 +193,7 @@ _CLARIFYING_TEMPLATES: tuple[tuple[str, str, tuple[str, ...], str], ...] = (
         "commercial-dispute",
         "commercial-courts-exec-reg/art-31",
         (
-            "نصاب", "اختصاص", "تجارية", "مطالبة", "قيمة",
+            "نصاب", "اختصاص", "صحيفة الدعوى",
         ),
         "بخصوص نصاب اختصاص المحكمة التجارية وفق المادة 31 المقتبسة: ما قيمة "
         "المطالبة الأصلية في صحيفة الدعوى؟ وهل النزاع بين تاجرين أو على عقد "
@@ -346,34 +349,92 @@ def _question_mentions_only_quoted_articles(
 
 
 def _select_clarifying_questions(
-    domain: str, scenario: str, quotes: list[dict]
+    domain: str,
+    scenario: str,
+    quotes: list[dict],
+    *,
+    is_multi_question: bool = False,
+    quote_scores: Optional[dict[str, float]] = None,
 ) -> list[str]:
-    """Select bounded procedural clarifying questions for `quotes[]` only.
+    """Select bounded, fact-aware procedural clarifying questions.
 
-    A question is emitted only when its `required_article_id` is present in
-    `quotes[]`, its scenario cues match, and it mentions no article number
-    outside `quotes[]`.  Independent JSON field — never consumes brief chars.
+    Emits a question only when its `required_article_id` is in `quotes[]`,
+    its compound intent cues match, no sub-question asks for a fact already
+    stated (amount / commercial parties), and every «المادة N» binds to a
+    quoted article in the same instrument.  Priority is bound to the top quote
+    (single-axis briefs only consider quotes >= 0.75 of the top score); caps
+    at 1 question for single-axis and 2 for multi-question scenarios.
+    Independent JSON field — never consumes brief chars.
     """
     if not quotes:
         return []
     canonical_domain = _CLARIFYING_DOMAIN_ALIASES.get(domain, domain)
-    quote_ids = {
-        str(q.get("id") or "") for q in quotes if q.get("id")
+    quote_ids = {str(q.get("id") or "") for q in quotes if q.get("id")}
+    norm_scenario = normalize_arabic((scenario or "").lower())
+    token_keys = {
+        _normalized_token_key(tok)
+        for tok in _ARABIC_WORD_RE.findall(norm_scenario)
     }
+    token_keys.discard("")
+    has_amount = _scenario_has_explicit_amount(norm_scenario)
+    has_parties = _scenario_mentions_commercial_parties(scenario)
+
+    ordered_quotes = list(quotes)
+    if quote_scores:
+        ordered_quotes.sort(
+            key=lambda q: -float(quote_scores.get(str(q.get("id") or ""), 0.0))
+        )
+    if quote_scores:
+        top_score = max(
+            (float(quote_scores.get(str(q.get("id") or ""), 0.0)) for q in quotes),
+            default=0.0,
+        )
+        if is_multi_question:
+            eligible_ids = set(quote_ids)
+        elif top_score > 0:
+            eligible_ids = {
+                qid for qid in quote_ids
+                if float(quote_scores.get(qid, 0.0)) >= top_score * 0.75
+            }
+        else:
+            eligible_ids = {str(ordered_quotes[0].get("id") or "")}
+    else:
+        eligible_ids = set(quote_ids)
+
+    max_questions = 2 if is_multi_question else 1
     selected: list[str] = []
-    for tpl_domain, required_article_id, cues, question in _CLARIFYING_TEMPLATES:
-        if tpl_domain != canonical_domain:
+    emitted_articles: set[str] = set()
+    for qobj in ordered_quotes:
+        if len(selected) >= max_questions:
+            break
+        qid = str(qobj.get("id") or "")
+        if not qid or qid not in quote_ids or qid not in eligible_ids:
             continue
-        if required_article_id not in quote_ids:
+        if qid in emitted_articles:
             continue
-        if not _scenario_matches_cues(scenario, cues):
-            continue
-        if not _question_mentions_only_quoted_articles(
-            question, quote_ids, required_article_id
-        ):
-            continue
-        if question not in selected:
-            selected.append(question)
+        for tpl_domain, required_article_id, cues, question in _CLARIFYING_TEMPLATES:
+            if tpl_domain != canonical_domain or required_article_id != qid:
+                continue
+            if not _clarifying_cues_match(
+                required_article_id, scenario, norm_scenario, token_keys, cues
+            ):
+                continue
+            adapted = _adapt_clarifying_question(
+                required_article_id,
+                question,
+                has_amount=has_amount,
+                has_parties=has_parties,
+            )
+            if not adapted:
+                continue
+            if not _question_mentions_only_quoted_articles(
+                adapted, quote_ids, required_article_id
+            ):
+                continue
+            if adapted not in selected:
+                selected.append(adapted)
+                emitted_articles.add(qid)
+                break
     return selected
 
 
@@ -396,12 +457,396 @@ def _normalized_token_key(term: str) -> str:
     return norm
 
 
+# Explicit monetary amount detection for fact-presence suppression:
+# supports thousands separators (5,600 / ٥٬٦٠٠), Arabic-Indic digits,
+# currency variants (ريال / ر.س / SAR), and scale words with currency
+# (خمسة آلاف ريال / بآلاف الريالات).
+_AMOUNT_NUMBER_RE = r"[0-9٠-٩]+(?:[,\u066B\u066C][0-9٠-٩]{3})*(?:\.[0-9٠-٩]+)?"
+_CURRENCY_TOKEN = r"(?:[وفبلك]?(?:ال)?(?:ريالات|ريالا|ريال)|ر\s*\.?\s*س|sar)"
+_SCALE_TOKEN = r"(?:[وفبلك]?(?:ال)?(?:الاف|الف|ملايين|مليون|مليارات|مليار))"
+_AMOUNT_RE = re.compile(
+    rf"(?<![\u0621-\u064A0-9٠-٩])(?:"
+    rf"{_AMOUNT_NUMBER_RE}\s*(?:{_CURRENCY_TOKEN}|{_SCALE_TOKEN})"
+    rf"|{_SCALE_TOKEN}\s*{_CURRENCY_TOKEN}"
+    rf"|{_CURRENCY_TOKEN}\s*{_AMOUNT_NUMBER_RE}"
+    rf")(?![\u0621-\u064A0-9٠-٩])"
+)
+
+
+def _scenario_has_explicit_amount(norm_scenario: str) -> bool:
+    """True when the scenario states an explicit monetary amount (e.g. «5600 ريال»,
+    «5,600 ريال», «٥٦٠٠ ر.س», «5600 SAR», «خمسة آلاف ريال»)."""
+    norm = normalize_arabic((norm_scenario or "").lower())
+    return bool(_AMOUNT_RE.search(norm))
+
+
+_CONSUMER_MARKERS = frozenset({
+    "مستهلك", "مستهلكه", "مستهلكون", "مستهلكين",
+    "زبون", "زبونه", "زبائن", "فرد", "افراد",
+})
+
+
+def _classify_commercial_party(key: str) -> tuple[str, bool]:
+    """Classify a normalized token as a commercial-party noun.
+
+    Returns `(kind, is_dual_or_plural_pair)`.  Dual forms (شركتين/مؤسستين/
+    تاجرين) explicitly denote two commercial parties."""
+    if key == "شركه" or key.startswith("شركت") or key in {"شركات", "شركاتين"}:
+        return "company", key.endswith(("ين", "ان")) or key == "شركاتين"
+    if key == "مؤسسه" or key.startswith("مؤسست") or key in {"مؤسسات", "مؤسساتين"}:
+        return "institution", key.endswith(("ين", "ان")) or key == "مؤسساتين"
+    if key == "تاجر" or key.startswith("تاجر") or key == "تجار":
+        return "merchant", key != "تاجر" and (key.endswith(("ين", "ان")) or key == "تجارتين")
+    if key == "منشاه" or key.startswith("منش"):
+        return "business", key.endswith(("ين", "ان"))
+    return "", False
+
+
+def _scenario_mentions_commercial_parties(scenario: str) -> bool:
+    """True when the scenario explicitly names commercial parties on both
+    sides (e.g. «مؤسسة وشركة», «شركتين», «شركة ضد شركة», «تاجرين»).
+    Consumer-side markers («أنا مستهلك اشتريت من شركة ومؤسسة») suppress this
+    so the party-status clarification is not hidden."""
+    norm = normalize_arabic((scenario or "").lower())
+    tokens = _ARABIC_WORD_RE.findall(norm)
+    keys = [_normalized_token_key(tok) for tok in tokens]
+    key_set = {k for k in keys if k}
+    if key_set & _CONSUMER_MARKERS:
+        return False
+    if "شخص" in key_set and bool(key_set & {"طبيعي", "طبيعيه"}):
+        return False
+    counts: dict[str, int] = {}
+    for key in keys:
+        if not key:
+            continue
+        kind, dual = _classify_commercial_party(key)
+        if not kind:
+            continue
+        if dual:
+            return True
+        counts[kind] = counts.get(kind, 0) + 1
+    if len(counts) >= 2:
+        return True
+    return sum(counts.values()) >= 2
+
+
+def _clarifying_cues_match(
+    required_article_id: str,
+    scenario: str,
+    norm_scenario: str,
+    token_keys: set[str],
+    cues: tuple[str, ...],
+) -> bool:
+    """Compound intent-cue matching for clarifying templates."""
+    if required_article_id == "commercial-courts/art-16":
+        if token_keys & {"اختصاص", "اختصاصات", "تختص", "مختصه"}:
+            return True
+        if {"شخصيه", "عامه"} <= token_keys:
+            return True
+        if (
+            "شروط" in token_keys
+            and "تجاريه" in token_keys
+            and bool(token_keys & {"قضايا", "قضيه", "دعاوي", "دعوي"})
+        ):
+            return True
+        return False
+    if required_article_id == "commercial-courts-exec-reg/art-6":
+        if token_keys & {"نصاب", "احتساب"}:
+            return True
+        if "صحيفه" in token_keys and bool(token_keys & {"دعوي", "دعاوي", "قضيه"}):
+            return True
+        if "مطالبه" in token_keys and bool(token_keys & {"قيمه", "اصليه"}):
+            return True
+        return False
+    return _scenario_matches_cues(scenario, cues)
+
+
+def _adapt_clarifying_question(
+    required_article_id: str,
+    question: str,
+    *,
+    has_amount: bool,
+    has_parties: bool,
+) -> Optional[str]:
+    """Trim known-fact sub-questions; return None when nothing remains."""
+    if required_article_id == "commercial-courts-exec-reg/art-6" and has_amount:
+        return None
+    adapted = question
+    if required_article_id == "commercial-courts/art-16":
+        if has_parties:
+            adapted = adapted.replace(
+                "يرجى توضيح صفة أطراف النزاع (تاجر أو منشأة تجارية أم مستهلك أو شخص طبيعي)، ",
+                "يرجى توضيح ",
+            ).replace("يرجى توضيح وطبيعة", "يرجى توضيح طبيعة")
+        if has_amount:
+            adapted = adapted.replace("، وقيمة المطالبة الأصلية.", ".")
+            adapted = adapted.replace(" وقيمة المطالبة الأصلية.", ".")
+    elif required_article_id == "commercial-courts-exec-reg/art-31":
+        if has_parties and has_amount:
+            return None
+        if has_amount:
+            adapted = adapted.replace(
+                "ما قيمة المطالبة الأصلية في صحيفة الدعوى؟ ", ""
+            ).replace("المقتبسة: وهل", "المقتبسة: هل")
+        if has_parties:
+            adapted = adapted.replace(
+                " وهل النزاع بين تاجرين أو على عقد تجاري؟", ""
+            )
+    return adapted.strip() or None
+
+
+_QUESTION_CLAUSE_TOKENS = frozenset({
+    "هل", "وش", "ماذا", "كيف", "كم", "متي", "اين", "لماذا", "اي",
+})
+_QUESTION_PROCLITICS = ("و", "ف")
+_MA_DETERMINERS = frozenset({
+    "هو", "هي", "هما", "هم", "هن", "هذا", "هذه", "هذان", "هاتان",
+    "ذلك", "تلك", "الذي", "التي", "الذين", "اللاتي", "اي", "متي",
+    "كيف", "لماذا", "اين",
+})
+_MA_QUESTION_NOUN_CUES = frozenset({
+    "حكم", "نصاب", "قيمه", "شروط", "مده", "عقوبه", "اجراء", "اجراءات",
+    "حق", "حقوق", "تعويض", "راتب", "اجر", "مكافاه", "سن", "حد", "جزاء",
+    "التزام", "التزامات", "تعريف", "موعد", "طريقه", "اثر", "فرق",
+    "اختصاص", "اختصاصات", "قضيه", "دعوي", "مطالبه", "مبلغ",
+})
+_NEGATIVE_MA_FOLLOWERS = frozenset({
+    "زال", "زالت", "يزال", "تزال", "اعرف", "اعلم", "نعرف", "نعلم",
+    "دفع", "دفعت", "دفعنا", "دفعوا", "سدد", "سددت", "حصل", "حصلت",
+    "حصلنا", "تم", "تتم", "يتم", "يوجد", "توجد", "في", "من",
+    "عندي", "عندنا", "عندك", "عنده", "عندها", "لدي", "لدينا",
+    "يمكن", "يستطيع", "نستطيع", "استطيع", "اقدر", "نقدر", "بقي",
+    "بقيت", "كفى", "زاد", "نقص", "يشمل", "شمل", "يذكر", "ذكر",
+    "يثبت", "ثبت", "ينطبق", "تنطبق", "يعد", "تعد", "يعتبر", "تعتبر",
+})
+
+
+def _strip_question_proclitic(token: str) -> str:
+    if len(token) >= 3 and token[0] in _QUESTION_PROCLITICS:
+        return token[1:]
+    return token
+
+
+def _is_interrogative_ma(tokens: list[str], next_idx: int) -> bool:
+    """Disambiguate interrogative «ما» from negative «ما» (ما دفع / ما أعرف)
+    and relative «ما» using the following token."""
+    if next_idx >= len(tokens):
+        return False
+    nxt = tokens[next_idx]
+    if nxt in _NEGATIVE_MA_FOLLOWERS:
+        return False
+    if nxt in _MA_DETERMINERS:
+        return True
+    if len(nxt) > 2 and nxt.startswith("ال"):
+        return True
+    if nxt in _MA_QUESTION_NOUN_CUES:
+        return True
+    return False
+
+
+def _count_question_markers(text: str) -> int:
+    """Count interrogative markers in `text`, including attached و/ف forms
+    («وهل», «ومتى») and contextual interrogative «ما»."""
+    normalized = normalize_arabic((text or "").lower())
+    tokens = _ARABIC_WORD_RE.findall(normalized)
+    count = 0
+    for idx, tok in enumerate(tokens):
+        base = _strip_question_proclitic(tok)
+        if base == "ما":
+            if _is_interrogative_ma(tokens, idx + 1):
+                count += 1
+            continue
+        if base in _QUESTION_CLAUSE_TOKENS:
+            count += 1
+    return count
+
+
+def _is_multi_question_scenario(clauses: list[str], scenario: str = "") -> bool:
+    """True when the scenario carries >= 2 independent question markers.
+
+    Scans the full scenario text so two questions in one sentence without
+    punctuation («متى ... وهل ...؟») are counted, while negative «ما»
+    («ما دفع المبلغ», «ما أعرف», «ما زال») is not treated as interrogative."""
+    text = scenario if scenario else " ".join(clauses or [])
+    if _count_question_markers(text) >= 2:
+        return True
+    if len(clauses) >= 2:
+        question_like = sum(
+            1 for clause in clauses if _count_question_markers(clause) > 0
+        )
+        if question_like >= 2:
+            return True
+    return False
+
+
+def _find_clause_winners(
+    clauses: list[str],
+    sids: list[str],
+    *,
+    top_score: float,
+    as_of: Optional[str] = None,
+) -> tuple[set[str], set[str]]:
+    """Return `(clause_winning_sids, clause_winner_ids)` for independent
+    question clauses; winners must clear the relevance floor and >= 25% of
+    the brief's top score."""
+    if not clauses or not sids or top_score <= 0:
+        return set(), set()
+    # Only genuine question clauses may force-keep a paired source; purely
+    # declarative factual clauses («بخصوص نزاع تجاري بين مؤسسة وشركة...»)
+    # describe the same dispute and must not grant a second source a pass.
+    question_clauses = [c for c in clauses if _count_question_markers(c) > 0]
+    if not question_clauses:
+        return set(), set()
+    min_score = top_score * 0.25
+    winning_sids: set[str] = set()
+    winner_ids: set[str] = set()
+    for clause in question_clauses:
+        req_subs = _required_substantive_hits_for_query(clause)
+        if req_subs >= 999:
+            continue
+        n_sub_q, n_frame_q = _query_term_profile(clause)
+        src_scores: list[tuple[float, str]] = []
+        art_scores: list[tuple[float, str]] = []
+        for sid in sids:
+            arts = search_articles(clause, sid, limit=3, as_of=as_of)
+            strong = [
+                a for a in arts
+                if _passes_cross_source_floor(
+                    a,
+                    min_substantive=req_subs,
+                    n_substantive_query=n_sub_q,
+                    n_frame_query=n_frame_q,
+                )
+            ]
+            if not strong:
+                continue
+            best_art = max(strong, key=_cross_source_score)
+            best_score = _cross_source_score(best_art)
+            best_aid = str(best_art.get("id") or f"{sid}/art-{best_art.get('article')}")
+            src_scores.append((best_score, sid))
+            art_scores.append((best_score, best_aid))
+        if src_scores:
+            src_scores.sort(key=lambda x: (-x[0], x[1]))
+            best_src_score, best_sid = src_scores[0]
+            second_src = src_scores[1][0] if len(src_scores) > 1 else 0.0
+            if best_src_score >= min_score and best_src_score > second_src:
+                winning_sids.add(best_sid)
+        if art_scores:
+            art_scores.sort(key=lambda x: (-x[0], x[1]))
+            if art_scores[0][0] >= min_score:
+                winner_ids.add(art_scores[0][1])
+    return winning_sids, winner_ids
+
+
+def _select_focused_brief_quotes(
+    scored_quotes: list[tuple[float, int, dict]],
+    *,
+    primary_pair_sids: set[str],
+    is_multi_question: bool,
+    clause_winning_sids: set[str],
+    clause_winner_ids: set[str],
+    quote_bm25: Optional[dict[str, float]] = None,
+    required_source_id: Optional[str] = None,
+) -> list[tuple[float, int, dict]]:
+    """Select focused verbatim quotes for a brief.
+
+    - Global top quote is always kept.
+    - Paired statute/exec-reg scope: each paired source's top quote is kept
+      only when >= 60% of the top score OR its source won an independent
+      clause; single-axis paired briefs cap at 2 quotes.
+    - Non-paired multi-instrument briefs keep one top quote per distinct
+      source (max 3 single-axis) so cross-code governing rules survive.
+    - Genuine multi-question scenarios may add a distinct clause winner above
+      the raised 60% secondary threshold (hard cap 4).
+    """
+    if not scored_quotes:
+        return []
+    scored_quotes = sorted(scored_quotes, key=lambda x: (-x[0], x[1]))
+    top_score = scored_quotes[0][0]
+    top_sid = str(scored_quotes[0][2].get("source_id") or "")
+    paired_scope = len(primary_pair_sids) >= 2
+    pair_keep_floor = top_score * _BRIEF_PAIR_KEEP_RATIO
+    secondary_floor = top_score * _BRIEF_SECONDARY_PRUNE_RATIO
+
+    top_per_source: dict[str, tuple[float, int, dict]] = {}
+    for item in scored_quotes:
+        sid = str(item[2].get("source_id") or "")
+        if sid and sid not in top_per_source:
+            top_per_source[sid] = item
+
+    picked: list[tuple[float, int, dict]] = []
+    picked_ids: set[str] = set()
+    picked_sources: set[str] = set()
+
+    def _add(item: tuple[float, int, dict]) -> None:
+        qobj = item[2]
+        qid = str(qobj.get("id") or "")
+        if qid and qid in picked_ids:
+            return
+        picked.append(item)
+        if qid:
+            picked_ids.add(qid)
+        picked_sources.add(str(qobj.get("source_id") or ""))
+
+    _add(scored_quotes[0])
+    if paired_scope:
+        for sid in sorted(
+            primary_pair_sids,
+            key=lambda s: (0 if s == required_source_id else 1, s),
+        ):
+            if sid == top_sid:
+                continue
+            pair_item: Optional[tuple[float, int, dict]] = top_per_source.get(sid)
+            if pair_item is None:
+                continue
+            pair_ok = pair_item[0] >= pair_keep_floor
+            if pair_ok and quote_bm25:
+                top_id = str(scored_quotes[0][2].get("id") or "")
+                pair_id = str(pair_item[2].get("id") or "")
+                top_bm25 = float(quote_bm25.get(top_id, 0.0))
+                pair_bm25 = float(quote_bm25.get(pair_id, 0.0))
+                if (
+                    top_bm25 > 0.0
+                    and pair_bm25 > 0.0
+                    and pair_bm25 < top_bm25 * _BRIEF_PAIR_BM25_KEEP_RATIO
+                ):
+                    pair_ok = False
+            if pair_ok or sid in clause_winning_sids or sid == required_source_id:
+                _add(pair_item)
+    else:
+        max_by_source = _MAX_BRIEF_QUOTES if is_multi_question else 3
+        for item in scored_quotes:
+            if len(picked) >= max_by_source:
+                break
+            sid = str(item[2].get("source_id") or "")
+            if sid and sid not in picked_sources:
+                _add(item)
+    if is_multi_question:
+        for item in scored_quotes:
+            if len(picked) >= _MAX_BRIEF_QUOTES:
+                break
+            qid = str(item[2].get("id") or "")
+            if qid in picked_ids:
+                continue
+            if item[0] < secondary_floor:
+                continue
+            if qid not in clause_winner_ids:
+                continue
+            _add(item)
+    if not is_multi_question and paired_scope:
+        picked = picked[:2]
+    return picked
+
+
 def _is_out_of_scope_practice_query(scenario: str) -> bool:
-    """True when every substantive query token belongs to an unsupported
-    practice area (personal status or criminal law)."""
-    terms = tokenize_query(scenario)
+    """True when the query is dominated by an unsupported practice area
+    (personal status or criminal law) with no supported-domain anchor.
+
+    Neutral procedural/relief terms (حكم/دعوى/قضائي/مطالبة/تعويض/مصاريف...)
+    do not count as domain anchors, so mixing a criminal act with a
+    compensation claim still triggers abstention."""
     substantive_keys: list[str] = []
-    for t in terms:
+    for t in tokenize_query(scenario):
         if _is_non_substantive_query_term(t):
             continue
         key = _normalized_token_key(t)
@@ -409,10 +854,15 @@ def _is_out_of_scope_practice_query(scenario: str) -> bool:
             substantive_keys.append(key)
     if not substantive_keys:
         return False
-    return all(
-        any(key in area for area in _OUT_OF_SCOPE_PRACTICE_AREAS)
-        for key in substantive_keys
-    )
+    area_hit = False
+    for key in substantive_keys:
+        if any(key in area for area in _OUT_OF_SCOPE_PRACTICE_AREAS):
+            area_hit = True
+            continue
+        if key in PRACTICE_AREA_NEUTRAL_LEGAL_TERMS:
+            continue
+        return False
+    return area_hit
 
 
 def _required_substantive_hits_for_query(query: str) -> int:
@@ -498,7 +948,7 @@ def _filter_operative_quotes(raw_quotes: list[dict], source_id: str) -> list[dic
     return out
 
 
-_BM25_CROSS_SOURCE_CAP = 16.0
+_BM25_CROSS_SOURCE_CAP = 32.0
 
 
 def _cross_source_score(article: dict) -> float:
@@ -524,6 +974,7 @@ def _best_quote_cross_scores(
     queries: list[str],
     *,
     as_of: Optional[str] = None,
+    bm25_out: Optional[dict[str, float]] = None,
 ) -> dict[str, float]:
     """Map quote ids to their best cross-source relevance score across queries.
 
@@ -549,6 +1000,11 @@ def _best_quote_cross_scores(
                     scores[aid] = max(
                         scores.get(aid, 0.0), _cross_source_score(article)
                     )
+                    if bm25_out is not None:
+                        bm25_out[aid] = max(
+                            bm25_out.get(aid, 0.0),
+                            float(article.get("_bm25_score", 0.0) or 0.0),
+                        )
     return scores
 
 
@@ -589,6 +1045,7 @@ def _discover_domain_candidates(
     *,
     as_of: Optional[str] = None,
     max_sources: int = 3,
+    metrics_out: Optional[dict[str, float]] = None,
 ) -> tuple[list[tuple[str, list[str], dict[str, float]]], set[str]]:
     """Rank operative verbatim instruments linked to `domain` across the full
     scenario AND its distinct question clauses.
@@ -621,7 +1078,10 @@ def _discover_domain_candidates(
         n_sub_q, n_frame_q = _query_term_profile(q)
         q_hits: list[tuple[float, str]] = []
         for sid in verbatim_sids:
-            arts = search_articles(q, sid, limit=3, as_of=as_of)
+            # Keep a wider score map (limit=8) so quotes surfaced later via
+            # grounded hints/summary anchoring still carry a real cross-source
+            # score instead of falling back to 1.0.
+            arts = search_articles(q, sid, limit=8, as_of=as_of)
             strong = [
                 a for a in arts
                 if _passes_cross_source_floor(
@@ -641,6 +1101,11 @@ def _discover_domain_candidates(
             for a in strong:
                 aid = str(a.get("id") or f"{sid}/art-{a.get('article')}")
                 art_map[aid] = max(art_map.get(aid, 0.0), _cross_source_score(a))
+                if metrics_out is not None:
+                    metrics_out[aid] = max(
+                        metrics_out.get(aid, 0.0),
+                        float(a.get("_bm25_score", 0.0) or 0.0),
+                    )
         if q_hits:
             q_hits.sort(reverse=True)
             for sc, sid in q_hits[:2]:
@@ -1032,6 +1497,11 @@ def assemble_legal_brief(
     """
     evidence_parts: list[str] = []
     clauses = _extract_scenario_clauses(scenario)
+    is_multi_question_brief = _is_multi_question_scenario(
+        clauses, scenario=scenario
+    )
+    final_quote_scores: dict[str, float] = {}
+    quote_bm25: dict[str, float] = {}
 
     # Early practice-area guard applies ONLY to implicit multi-source
     # discovery inside supported domains (source_id=None).  An explicit
@@ -1202,7 +1672,12 @@ def assemble_legal_brief(
         if domain_cov.get("verbatim_instruments"):
             auto_domain_searched = True
             candidates, primary_pair_sids = _discover_domain_candidates(
-                scenario, clauses, domain, as_of=as_of, max_sources=3
+                scenario,
+                clauses,
+                domain,
+                as_of=as_of,
+                max_sources=3,
+                metrics_out=quote_bm25,
             )
             seen_quote_ids: set[str] = set()
             collected_related: list[dict] = []
@@ -1271,78 +1746,35 @@ def assemble_legal_brief(
                         evidence_parts.append(f"[provision:{cand_sid}:art-{sq.get('article')}]")
 
             if scored_quotes:
-                # Relevance-first selection within the brief budget:
-                # 1. Drop secondary tail quotes below TAIL_PRUNE_RATIO of the
-                #    top cross-source score, but always protect the top quote
-                #    of each distinct consulted source.
-                # 2. Top quote from each primary statute/regulation instrument.
-                # 3. One quote from each remaining consulted source (used only
-                #    when the #1 instrument had no operative pair).
-                # 4. A second quote from a primary-pair instrument (e.g. the
-                #    implementing-regulation compensation article).
-                # 5. Any remaining slot by cross-source score.
-                scored_quotes.sort(key=lambda x: (-x[0], x[1]))
-                top_quote_score = scored_quotes[0][0]
-                cutoff_score = top_quote_score * TAIL_PRUNE_RATIO
-                eligible_quotes: list[tuple[float, int, dict]] = []
-                seen_quote_sources: set[str] = set()
-                for item in scored_quotes:
-                    qsid = str(item[2].get("source_id") or "")
-                    if item[0] >= cutoff_score or qsid not in seen_quote_sources:
-                        eligible_quotes.append(item)
-                        seen_quote_sources.add(qsid)
-                scored_quotes = eligible_quotes or scored_quotes[:1]
-                picked: list[dict] = []
-                picked_ids: set[str] = set()
-                per_src_picked: dict[str, int] = {}
-
-                # Pass 1: top quote from each primary-pair instrument.
-                for _, _, qobj in scored_quotes:
-                    qsid = str(qobj.get("source_id") or "")
-                    qid = str(qobj.get("id") or "")
-                    if qsid in primary_pair_sids and per_src_picked.get(qsid, 0) < 1 and len(picked) < _MAX_BRIEF_QUOTES:
-                        picked.append(qobj)
-                        picked_ids.add(qid)
-                        per_src_picked[qsid] = per_src_picked.get(qsid, 0) + 1
-                # Pass 2: fill remaining slots with one quote from each
-                # distinct consulted source not yet represented (keeps the
-                # multi-source brief diverse when no pair was formed, e.g.
-                # limitation articles across codes).
-                picked_sources = {
-                    str(qobj.get("source_id") or "") for qobj in picked
+                # v0.8.3 relevance-first selection: dynamic cap (2 paired
+                # single-axis / 3 multi-instrument / 4 multi-question), paired
+                # second source only >= 60% of top or clause winner, raised
+                # 60% threshold for secondary clause-winner quotes.
+                top_quote_score = max(item[0] for item in scored_quotes)
+                candidate_sids = sorted({
+                    str(q.get("source_id") or "")
+                    for _, _, q in scored_quotes
+                    if q.get("source_id")
+                })
+                clause_winning_sids, clause_winner_ids = _find_clause_winners(
+                    clauses,
+                    candidate_sids,
+                    top_score=top_quote_score,
+                    as_of=as_of,
+                )
+                picked_items = _select_focused_brief_quotes(
+                    list(scored_quotes),
+                    primary_pair_sids=primary_pair_sids,
+                    is_multi_question=is_multi_question_brief,
+                    clause_winning_sids=clause_winning_sids,
+                    clause_winner_ids=clause_winner_ids,
+                    quote_bm25=quote_bm25,
+                )
+                quotes = [item[2] for item in picked_items]
+                final_quote_scores = {
+                    str(item[2].get("id") or ""): item[0]
+                    for item in picked_items
                 }
-                for _, _, qobj in scored_quotes:
-                    qid = str(qobj.get("id") or "")
-                    qsid = str(qobj.get("source_id") or "")
-                    if (
-                        qid not in picked_ids
-                        and qsid not in picked_sources
-                        and len(picked) < _MAX_BRIEF_QUOTES
-                    ):
-                        picked.append(qobj)
-                        picked_ids.add(qid)
-                        picked_sources.add(qsid)
-                # Pass 3: second quote from a primary-pair instrument if slots remain.
-                for _, _, qobj in scored_quotes:
-                    qsid = str(qobj.get("source_id") or "")
-                    qid = str(qobj.get("id") or "")
-                    if (
-                        qsid in primary_pair_sids
-                        and qid not in picked_ids
-                        and per_src_picked.get(qsid, 0) < 2
-                        and len(picked) < _MAX_BRIEF_QUOTES
-                    ):
-                        picked.append(qobj)
-                        picked_ids.add(qid)
-                        per_src_picked[qsid] = per_src_picked.get(qsid, 0) + 1
-                # Pass 4: fill any remaining slot(s) from highest-scoring
-                # remaining quotes.
-                for _, _, qobj in scored_quotes:
-                    qid = str(qobj.get("id") or "")
-                    if qid not in picked_ids and len(picked) < _MAX_BRIEF_QUOTES:
-                        picked.append(qobj)
-                        picked_ids.add(qid)
-                quotes = picked
                 prov_raw_count = len(quotes)
                 prov_retrieval_scope = "verbatim_corpus"
                 prov_instrument_status = "in_force"
@@ -1359,27 +1791,52 @@ def assemble_legal_brief(
 
     if source_id and len(quotes) > 1:
         quote_scores = _best_quote_cross_scores(
-            quotes, [scenario] + clauses, as_of=as_of
+            quotes, [scenario] + clauses, as_of=as_of, bm25_out=quote_bm25
         )
-        quotes = sorted(
-            quotes,
-            key=lambda q: -quote_scores.get(str(q.get("id") or ""), 0.0),
+        scored = [
+            (quote_scores.get(str(q.get("id") or ""), 0.0), idx, q)
+            for idx, q in enumerate(quotes)
+        ]
+        top_score_for_winners = max((s[0] for s in scored), default=0.0)
+        quote_sids = sorted({
+            str(q.get("source_id") or "") for q in quotes if q.get("source_id")
+        })
+        paired_sids = {
+            str(pair.get("runtime_source_id") or pair.get("document_id") or "")
+            for pair in paired_instruments(source_id)
+            if pair.get("relation") in _PAIRED_ENRICH_RELATIONS
+        }
+        primary_pair_sids = {source_id} | (set(quote_sids) & paired_sids)
+        clause_winning_sids, clause_winner_ids = _find_clause_winners(
+            clauses,
+            quote_sids,
+            top_score=top_score_for_winners,
+            as_of=as_of,
         )
-        top_score = quote_scores.get(str(quotes[0].get("id") or ""), 0.0)
-        if top_score > 0:
-            cutoff = top_score * TAIL_PRUNE_RATIO
-            kept: list[dict] = []
-            seen_explicit_sources: set[str] = set()
-            for q in quotes:
-                qid = str(q.get("id") or "")
-                qsid = str(q.get("source_id") or "")
-                if (
-                    quote_scores.get(qid, 0.0) >= cutoff
-                    or qsid not in seen_explicit_sources
-                ):
-                    kept.append(q)
-                    seen_explicit_sources.add(qsid)
-            quotes = kept or quotes[:1]
+        picked = _select_focused_brief_quotes(
+            scored,
+            primary_pair_sids=primary_pair_sids,
+            is_multi_question=is_multi_question_brief,
+            clause_winning_sids=clause_winning_sids,
+            clause_winner_ids=clause_winner_ids,
+            quote_bm25=quote_bm25,
+            required_source_id=source_id,
+        )
+        quotes = [item[2] for item in picked]
+        final_quote_scores = {
+            str(item[2].get("id") or ""): item[0] for item in picked
+        }
+        for sc_rec in sources_consulted:
+            sc_rec["quotes_count"] = sum(
+                1 for q in quotes if q.get("source_id") == sc_rec["source_id"]
+            )
+        sources_consulted = [
+            s for s in sources_consulted if s["quotes_count"] > 0
+        ]
+    elif quotes:
+        final_quote_scores = {
+            str(q.get("id") or ""): 1.0 for q in quotes if q.get("id")
+        }
 
     quotes = quotes[:_MAX_BRIEF_QUOTES]
 
@@ -1686,7 +2143,13 @@ def assemble_legal_brief(
         max_chars=_BRIEF_MAX_CHARS,
     )
 
-    clarifying_questions = _select_clarifying_questions(domain, scenario, quotes)
+    clarifying_questions = _select_clarifying_questions(
+        domain,
+        scenario,
+        quotes,
+        is_multi_question=is_multi_question_brief,
+        quote_scores=final_quote_scores or None,
+    )
     response = asdict(LegalBriefResponse(
         scenario=scenario,
         domain=domain,

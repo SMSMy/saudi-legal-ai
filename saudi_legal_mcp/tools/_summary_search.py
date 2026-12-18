@@ -337,6 +337,18 @@ _SUMMARY_SUPPLEMENT_UNVERIFIED_MARKERS = (
 )
 
 
+def summary_section_is_clean(section: dict) -> bool:
+    """True when a hand-written summary section carries no pending-verification
+    markers (`[يحتاج تحقق]` / `to_verify` / TODO comments)."""
+    body = str(section.get("body") or "")
+    heading = str(section.get("heading") or "")
+    lowered = f"{heading}\n{body}".lower()
+    return not any(
+        marker.lower() in lowered
+        for marker in _SUMMARY_SUPPLEMENT_UNVERIFIED_MARKERS
+    )
+
+
 def summary_supplement_allowed(
     top_section: dict,
     query: str,
@@ -361,8 +373,7 @@ def summary_supplement_allowed(
     body = str(top_section.get("body") or "")
     heading = str(top_section.get("heading") or "")
     summary_text = f"{heading}\n{body}"
-    lowered = summary_text.lower()
-    if any(marker.lower() in lowered for marker in _SUMMARY_SUPPLEMENT_UNVERIFIED_MARKERS):
+    if not summary_section_is_clean(top_section):
         return False
 
     summary_numbers = _article_numbers_in_text(summary_text)

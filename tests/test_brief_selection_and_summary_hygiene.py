@@ -3,10 +3,10 @@ test_brief_selection_and_summary_hygiene.py — regression locks for field-test
 findings after v0.8.0:
 
   1. `get_legal_brief` on the commercial-shipment scenario selects only the
-     focused relevant set (Art 16 jurisdiction + Art 164 compensation/fees +
-     Art 6 claim-value rule) and never attaches low-relevance procedural tail
-     articles (e.g. Commercial Courts Art 11 service-of-notice or Art 35
-     urgent requests).
+     focused relevant set (Art 16 jurisdiction + Art 164 compensation/fees),
+     prunes the secondary Art 6 claim-value article, and never attaches
+     low-relevance procedural tail articles (e.g. Commercial Courts Art 11
+     service-of-notice or Art 35 urgent requests).
   2. `search_legal_provision` on a corpus-backed source never appends an
      unverified/off-topic `hand_written_summary` section next to official
      verbatim quotes (e.g. Art 16 direct query must return only official
@@ -36,7 +36,6 @@ CONVERSATIONAL_SHIPMENT_SCENARIO = "طيب تمام استخدمه وقل لي "
 _RELEVANT_SHIPMENT_IDS = {
     "commercial-courts/art-16",
     "commercial-courts-exec-reg/art-164",
-    "commercial-courts-exec-reg/art-6",
 }
 _NOISE_SHIPMENT_IDS = {
     "commercial-courts/art-11",  # service-of-notice addresses
@@ -55,8 +54,8 @@ def test_shipment_brief_selects_focused_relevant_quotes_without_procedural_noise
             ids = [str(q.get("id") or "") for q in result["quotes"]]
             assert "commercial-courts/art-16" in ids, (scenario, source_id, ids)
             assert "commercial-courts-exec-reg/art-164" in ids, (scenario, source_id, ids)
-            assert "commercial-courts-exec-reg/art-6" in ids, (scenario, source_id, ids)
-            assert len(ids) <= 3, (scenario, source_id, ids)
+            assert "commercial-courts-exec-reg/art-6" not in ids, (scenario, source_id, ids)
+            assert len(ids) <= 2, (scenario, source_id, ids)
             assert not (_NOISE_SHIPMENT_IDS & set(ids)), (scenario, source_id, ids)
             assert set(ids) <= _RELEVANT_SHIPMENT_IDS, (scenario, source_id, ids)
             assert all(q.get("text_origin") == "official_verbatim" for q in result["quotes"])

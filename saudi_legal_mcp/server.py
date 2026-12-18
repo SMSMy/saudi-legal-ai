@@ -1,5 +1,5 @@
 """
-server.py — Saudi Legal AI MCP Server (v0.8.2)
+server.py — Saudi Legal AI MCP Server (v0.8.3)
 Pure local retrieval for any MCP client. No external API calls, no LLM keys.
 """
 from __future__ import annotations
@@ -636,7 +636,7 @@ def search_legal_provision(
       - insufficient_evidence: true when nothing usable was found
       - placeholder_warning: set when summary sections contain [يحتاج تحقق]
 
-    v0.8.2 ARTICLE NUMBER EVIDENCE RULE: cite only articles actually returned
+    v0.8.3 ARTICLE NUMBER EVIDENCE RULE: cite only articles actually returned
     in `quotes[]` / `matched_sections`; never mention an article number that
     was not returned by a tool. When `insufficient_evidence` is true, abstain
     and relay the status banner instead of answering from memory.
@@ -690,7 +690,7 @@ def get_legal_brief(
         text, the brief is withheld (insufficient_evidence: true)
       - placeholder_warning: attached when partial placeholder text exists
 
-    v0.8.2 briefing-control fields (independent JSON fields — never consume
+    v0.8.3 briefing-control fields (independent JSON fields — never consume
     the 4000-char brief cap and never drop any quote):
       - abstention_reason: e.g. "out_of_scope_no_legal_relevance" — abstain
         and ask for clarification instead of answering from memory.

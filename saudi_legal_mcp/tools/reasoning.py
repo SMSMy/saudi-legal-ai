@@ -27,64 +27,37 @@ from typing import Optional
 from saudi_legal_mcp.tools import get_repo_path
 from saudi_legal_mcp.tools._brief import _BRIEF_MAX_CHARS, assemble_legal_brief
 from saudi_legal_mcp.tools._notices import (
-    _AMENDMENT_NON_CONSOLIDATED_LABEL,
-    _QUOTED_CANDIDATE_NOTE,
-    _amendment_notice,
-    _attach_explicit_notices,
-    _build_article_not_found_response,
-    _build_canceled_article_response,
-    _build_canceled_notices,
-    _derive_provision_status_banner,
-    _finalize_provision_response,
-    _insert_before_disclaimer,
-    _render_amendment_notices_markdown,
+    _AMENDMENT_NON_CONSOLIDATED_LABEL, _QUOTED_CANDIDATE_NOTE, _amendment_notice,
+    _attach_explicit_notices, _build_article_not_found_response,
+    _build_canceled_article_response, _build_canceled_notices,
+    _derive_provision_status_banner, _finalize_provision_response,
+    _insert_before_disclaimer, _render_amendment_notices_markdown,
     _render_context_guidance_markdown,
 )
 from saudi_legal_mcp.tools._summary_search import (
-    _ANCHOR_MIN_CONFIDENCE,
-    _MAX_CHARS_PER_SECTION,
-    _MAX_SECTIONS_RETURNED,
-    _article_numbers_in_text,
-    _canonicalize_art_hint,
+    _ANCHOR_MIN_CONFIDENCE, _MAX_CHARS_PER_SECTION, _MAX_SECTIONS_RETURNED,
+    _article_numbers_in_text, _canonicalize_art_hint,
     _extract_article_hints as _extract_article_hints_impl,
     _extract_ordered_article_numbers,
     _extract_relevant_skill_excerpt as _extract_relevant_skill_excerpt_impl,
-    _finish_summary_result,
-    _is_arabic,
-    _score_section,
-    _split_into_sections,
+    _finish_summary_result, _is_arabic, _score_section, _split_into_sections,
     _summary_search as _summary_search_impl,
     _summary_top_section as _summary_top_section_impl, _restrict_explicit_articles,
-    summary_supplement_allowed,
+    summary_section_is_clean, summary_supplement_allowed,
 )
 from saudi_legal_mcp.tools.arabic import (
-    ARABIC_STOPWORDS,
-    SYNONYM_GROUPS,
-    normalize_arabic,
-    normalize_phrase,
-    strip_diacritics,
-    strip_placeholders,
-    synonym_variants,
-    tokenize_query,
+    ARABIC_STOPWORDS, SYNONYM_GROUPS, normalize_arabic, normalize_phrase,
+    strip_diacritics, strip_placeholders, synonym_variants, tokenize_query,
 )
 from saudi_legal_mcp.tools.catalog import (
-    allows_verbatim_quotes,
-    browser_optional_guidance,
+    allows_verbatim_quotes, browser_optional_guidance,
 )
 from saudi_legal_mcp.tools.change_detection import is_repealed_by_latest_amendment
 from saudi_legal_mcp.tools.corpus import (
-    _explicit_article_numbers,
-    _is_operative,
-    _is_upcoming_article,
-    _score_article,
-    article_record,
-    corpus_envelope,
-    has_corpus,
-    iter_articles,
-    search_articles,
-    source_effective_status,
-    stale_matches,
-    stale_wins_tie,
+    _explicit_article_numbers, _is_operative, _is_upcoming_article,
+    _score_article, article_record, corpus_envelope, has_corpus, iter_articles,
+    search_articles, search_articles_with_meta, source_effective_status,
+    stale_matches, stale_wins_tie, strip_source_law_names,
 )
 from saudi_legal_mcp.tools.provenance import DISCLAIMER, TEXT_ORIGIN_OFFICIAL
 from saudi_legal_mcp.tools.schemas import MatchedSection
@@ -217,10 +190,11 @@ def _handle_not_yet_effective(
         }
         return _finalize_provision_response(blocked_res, source_id)
 
-    hints = _extract_article_hints(query, source_id)
+    effective_query = strip_source_law_names(query, source_id)
+    hints = _extract_article_hints(effective_query, source_id)
     upcoming_articles = [
         a for a in search_articles(
-            query,
+            effective_query,
             source_id,
             limit=max_sections,
             article_hints=hints,
@@ -230,8 +204,12 @@ def _handle_not_yet_effective(
         if _is_upcoming_article(a, as_of=as_of)
     ]
     dropped_unanchored_up: list[str] = []
-    top_section_up, top_confidence_up = _summary_top_section(query, source_id)
-    if top_section_up and top_confidence_up >= _ANCHOR_MIN_CONFIDENCE:
+    top_section_up, top_confidence_up = _summary_top_section(effective_query, source_id)
+    if (
+        top_section_up
+        and summary_section_is_clean(top_section_up)
+        and top_confidence_up >= _ANCHOR_MIN_CONFIDENCE
+    ):
         anchor_nums = _article_numbers_in_text(
             f"{top_section_up.get('heading', '')}\n{top_section_up.get('body', '')}"
         ) | _explicit_article_numbers(query)
@@ -371,6 +349,7 @@ def search_legal_provision(
         }
 
     inst_status = source_effective_status(source_id, as_of=as_of)
+    effective_query = strip_source_law_names(query, source_id)
 
     if prefer_corpus and has_corpus(source_id) and allows_verbatim_quotes(source_id):
         if inst_status["not_yet_effective"]:
@@ -426,27 +405,30 @@ def search_legal_provision(
                     canceled_articles=explicit_canceled,
                 )
 
-        hints = _extract_article_hints(query, source_id)
+        hints = _extract_article_hints(effective_query, source_id)
+        raw_articles, dominance_pruned = search_articles_with_meta(
+            effective_query,
+            source_id,
+            limit=max_sections,
+            article_hints=hints,
+            as_of=as_of,
+        )
         articles = [
-            a for a in search_articles(
-                query,
-                source_id,
-                limit=max_sections,
-                article_hints=hints,
-                as_of=as_of,
-            )
+            a for a in raw_articles
             if a.get("status") != "canceled" and _is_operative(a, as_of=as_of)
         ]
 
-        dropped_unanchored: list[str] = []
+        dropped_unanchored: list[str] = [
+            num for num in dominance_pruned if num not in explicit_numbers
+        ]
         summary_supplement = False
         stale = (
             []
             if explicit_operative
-            else stale_matches(query, source_id, limit=2, as_of=as_of)
+            else stale_matches(effective_query, source_id, limit=2, as_of=as_of)
         )
         if stale:
-            q_terms = tokenize_query(query)
+            q_terms = tokenize_query(effective_query)
             stale_best = max(a.get("relevance_score", 0) for a in stale)
             operative_best = (
                 max(_score_article(a, q_terms) for a in articles) if articles else 0
@@ -454,11 +436,11 @@ def search_legal_provision(
             stale_wins = stale_best > operative_best or (
                 stale_best == operative_best
                 and stale_best > 0
-                and stale_wins_tie(query, source_id, articles, stale, as_of=as_of)
+                and stale_wins_tie(effective_query, source_id, articles, stale, as_of=as_of)
             )
             if stale_wins:
                 return _stale_fallback_response(
-                    query=query,
+                    query=effective_query,
                     source_id=source_id,
                     max_sections=max_sections,
                     max_chars_per_section=max_chars_per_section,
@@ -466,13 +448,18 @@ def search_legal_provision(
                     stale_articles=stale,
                 )
 
-        top_section, top_confidence = _summary_top_section(query, source_id)
+        top_section, top_confidence = _summary_top_section(effective_query, source_id)
         strong_corpus_lead = bool(
             articles and not explicit_numbers
             and float(articles[0].get("_bm25_score", 0.0)) >= 8.0
             and float(articles[0].get("_term_coverage", 0.0)) >= 0.50
         )
-        if top_section and top_confidence >= _ANCHOR_MIN_CONFIDENCE and not strong_corpus_lead:
+        if (
+            top_section
+            and summary_section_is_clean(top_section)
+            and top_confidence >= _ANCHOR_MIN_CONFIDENCE
+            and not strong_corpus_lead
+        ):
             anchor_numbers = _article_numbers_in_text(
                 f"{top_section.get('heading', '')}\n{top_section.get('body', '')}"
             ) | _explicit_article_numbers(query)
@@ -481,11 +468,15 @@ def search_legal_provision(
                     a for a in articles
                     if str(a.get("article", "")).strip() in anchor_numbers
                 ]
-                dropped_unanchored = [
-                    str(a.get("article", "")).strip() for a in articles
-                    if str(a.get("article", "")).strip() not in anchor_numbers
-                ]
-                articles = kept
+                # v0.8.3 — never wipe valid corpus hits when the summary anchor
+                # matches none of them (e.g. off-topic limitation anchor on a
+                # monetary-threshold query); only anchor on a non-empty subset.
+                if kept:
+                    for a in articles:
+                        num = str(a.get("article", "")).strip()
+                        if num not in anchor_numbers and num not in dropped_unanchored:
+                            dropped_unanchored.append(num)
+                    articles = kept
 
         articles, dropped_unanchored = _restrict_explicit_articles(articles, explicit_numbers, dropped_unanchored)
         if articles:
@@ -495,7 +486,7 @@ def search_legal_provision(
                 top_confidence >= MATCH_CONFIDENCE_THRESHOLD
                 and top_section
                 and str(top_section.get("body", "")).strip()
-                and summary_supplement_allowed(top_section, query, quotes, explicit_numbers)
+                and summary_supplement_allowed(top_section, effective_query, quotes, explicit_numbers)
             ):
                 matched_sections.append(dict(top_section))
                 summary_supplement = True

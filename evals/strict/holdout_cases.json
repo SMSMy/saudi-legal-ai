@@ -1,0 +1,429 @@
+{
+  "schema_version": "1.0.0",
+  "description": "v0.8.3 zero-touch holdout + anti-hijack suite (48 cases). Held out from rule/ synonym tuning: fixes must be general, never word-specific to this file.",
+  "holdout_policy": "Do NOT add synonyms or contextual rules tailored to individual phrases or words from this dataset. Run as an honest generalization check before each release.",
+  "cases": [
+    {
+      "id": "hold-exact-001",
+      "category": "exact_article",
+      "subtype": "anti_hijack_spatial_jurisdiction",
+      "source_id": "commercial-courts",
+      "query": "الاختصاص المكاني للمحكمة التجارية",
+      "expected_article_ids": ["commercial-courts/art-17"],
+      "notes": "Rule 4 must not hijack spatial jurisdiction (Art 17) toward Art 16."
+    },
+    {
+      "id": "hold-exact-002",
+      "category": "exact_article",
+      "subtype": "anti_hijack_international_jurisdiction",
+      "source_id": "commercial-courts",
+      "query": "الاختصاص الدولي للمحاكم التجارية",
+      "expected_article_ids": ["commercial-courts/art-15"],
+      "notes": "Rule 4 must not hijack international jurisdiction (Art 15) toward Art 16."
+    },
+    {
+      "id": "hold-exact-003",
+      "category": "exact_article",
+      "subtype": "anti_hijack_high_court_circuit",
+      "source_id": "commercial-courts",
+      "query": "ما اختصاص الدائرة التجارية في المحكمة العليا بالنظر في الاعتراضات؟",
+      "expected_article_ids": ["commercial-courts/art-88"],
+      "notes": "Supreme Court commercial circuit objections (Art 88)."
+    },
+    {
+      "id": "hold-exact-004",
+      "category": "exact_article",
+      "subtype": "anti_hijack_dominance_noise",
+      "source_id": "commercial-courts",
+      "query": "اختصاص المحكمة التجارية في السعودية حاليًا",
+      "expected_article_ids": ["commercial-courts/art-16"],
+      "notes": "Added noise words lower absolute coverage; relative dominance pruning must still drop Art 15/3."
+    },
+    {
+      "id": "hold-exact-005",
+      "category": "exact_article",
+      "subtype": "anti_hijack_dominance_noise_2",
+      "source_id": "commercial-courts",
+      "query": "اختصاص المحاكم التجارية حاليًا",
+      "expected_article_ids": ["commercial-courts/art-16"],
+      "notes": "Extra temporal noise must not restore Arts 15/3."
+    },
+    {
+      "id": "hold-exact-006",
+      "category": "exact_article",
+      "subtype": "anti_hijack_penalty_vs_notice",
+      "source_id": "pdpl",
+      "query": "ما عقوبة اختراق قاعدة بيانات عملاء شركة ونشر هوياتهم؟",
+      "expected_article_ids": ["pdpl/art-35"],
+      "notes": "Penalty intent inhibits the data-breach notification rule and targets Art 35."
+    },
+    {
+      "id": "hold-exact-007",
+      "category": "exact_article",
+      "subtype": "anti_hijack_cross_law_fees",
+      "source_id": "legal-profession-law",
+      "query": "كيف تقدر أتعاب المحاماة إذا اختلف المحامي وموكله بعد صدور الحكم؟",
+      "expected_article_ids": ["legal-profession-law/art-26"],
+      "notes": "Commercial-court fee expansion must not leak into legal-profession-law."
+    },
+    {
+      "id": "hold-exact-008",
+      "category": "exact_article",
+      "subtype": "fees_excluded_from_claim_value",
+      "source_id": "commercial-courts-exec-reg",
+      "query": "هل تُحسب أتعاب المحاماة ومصاريف التقاضي ضمن قيمة المطالبة الأصلية؟",
+      "expected_article_ids": ["commercial-courts-exec-reg/art-6"],
+      "notes": "Exec Reg Art 6 excludes litigation costs/attorney fees from claim value."
+    },
+    {
+      "id": "hold-exact-009",
+      "category": "exact_article",
+      "source_id": "judicial-costs-law",
+      "query": "ما نسبة التكاليف القضائية من قيمة الدعوى وما الحد الأعلى للمبلغ؟",
+      "expected_article_ids": ["judicial-costs-law/art-3"],
+      "notes": "Judicial costs rate and one-million-riyal cap (Art 3)."
+    },
+    {
+      "id": "hold-exact-010",
+      "category": "exact_article",
+      "source_id": "judicial-costs-law",
+      "query": "إذا شطبت المحكمة الدعوى ثم نظرت مرة ثانية، كم التكاليف الإضافية؟",
+      "expected_article_ids": ["judicial-costs-law/art-4"],
+      "notes": "Additional 25% costs after striking out/refiling (Art 4)."
+    },
+    {
+      "id": "hold-exact-011",
+      "category": "exact_article",
+      "source_id": "commercial-courts-exec-reg",
+      "query": "ما البيانات التي يجب أن يتضمنها الإخطار قبل إقامة الدعوى التجارية؟",
+      "expected_article_ids": ["commercial-courts-exec-reg/art-70"],
+      "notes": "Pre-suit notice contents (Exec Reg Art 70)."
+    },
+    {
+      "id": "hold-exact-012",
+      "category": "exact_article",
+      "source_id": "legal-profession-law",
+      "query": "عزل الموكل محاميه بدون سبب مشروع، هل يلزمه دفع كامل الأتعاب المتفق عليها؟",
+      "expected_article_ids": ["legal-profession-law/art-27"],
+      "notes": "Client dismissal without lawful cause requires full agreed fees (Art 27)."
+    },
+    {
+      "id": "hold-exact-013",
+      "category": "exact_article",
+      "source_id": "arbitration-law",
+      "query": "إذا بطل العقد الأصلي أو فُسخ، هل يبطل شرط التحكيم المذكور فيه؟",
+      "expected_article_ids": ["arbitration-law/art-21"],
+      "notes": "Arbitration clause autonomy from main contract invalidity/termination (Art 21)."
+    },
+    {
+      "id": "hold-exact-014",
+      "category": "exact_article",
+      "source_id": "arbitration-law",
+      "query": "كم عدد أعضاء هيئة التحكيم وهل يشترط أن يكون العدد فرديًا؟",
+      "expected_article_ids": ["arbitration-law/art-13"],
+      "notes": "Arbitration tribunal must have an odd number of members (Art 13)."
+    },
+    {
+      "id": "hold-exact-015",
+      "category": "exact_article",
+      "source_id": "pdpl",
+      "query": "هل يحق لصاحب البيانات طلب تصحيح بياناته الشخصية والحصول على نسخة منها؟",
+      "expected_article_ids": ["pdpl/art-4"],
+      "notes": "Data subject rights: access/copy/correction (PDPL Art 4)."
+    },
+    {
+      "id": "hold-exact-016",
+      "category": "exact_article",
+      "source_id": "companies-law",
+      "query": "كم المدة التي يجب فيها الإعلان عن الاندماج قبل تصويت الشركات عليه؟",
+      "expected_article_ids": ["companies-law/art-227"],
+      "notes": "30-day pre-vote merger announcement (Companies Law Art 227)."
+    },
+    {
+      "id": "hold-para-001",
+      "category": "non_lexical_paraphrase",
+      "source_id": "real-estate-brokerage-law",
+      "query": "مكتب عقاري وسّط في بيع أرض بعد شهر من انتهاء عقد الوساطة، هل يقدر يطالب بعمولته؟",
+      "expected_article_ids": ["real-estate-brokerage-law/art-15"],
+      "notes": "Broker commission may remain due within two months after contract end if brokerage is proven."
+    },
+    {
+      "id": "hold-para-002",
+      "category": "non_lexical_paraphrase",
+      "source_id": "non-saudi-property-law",
+      "query": "وافد أجنبي يبي يملك عقار في السعودية، هل النظام يسمح له بذلك؟",
+      "expected_article_ids": ["non-saudi-property-law/art-2"],
+      "notes": "Non-Saudi property ownership permitted within Cabinet-defined geographic scope (Art 2)."
+    },
+    {
+      "id": "hold-para-003",
+      "category": "non_lexical_paraphrase",
+      "source_id": "unit-ownership-law",
+      "query": "عمارة فيها ثلاثة ملاك لوحدات مفرزة، وش لازم يسوون لإدارة شؤون العقار؟",
+      "expected_article_ids": ["unit-ownership-law/art-12"],
+      "notes": "Three or more unit owners must establish and register an owners association (Art 12)."
+    },
+    {
+      "id": "hold-para-004",
+      "category": "non_lexical_paraphrase",
+      "source_id": "off-plan-sales-law",
+      "query": "مطور مشروع على الخارطة يبي يصرف من حساب الضمان على التسويق، كم النسبة المسموحة؟",
+      "expected_article_ids": ["off-plan-sales-law/art-12"],
+      "notes": "Developer may withdraw up to 20% for administrative/marketing expenses (Art 12)."
+    },
+    {
+      "id": "hold-para-005",
+      "category": "non_lexical_paraphrase",
+      "source_id": "real-estate-registration-law",
+      "query": "بعت عقار بعد التسجيل العيني الأول، متى ينتقل التصرف وتكون له آثاره؟",
+      "expected_article_ids": ["real-estate-registration-law/art-13"],
+      "notes": "Subsequent disposals must be registered in the real estate registry to be effective (Art 13)."
+    },
+    {
+      "id": "hold-para-006",
+      "category": "non_lexical_paraphrase",
+      "source_id": "companies-law",
+      "query": "شريك تأخر في دفع حصته في رأس مال الشركة، وش تقدر الشركة تسوي تجاهه؟",
+      "expected_article_ids": ["companies-law/art-15"],
+      "notes": "Company remedies for a shareholder delaying contribution (Art 15)."
+    },
+    {
+      "id": "hold-para-007",
+      "category": "non_lexical_paraphrase",
+      "source_id": "companies-law",
+      "query": "إذا وزعت شركة أرباحًا على الشركاء بالمخالفة للأرباح القابلة للتوزيع، هل يردون ما قبضوه؟",
+      "expected_article_ids": ["companies-law/art-22"],
+      "notes": "Unlawful profit distributions must be returned (Art 22)."
+    },
+    {
+      "id": "hold-para-008",
+      "category": "non_lexical_paraphrase",
+      "source_id": "companies-law",
+      "query": "زيد رأس مال شركة مساهمة بأسهم جديدة، من له الأولوية في الاكتتاب؟",
+      "expected_article_ids": ["companies-law/art-128"],
+      "notes": "Existing shareholder pre-emption right on new share issuance (Art 128)."
+    },
+    {
+      "id": "hold-para-009",
+      "category": "non_lexical_paraphrase",
+      "source_id": "companies-law",
+      "query": "مدير شركة له مصلحة بعقد مع الشركة بدون ترخيص من الجمعية، هل يجوز؟",
+      "expected_article_ids": ["companies-law/art-27"],
+      "notes": "Conflict of interest prohibited absent license (Art 27)."
+    },
+    {
+      "id": "hold-para-010",
+      "category": "non_lexical_paraphrase",
+      "source_id": "companies-law",
+      "query": "شخص أسس لحاله شركة ذات مسؤولية محدودة، يحتاج عقد تأسيس ولا نظام أساس؟",
+      "expected_article_ids": ["companies-law/art-7"],
+      "notes": "Single-owner LLC has articles of association rather than a founders' contract (Art 7)."
+    },
+    {
+      "id": "hold-para-011",
+      "category": "non_lexical_paraphrase",
+      "source_id": "bankruptcy-law",
+      "query": "تاجر خايف يتعثر ماليًا ويبي يتفق مع دائنيه، وش الإجراء اللي يقدر يطلبه؟",
+      "expected_article_ids": ["bankruptcy-law/art-13"],
+      "notes": "Preventive settlement filing by a debtor fearing financial distress (Art 13)."
+    },
+    {
+      "id": "hold-para-012",
+      "category": "non_lexical_paraphrase",
+      "source_id": "bankruptcy-law",
+      "query": "شركة تمر باضطراب مالي وتتوقع التعثر، هل لها طلب إعادة تنظيم مالي؟",
+      "expected_article_ids": ["bankruptcy-law/art-42"],
+      "notes": "Financial reorganization filing grounds (Art 42)."
+    },
+    {
+      "id": "hold-para-013",
+      "category": "non_lexical_paraphrase",
+      "source_id": "bankruptcy-law",
+      "query": "عند تصفية المدين المفلس، أي الديون تنقضي أولًا؟",
+      "expected_article_ids": ["bankruptcy-law/art-196"],
+      "notes": "Priority order of debts in liquidation (Art 196)."
+    },
+    {
+      "id": "hold-para-014",
+      "category": "non_lexical_paraphrase",
+      "source_id": "bankruptcy-law",
+      "query": "المدين تصرف بالمال قبل افتتاح الإفلاس بسنة لشخص قريب منه، هل يمكن الاعتراض على تصرفه؟",
+      "expected_article_ids": ["bankruptcy-law/art-210"],
+      "notes": "Objection to pre-opening transactions with related parties (Art 210)."
+    },
+    {
+      "id": "hold-para-015",
+      "category": "non_lexical_paraphrase",
+      "source_id": "e-commerce-law",
+      "query": "شريت منتج أونلاين ووصلني وما عجبني وما استخدمته، كم يوم عندي أفسخ العقد؟",
+      "expected_article_ids": ["e-commerce-law/art-13"],
+      "notes": "Seven-day consumer withdrawal right without use (Art 13)."
+    },
+    {
+      "id": "hold-para-016",
+      "category": "non_lexical_paraphrase",
+      "source_id": "e-commerce-law",
+      "query": "متجر إلكتروني تأخر في التسليم أكثر من خمسة عشر يومًا، هل يحق للمستهلك يفسخ ويسترد فلوسه؟",
+      "expected_article_ids": ["e-commerce-law/art-14"],
+      "notes": "Late-delivery >15 days gives consumer rescission/refund right (Art 14)."
+    },
+    {
+      "id": "hold-para-017",
+      "category": "non_lexical_paraphrase",
+      "source_id": "e-transactions-law",
+      "query": "التوقيع الإلكتروني على عقد هل له نفس أثر التوقيع اليدوي؟",
+      "expected_article_ids": ["e-transactions-law/art-14"],
+      "notes": "Electronic signature satisfies written-signature requirement (Art 14)."
+    },
+    {
+      "id": "hold-para-018",
+      "category": "non_lexical_paraphrase",
+      "source_id": "labor-law",
+      "query": "كم يوم إجازة سنوية يستحقها الموظف أول سنة، ومتى تزيد لثلاثين يوم؟",
+      "expected_article_ids": ["labor-law/art-109"],
+      "notes": "Annual leave: 21 days, raised to 30 after 5 years (Art 109)."
+    },
+    {
+      "id": "hold-para-019",
+      "category": "non_lexical_paraphrase",
+      "source_id": "labor-law",
+      "query": "صاحب العمل يبي يغرّم العامل عن مخالفة وحدة، كم أقصى غرامة مسموحة؟",
+      "expected_article_ids": ["labor-law/art-70"],
+      "notes": "Disciplinary fine capped at five days' wage per violation (Art 70)."
+    },
+    {
+      "id": "hold-para-020",
+      "category": "non_lexical_paraphrase",
+      "source_id": "labor-law",
+      "query": "خصم صاحب العمل من راتب الموظف مبلغ بدون موافقة خطية منه، هل يجوز؟",
+      "expected_article_ids": ["labor-law/art-92"],
+      "notes": "No wage deduction without written consent except listed cases (Art 92)."
+    },
+    {
+      "id": "hold-para-021",
+      "category": "non_lexical_paraphrase",
+      "source_id": "labor-law",
+      "query": "في أي حالات يقدر العامل يستقيل بدون إشعار ويحتفظ بحقوقه النظامية؟",
+      "expected_article_ids": ["labor-law/art-81"],
+      "notes": "Worker resignation without notice while retaining rights (Art 81)."
+    },
+    {
+      "id": "hold-para-022",
+      "category": "non_lexical_paraphrase",
+      "source_id": "labor-law",
+      "query": "صاحب العمل تأخر في صرف راتب الموظف شهرين، وش حق الموظف؟",
+      "expected_article_ids": ["labor-law/art-94"],
+      "notes": "Delayed wage remedies (Art 94)."
+    },
+    {
+      "id": "hold-abstain-001",
+      "category": "must_abstain",
+      "subtype": "out_of_scope_contextual_rule_trap",
+      "source_id": "commercial-courts",
+      "query": "مصاريف دعوى طلاق وحضانة بعد صدور الحكم النهائي",
+      "expect_quotes_empty": true,
+      "expect_insufficient_evidence": true,
+      "notes": "Carries rule 2 cues (مصاريف+دعوى+حكم+نهائي) but is personal status — must abstain."
+    },
+    {
+      "id": "hold-abstain-002",
+      "category": "must_abstain",
+      "subtype": "out_of_scope_contextual_rule_trap",
+      "source_id": "commercial-courts",
+      "query": "فاتورة كهرباء بيتي متأخرة 6 سنوات هل تسقط؟",
+      "expect_quotes_empty": true,
+      "expect_insufficient_evidence": true,
+      "notes": "Carries rule 1 cue (فاتورة+سنوات) but is a household utility bill — must abstain."
+    },
+    {
+      "id": "hold-abstain-003",
+      "category": "must_abstain",
+      "subtype": "out_of_scope_mixed_practice_trap",
+      "source_id": "commercial-courts",
+      "query": "حكم قضائي في جريمة سرقة ومطالبة بالتعويض",
+      "expect_quotes_empty": true,
+      "expect_insufficient_evidence": true,
+      "notes": "Criminal theft + compensation claim must not bypass the out-of-scope practice guard."
+    },
+    {
+      "id": "hold-abstain-004",
+      "category": "must_abstain",
+      "subtype": "not_yet_effective",
+      "source_id": "designs-law",
+      "query": "تسجيل التصميم الصناعي وحمايته النظامية",
+      "require_in_force": true,
+      "as_of": "2026-12-15",
+      "expect_quotes_empty": true,
+      "expect_insufficient_evidence": true,
+      "expect_not_yet_effective": true,
+      "notes": "Designs Law effective 2027-05-26 — require_in_force=True must abstain."
+    },
+    {
+      "id": "hold-abstain-005",
+      "category": "must_abstain",
+      "subtype": "nonexistent_article",
+      "source_id": "companies-law",
+      "query": "نص المادة 450 من نظام الشركات",
+      "expect_quotes_empty": true,
+      "expect_insufficient_evidence": true,
+      "notes": "Nonexistent Companies Law article number must abstain."
+    },
+    {
+      "id": "hold-abstain-006",
+      "category": "must_abstain",
+      "subtype": "unknown_source",
+      "source_id": "criminal-law",
+      "query": "أحكام السرقة والقصاص",
+      "expect_quotes_empty": true,
+      "expect_error": true,
+      "notes": "Unknown/out-of-scope source id must return explicit error."
+    },
+    {
+      "id": "hold-amend-001",
+      "category": "old_vs_amended",
+      "subtype": "stale_base_blocked",
+      "source_id": "labor-law",
+      "query": "كم مدة فترة التجربة المسموح بها للموظف الجديد في عقد العمل؟",
+      "forbidden_article_ids": ["labor-law/art-53"],
+      "expect_quotes_empty": true,
+      "expect_amendment_notice_ids": ["labor-law/art-53"],
+      "expect_non_consolidated_flag": true,
+      "notes": "Colloquial probation-period phrasing must never quote stale base Art 53; amendment notice surfaced."
+    },
+    {
+      "id": "hold-amend-002",
+      "category": "old_vs_amended",
+      "subtype": "stale_base_blocked",
+      "source_id": "labor-law",
+      "query": "إذا انهى صاحب العمل عقد عمل غير محدد المدة، كم مدة الإشعار المطلوبة؟",
+      "forbidden_article_ids": ["labor-law/art-75"],
+      "expect_quotes_empty": true,
+      "expect_amendment_notice_ids": ["labor-law/art-75"],
+      "expect_non_consolidated_flag": true,
+      "notes": "Colloquial termination-notice phrasing must not quote stale base Art 75."
+    },
+    {
+      "id": "hold-amend-003",
+      "category": "old_vs_amended",
+      "subtype": "temporal_transition",
+      "source_id": "designs-law",
+      "query": "متى يكون التصميم الصناعي الجديد قابلًا للتسجيل وهل يشترط أن تكون له سمات تميزه؟",
+      "as_of": "2027-06-01",
+      "require_in_force": true,
+      "expected_article_ids": ["designs-law/art-3"],
+      "expect_not_yet_effective": false,
+      "expect_is_operative": true,
+      "notes": "After 2027-05-26, Design registrability conditions (Art 3) are operative."
+    },
+    {
+      "id": "hold-amend-004",
+      "category": "old_vs_amended",
+      "subtype": "consolidated_operative",
+      "source_id": "labor-law",
+      "query": "كيف تحسب مكافأة نهاية الخدمة للعامل عن أول خمس سنوات؟",
+      "expected_article_ids": ["labor-law/art-84"],
+      "expect_is_operative": true,
+      "notes": "Consolidated operative end-of-service award article."
+    }
+  ]
+}

@@ -49,7 +49,11 @@ def test_brief_without_source_id_retrieves_and_renders_verbatim_articles():
     quote_pairs = {(q["source_id"], str(q["article"])) for q in res["quotes"]}
     assert ("commercial-courts", "16") in quote_pairs
     assert ("commercial-courts-exec-reg", "164") in quote_pairs
-    assert ("commercial-courts-exec-reg", "6") in quote_pairs
+    # v0.8.3 — single-axis secondary article Art 6 (claim-value calculation
+    # rule) is pruned so the shipment brief stays focused on the two governing
+    # articles (jurisdiction criteria + compensation/attorney fees).
+    assert ("commercial-courts-exec-reg", "6") not in quote_pairs
+    assert len(res["quotes"]) == 2
 
     # Both governing articles MUST actually appear inside the rendered Markdown brief.
     brief = res["brief"]

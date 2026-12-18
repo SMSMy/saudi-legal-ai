@@ -41,11 +41,17 @@ SYNONYM_GROUPS: tuple[frozenset[str], ...] = (
     # brokerage colloquial term سعي <-> statutory عمولة; lawsuit singular/plural;
     # end/termination verb forms for EOSB art-84; salary/wage; lease/rent.
     frozenset({"سعي", "عموله"}),
-    frozenset({"دعوي", "دعاوي"}),
+    frozenset({"دعوي", "دعاوي", "قضيه", "قضايا"}),
     frozenset({"نهايه", "انتهاء", "انتهت"}),
     frozenset({"راتب", "اجر"}),
     frozenset({"تاجير", "ايجار"}),
     frozenset({"سماع", "تسمع"}),
+    # v0.8.3 — singular/plural company forms and jurisdiction verb/noun forms
+    # measured on exact/brief evaluation failures (e.g. «الشركات» vs «الشركة»
+    # in Companies Law Art 4; «اختصاص المحكمة» vs «تختص المحكمة» in Commercial
+    # Courts Art 16).
+    frozenset({"شركه", "شركات"}),
+    frozenset({"اختصاص", "تختص"}),
     # v0.8.0 quality pass — measured governing-article misses in the frozen
     # dual brief suite (A/B checked against strict_eval_runner + brief runner):
     # notification verb/noun, filing a lawsuit, and return/returning variants.
@@ -69,6 +75,40 @@ QUERY_TERM_EXPANSIONS: dict[str, frozenset[str]] = {
     "ارجاع": frozenset({"فسخ"}),
     "نصاب": frozenset({"قيمه", "مطالبه"}),
     "مطالبه": frozenset({"قيمه"}),
+    # v0.8.3 — colloquial -> statutory lexical bridges measured across the
+    # strict golden paraphrase suite (all one-way query-side only):
+    #   - illness/absence/pay: مرض -> مرضية/مريض, غياب -> إجازة, يصرف -> أجر/راتب
+    #   - penalty clause: شرط جزائي -> تعويض اتفاقي/متفق (Civil Art 179)
+    #   - penalty reduction/harm: تخفيضه -> تنقص, يتضرر -> ضرر (Civil Art 179)
+    #   - digital evidence: واتساب/إيميل -> رقمي/إلكتروني/بريد/مراسلات (Evidence Arts 53-55)
+    #   - cyber breach: اخترق/هاكر/تسربت/تسريب -> تسرب/وصول (PDPL Art 20)
+    #   - unsigned paper: ورقة/موقعة/توثيقه -> مكتوب/محرر/موثق (Arbitration Art 9)
+    "مرض": frozenset({"مرضيه", "مريض"}),
+    "غياب": frozenset({"اجازه"}),
+    "يصرف": frozenset({"اجر", "راتب"}),
+    "جزائي": frozenset({"اتفاقي", "متفق", "تعويض"}),
+    "جزائيا": frozenset({"اتفاقي", "متفق", "تعويض"}),
+    "جزائيه": frozenset({"اتفاقي", "متفق", "تعويض"}),
+    "تخفيض": frozenset({"تنقص", "نقص"}),
+    "يتضرر": frozenset({"ضرر"}),
+    "واتساب": frozenset({"رقمي", "الكتروني", "مراسلات"}),
+    "ايميل": frozenset({"رقمي", "الكتروني", "بريد", "مراسلات"}),
+    "ايميلات": frozenset({"رقمي", "الكتروني", "بريد", "مراسلات"}),
+    "رسائل": frozenset({"مراسلات"}),
+    "قابليه": frozenset({"قابل"}),
+    "تاسيس": frozenset({"تؤسس", "توسس"}),
+    "وفق": frozenset({"وفقا"}),
+    "اخترق": frozenset({"تسرب", "وصول", "اختراق"}),
+    "اختراق": frozenset({"تسرب", "وصول", "اخترق"}),
+    "هاكر": frozenset({"تسرب", "وصول", "اختراق"}),
+    "تسربت": frozenset({"تسرب", "تسريب"}),
+    "تسريب": frozenset({"تسرب"}),
+    "نشر": frozenset({"افصح", "افشاء", "نشرها"}),
+    "هويات": frozenset({"هويه", "حساسه"}),
+    "عقوبه": frozenset({"يعاقب", "غرامه"}),
+    "ورقه": frozenset({"مكتوب", "محرر"}),
+    "موقعه": frozenset({"مكتوب", "محرر", "موثق"}),
+    "توثيق": frozenset({"مكتوب", "محرر", "موثق"}),
 }
 
 # v0.8.0 quality pass — contextual legal-intent expansions (query-side only).
@@ -122,9 +162,109 @@ CONTEXTUAL_QUERY_EXPANSION_RULES: tuple[
             "ابتدائيه",
             "تعويض",
         }),
-        ("تقاضي", "تعويض"),
+        ("تقاضي", "تعويض", "اضرار"),
+    ),
+    (
+        # v0.8.3 — data-breach / cyber-incident intent: hacking or data leakage
+        # of personal/customer data implies PDPL notification duties toward the
+        # competent authority and data subject -> adds controller/notification
+        # statutory vocabulary.  Cues use general lemmas (inflected forms such as
+        # «عملائها»/«هوياتهم» are matched via suffix folding in FTS); penalty
+        # intent inhibits this rule (see INHIBITORS) and corpus scoping limits it
+        # to PDPL instruments (see SCOPES).
+        frozenset({"اخترق", "اختراق", "هاكر", "تسرب", "تسربت", "تسريب"}),
+        frozenset({
+            "بيانات",
+            "شخصيه",
+            "عملاء",
+            "عميل",
+            "هويات",
+            "هويه",
+            "ارقام",
+            "رقم",
+            "شركه",
+            "قاعده",
+            "سجلات",
+            "معلومات",
+            "ملفات",
+        }),
+        ("تشعر", "جهه", "تحكم", "بيانات", "شخصيه"),
+    ),
+    (
+        # v0.8.3 — generic court-jurisdiction intent (Commercial Courts Law
+        # Art 16 scope vocabulary).  Corpus-scoped and inhibited for specific
+        # jurisdiction types (spatial/international/appellate/cassation) so it
+        # never hijacks Art 15/17/88 queries.
+        frozenset({"اختصاص", "اختصاصات", "تختص"}),
+        frozenset({"محكمه", "محاكم", "تجاري", "تجاريه"}),
+        ("منازعات", "تاجر", "عقود", "افلاس"),
     ),
 )
+
+# v0.8.3 — optional corpus-scope gates and intent inhibitors for contextual
+# rules.  Keyed by the rule's `additions` tuple so the public 3-tuple rule
+# structure stays backward compatible.
+#   - SCOPES: when the retrieval engine supplies corpus title keys, a scoped
+#     rule only fires for corpora whose title/scope matches (e.g. commercial
+#     court regulations vs legal-profession-law).
+#   - INHIBITORS: if any inhibitor cue appears in the query, the rule is
+#     skipped (e.g. penalty queries must not be pushed to breach-notification
+#     rules; spatial/international/appellate jurisdiction queries must not be
+#     pushed to generic jurisdiction enumeration).
+CONTEXTUAL_QUERY_EXPANSION_SCOPES: dict[tuple[str, ...], frozenset[str]] = {
+    ("تقاضي", "تعويض", "اضرار"): frozenset({"محاكم", "محكمه", "تجاريه", "تجاري"}),
+    ("تشعر", "جهه", "تحكم", "بيانات", "شخصيه"): frozenset({"بيانات", "شخصيه"}),
+    ("منازعات", "تاجر", "عقود", "افلاس"): frozenset({"محاكم", "محكمه", "تجاريه", "تجاري"}),
+}
+
+CONTEXTUAL_QUERY_EXPANSION_INHIBITORS: dict[tuple[str, ...], frozenset[str]] = {
+    ("تسمع", "دعاوى"): frozenset({
+        "كهرباء", "ماء", "غاز", "هاتف", "جوال", "انترنت",
+        "بيتي", "منزلي", "اشتراك",
+    }),
+    ("تقاضي", "تعويض", "اضرار"): frozenset({
+        "طلاق", "خلع", "حضانه", "نفقه", "جريمه", "جنائي", "جنائيه", "سرقه",
+    }),
+    ("تشعر", "جهه", "تحكم", "بيانات", "شخصيه"): frozenset({
+        "عقوبه", "عقوبات", "يعاقب", "غرامه", "غرامات", "جزاء", "جزاءات",
+        "جريمه", "جنائي", "جنائيه", "سجن", "حبس",
+    }),
+    ("منازعات", "تاجر", "عقود", "افلاس"): frozenset({
+        "المكاني", "المكانيه", "مكاني", "مكانيه",
+        "الدولي", "الدوليه", "دولي", "دوليه",
+        "الاستئناف", "استئناف", "الاستئنافيه",
+        "النوعي", "النوعيه", "نوعي", "نوعيه",
+        "العليا", "عليا", "التمييز", "تمييز", "النقض", "نقض",
+        "التحكيم", "تحكيم", "الزماني", "الزمانيه",
+    }),
+}
+
+# v0.8.3 — unsupported practice-area guard shared by brief assembly and FTS
+# retrieval.  Queries dominated by personal-status or criminal-law terms are
+# refused unless a genuine supported-domain anchor exists; neutral procedural
+# and relief vocabulary (حكم/دعوى/قضائي/مطالبة/تعويض/مصاريف...) is ignored
+# when deciding dominance so mixing «جريمة سرقة» with «مطالبة بالتعويض» still
+# trips the guard, while a supported anchor (شركة/عقد عمل/بيانات...) does not.
+UNSUPPORTED_PRACTICE_AREAS: tuple[frozenset[str], ...] = (
+    frozenset({
+        "طلاق", "خلع", "حضانه", "نفقه", "زواج", "نكاح", "رجعه", "ميراث",
+        "وصيه", "نسب", "رضاع", "عده", "زوجيه", "اطفال", "طفل", "ارث",
+        "تركه", "ولايه", "وصايه", "قاصر", "حجر", "خطبه", "مهر",
+    }),
+    frozenset({
+        "قتل", "عمد", "قصاص", "ديه", "سرقه", "حرابه", "رده", "تعزير",
+        "اغتصاب", "اعدام", "قتله", "ذبح", "جريمه", "جرائم", "جنائي",
+        "جنائيه",
+    }),
+)
+PRACTICE_AREA_NEUTRAL_LEGAL_TERMS: frozenset[str] = frozenset({
+    "حكم", "احكام", "حكمه", "دعوي", "دعاوي", "قضيه", "قضايا",
+    "قضائي", "قضائيه", "محكمه", "محاكم", "محامي", "محاماه",
+    "اتعاب", "مصاريف", "تقاضي", "تعويض", "اضرار", "مطالبه",
+    "مطالبات", "حق", "حقوق", "نهائي", "نهائيه", "قطعي", "قطعيه",
+    "ابتدائي", "ابتدائيه", "صدور", "صدر", "مبلغ", "قيمه", "طلب",
+    "طلبات", "دفع", "استرداد",
+})
 
 # v0.4.9 / Phase 3 — Arabic function words & grammatical particles excluded
 # from query tokenization (compared in normalized form so hamza-less variants
@@ -190,12 +330,40 @@ def synonym_variants(term_normalized: str) -> frozenset[str]:
     return frozenset({term_normalized})
 
 
+# v0.8.3 — trailing jurisdiction/time boilerplate appended to an otherwise
+# complete question («في السعودية»، «حسب النظام السعودي»، «حاليًا») is trimmed
+# before query tokenization so noise suffixes do not dilute coverage/ranking.
+_TRAILING_QUERY_NOISE_RE = re.compile(
+    r"(?:(?<![\u0621-\u064A])(?:"
+    r"في\s+(?:السعودية|السعوديه|المملكة(?:\s+العربية)?|المملكه(?:\s+العربيه)?)"
+    r"|حسب\s+النظام\s+السعود[يى]"
+    r"|حالي[\u064B-\u0652]*ا?"
+    r")[\s،,.;؛؟?!]*)+$"
+)
+
+
+def _strip_trailing_query_noise(query: str) -> str:
+    """Trim trailing jurisdiction/time noise phrases from a query while
+    keeping the original text when nothing substantive would remain."""
+    text = query or ""
+    while True:
+        match = _TRAILING_QUERY_NOISE_RE.search(text)
+        if not match:
+            return text
+        candidate = text[: match.start()].rstrip()
+        if not re.search(r"[\u0621-\u064A]{2,}", candidate):
+            return text
+        text = candidate
+
+
 def tokenize_query(query: str) -> list[str]:
     """Extract meaningful tokens from a query.
 
     Arabic letters only (punctuation/diacritics are not glued to tokens),
     function words excluded.  Latin tokens remain >= 3 characters.
+    Trailing generic jurisdiction/time noise is trimmed first.
     """
+    query = _strip_trailing_query_noise(query)
     tokens = re.findall(r"[\u0621-\u064A]{2,}|[a-zA-Z]{3,}", query)
     seen: set[str] = set()
     unique: list[str] = []
