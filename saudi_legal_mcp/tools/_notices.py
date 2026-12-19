@@ -36,6 +36,15 @@ _QUOTED_CANDIDATE_NOTE = (
     "نص تعديل مستخرج آليًا بين علامتي اقتباس من سجل هيئة الخبراء — "
     "مرشّح للمراجعة البشرية وليس نصًا موحّدًا معتمدًا للاقتباس الرسمي."
 )
+# Split multi-amendment BOE histories on article-heading boundaries, including
+# compound ordinal labels such as «المادة الثالثة والخمسون : - صدر...» (which
+# a single-token `\S+` pattern misses, causing the latest excerpt to start
+# from an older superseded decree).
+_HISTORY_SEGMENT_SPLIT_RE = re.compile(
+    r"(?=المادة\s+(?![^.:\n]{0,60}?(?:على النحو|النص الآتي|بهذه|بهذا))"
+    r"[^:\-\n]{1,60}?\s*[:\-]\s*"
+    r"(?:-|تم|صدر|عُ|عد|أض|أع|إض|إح|جر|كما|ألغ|حُ|تعديل|إضافة|حذف))"
+)
 
 
 def _enrich_related_instruments(related: list[dict]) -> list[dict]:
@@ -309,8 +318,12 @@ def _amendment_notice(article: dict) -> dict:
       - official BOE source/article URLs for verification.
     """
     history = (article.get("amendment_history") or "").strip()
-    segments = re.split(r"(?=المادة\s+\S+\s*[:-])", history)
-    latest = segments[-1].strip() if segments else history
+    segments = [
+        part.strip()
+        for part in _HISTORY_SEGMENT_SPLIT_RE.split(history)
+        if part.strip()
+    ]
+    latest = segments[-1] if segments else history
     if len(latest) > 600:
         latest = latest[:600] + "…"
     number = str(article.get("article", ""))
@@ -379,7 +392,13 @@ def _amendment_notice(article: dict) -> dict:
 
 
 def _render_amendment_notices_markdown(notices: list[dict]) -> str:
-    """Render official BOE amendment records cleanly labeled non-consolidated."""
+    """Render official BOE amendment records cleanly labeled non-consolidated.
+
+    v0.8.6: only the latest amendment (`quoted_amendment_candidate` and/or
+    `latest_history_excerpt`) is rendered in `answer_markdown` so superseded
+    older texts (e.g. Labor Art 53 M/46 «تسعين يوماً» before M/44 «مائة
+    وثمانين يوماً») never confuse readers; the full raw history remains in
+    the structured `official_amendment_history` JSON field only."""
     if not notices:
         return ""
     blocks: list[str] = ["### سجل التعديل الرسمي (ليس نصًا موحّدًا)"]
@@ -406,15 +425,15 @@ def _render_amendment_notices_markdown(notices: list[dict]) -> str:
                 + "\n".join(f"> {ln}" if ln else ">" for ln in candidate.splitlines())
                 + f"\n*{n.get('quoted_amendment_note') or _QUOTED_CANDIDATE_NOTE}*"
             )
-        full_hist = (
-            n.get("official_amendment_history")
-            or n.get("latest_history_excerpt")
+        latest_hist = (
+            n.get("latest_history_excerpt")
+            or n.get("official_amendment_history")
             or ""
         ).strip()
-        if full_hist:
+        if latest_hist:
             lines.append(
-                "**سجل التعديل الرسمي الكامل (هيئة الخبراء — ليس نصًا موحّدًا):**\n"
-                + "\n".join(f"> {ln}" if ln else ">" for ln in full_hist.splitlines())
+                "**التعديل الأحدث في سجل هيئة الخبراء (ليس نصًا موحّدًا):**\n"
+                + "\n".join(f"> {ln}" if ln else ">" for ln in latest_hist.splitlines())
             )
         links: list[str] = []
         if n.get("article_url"):

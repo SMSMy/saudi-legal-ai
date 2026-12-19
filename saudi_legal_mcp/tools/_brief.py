@@ -32,8 +32,9 @@ from saudi_legal_mcp.tools._summary_search import (
     _extract_relevant_skill_excerpt,
 )
 from saudi_legal_mcp.tools.arabic import (
-    PRACTICE_AREA_NEUTRAL_LEGAL_TERMS,
     UNSUPPORTED_PRACTICE_AREAS,
+    find_unsupported_practice_area_terms,
+    has_supported_domain_anchor,
     normalize_arabic,
     tokenize_query,
 )
@@ -487,7 +488,7 @@ _NUMERAL_WORD_TOKEN = (
     r"عشرون|عشرين|ثلاثون|ثلاثين|اربعون|اربعين|خمسون|خمسين|"
     r"ستون|ستين|سبعون|سبعين|ثمانون|ثمانين|تسعون|تسعين|"
     r"ثلاثمائه|اربعمائه|خمسمائه|ستمائه|سبعمائه|ثمانمائه|تسعمائه|"
-    r"مائه|مئه|مايه|مئتان|مئتين|مائتان|مائتين|مئات|"
+    r"مائه|مئه|مايه|مئتان|مئتين|مائتان|مائتين|مئتي|مائتي|"
     r"ثلاثه|اربعه|خمسه|سته|سبعه|ثمانيه|تسعه|عشره|"
     r"ثلاث|اربع|خمس|ست|سبع|ثمان|تسع|عشر|"
     r"الفين|الفان|الف|مليونين|مليونان|مليون|مليارين|ملياران|مليار"
@@ -731,24 +732,35 @@ def _find_clause_winners(
     as_of: Optional[str] = None,
 ) -> tuple[set[str], set[str]]:
     """Return `(clause_winning_sids, clause_winner_ids)` for independent
-    question clauses; winners must clear the relevance floor and >= 25% of
-    the brief's top score."""
+    question clauses and declarative legal-intent clauses; winners must clear
+    the relevance floor and >= 25% of the brief's top score.
+
+    v0.8.6: declarative clauses carrying distinct legal-issue intent (e.g.
+    «شروط اعتبارها تجارية والمطالبة بأتعاب المحاماة») are eligible, while
+    mere factual narration («نزاع تجاري ... حكم ابتدائي») is excluded.  For
+    multi-axis clauses (not embedded indirect questions), every paired source
+    whose focused candidate clears the floor and >= 50% of the clause winner
+    counts as a clause winner, neutralizing contextual-expansion BM25 bias."""
     if not clauses or not sids or top_score <= 0:
         return set(), set()
-    # Only genuine question clauses may force-keep a paired source; purely
-    # declarative factual clauses («بخصوص نزاع تجاري بين مؤسسة وشركة...»)
-    # describe the same dispute and must not grant a second source a pass.
     question_clauses = [c for c in clauses if _is_question_like_clause(c)]
-    if not question_clauses:
+    declarative_clauses = [
+        c for c in clauses if _is_declarative_intent_clause(c)
+    ]
+    eligible_clauses = question_clauses + [
+        c for c in declarative_clauses if c not in question_clauses
+    ]
+    if not eligible_clauses:
         return set(), set()
     min_score = top_score * 0.25
     winning_sids: set[str] = set()
     winner_ids: set[str] = set()
-    for clause in question_clauses:
+    for clause in eligible_clauses:
         req_subs = _required_substantive_hits_for_query(clause)
         if req_subs >= 999:
             continue
         n_sub_q, n_frame_q = _query_term_profile(clause)
+        multi_axis = _clause_is_multi_axis(clause)
         src_scores: list[tuple[float, str]] = []
         art_scores: list[tuple[float, str]] = []
         for sid in sids:
@@ -769,6 +781,28 @@ def _find_clause_winners(
             best_aid = str(best_art.get("id") or f"{sid}/art-{best_art.get('article')}")
             src_scores.append((best_score, sid))
             art_scores.append((best_score, best_aid))
+        if multi_axis:
+            if src_scores:
+                src_scores.sort(key=lambda x: (-x[0], x[1]))
+                clause_best_src = src_scores[0][0]
+                if clause_best_src >= min_score:
+                    for sc, sid in src_scores:
+                        if (
+                            sc >= min_score
+                            and sc >= clause_best_src * _BRIEF_MULTI_AXIS_KEEP_RATIO
+                        ):
+                            winning_sids.add(sid)
+            if art_scores:
+                art_scores.sort(key=lambda x: (-x[0], x[1]))
+                clause_best_art = art_scores[0][0]
+                if clause_best_art >= min_score:
+                    for sc, aid in art_scores:
+                        if (
+                            sc >= min_score
+                            and sc >= clause_best_art * _BRIEF_MULTI_AXIS_KEEP_RATIO
+                        ):
+                            winner_ids.add(aid)
+            continue
         if src_scores:
             src_scores.sort(key=lambda x: (-x[0], x[1]))
             best_src_score, best_sid = src_scores[0]
@@ -883,30 +917,19 @@ def _select_focused_brief_quotes(
 
 
 def _is_out_of_scope_practice_query(scenario: str) -> bool:
-    """True when the query is dominated by an unsupported practice area
-    (personal status or criminal law) with no supported-domain anchor.
+    """True when the query contains an unsupported practice-area term
+    (personal status or criminal law) with no explicit supported-domain anchor.
 
-    Neutral procedural/relief terms (حكم/دعوى/قضائي/مطالبة/تعويض/مصاريف...)
-    do not count as domain anchors, so mixing a criminal act with a
-    compensation claim still triggers abstention."""
-    substantive_keys: list[str] = []
-    for t in tokenize_query(scenario):
-        if _is_non_substantive_query_term(t):
-            continue
-        key = _normalized_token_key(t)
-        if key:
-            substantive_keys.append(key)
-    if not substantive_keys:
+    v0.8.6 fail-closed polarity: ordinary Arabic words (يحق/يجوز/الزوج/أحوال/
+    النهاية/النظام/...) never disable the guard; only explicit supported
+    anchors (شركة/تاجر/عقد عمل/عامل/بيانات شخصية/عقار/إفلاس/تحكيم/متجر...)
+    keep a mixed query searchable."""
+    terms = tokenize_query(scenario)
+    if not terms:
         return False
-    area_hit = False
-    for key in substantive_keys:
-        if any(key in area for area in _OUT_OF_SCOPE_PRACTICE_AREAS):
-            area_hit = True
-            continue
-        if key in PRACTICE_AREA_NEUTRAL_LEGAL_TERMS:
-            continue
+    if not find_unsupported_practice_area_terms(terms):
         return False
-    return area_hit
+    return not has_supported_domain_anchor(terms)
 
 
 def _required_substantive_hits_for_query(query: str) -> int:
@@ -944,11 +967,110 @@ _INDIRECT_QUESTION_LEADERS = frozenset({
 })
 # Request-style clauses that ask for information without an interrogative
 # marker («أريد معرفة...»، «أرجو توضيح...») can still be followed by a second
-# interrogative clause («...، وهل...»).
+# interrogative clause («...، وهل...»).  v0.8.6: unvocalized past/present
+# declarative verbs «حدد/وضح» are deliberately excluded because they also
+# match declarative narration («حدد العقد شروط الدفع»، «وضح الطرفان الاتفاق»).
 _QUESTION_REQUEST_LEADERS = frozenset({
     "اريد", "اود", "اطلب", "ارجو", "يرجي", "احتاج", "استفسار",
-    "معرفه", "توضيح", "اشرح", "وضح", "اذكر", "حدد",
+    "معرفه", "توضيح", "اشرح", "اذكر",
 })
+
+# v0.8.6 — declarative (non-interrogative) multi-intent clause support.
+# Agents frequently paraphrase a scenario as a declarative sentence without
+# question words (e.g. «قضية شحنة بين مؤسسة وشركة بمبلغ 5600 ريال؛ شروط
+# اعتبارها تجارية والمطالبة بأتعاب المحاماة»).  Only clauses carrying an
+# explicit legal-issue intent axis qualify — mere factual narration
+# («نزاع تجاري بين مؤسسة وشركة ... حكم ابتدائي») never does.
+_DECLARATIVE_SPLIT_STARTERS = frozenset({
+    "شروط", "ضوابط", "اختصاص", "اختصاصات", "اعتبار", "اعتبارها",
+    "معرفه", "مطالبه", "مطالبات", "اتعاب", "مصاريف", "تعويض",
+    "تقاضي", "طلب", "طلبات",
+})
+_DECLARATIVE_INTENT_AXES: tuple[frozenset[str], ...] = (
+    frozenset({
+        "اعتبار", "اعتبارها", "اختصاص", "اختصاصات", "تختص",
+        "مختصه", "نوعيه", "تعريف", "مفهوم", "اركان", "موانع",
+    }),
+    frozenset({
+        "اتعاب", "مصاريف", "تقاضي", "تعويض", "محاماه", "محامي",
+        "مطالبه", "مطالبات", "طلب", "طلبات",
+    }),
+    frozenset({
+        "مكافاه", "اجر", "راتب", "رواتب", "انهاء", "فصل",
+        "استقاله", "انذار", "اخطار", "احتساب", "استحقاق",
+        "تضمين",
+    }),
+    frozenset({
+        "بيانات", "تسرب", "تسريب", "اختراق", "افصاح", "اتلاف",
+        "حفظ",
+    }),
+    frozenset({
+        "تقادم", "سماع", "نصاب", "فسخ", "بطلان", "جزاء",
+        "جزاءات", "عقوبه", "غرامه",
+    }),
+)
+# Bare «شروط»/«ضوابط» is a generic question noun («شروط المطالبة بأتعاب
+# المحاماة»، «شروط استحقاق مكافأة نهاية الخدمة») and must not by itself hit
+# the classification axis; it counts toward axis 0 only when paired with
+# commercial/case framing («شروط تجارية»، «شروط اعتبارها تجارية»، «شروط
+# القضية التجارية»).
+_DECLARATIVE_SCOPE_PREFIX_CUES = frozenset({"شروط", "ضوابط"})
+_DECLARATIVE_SCOPE_QUALIFIERS = frozenset({"تجاريه", "تجاري", "قضيه", "دعوي"})
+# Multi-axis declarative clauses allow every paired source whose focused
+# candidate clears the floor and >= 50% of the clause winner to count as a
+# clause winner (compensating for contextual-expansion BM25 asymmetry).
+_BRIEF_MULTI_AXIS_KEEP_RATIO = 0.50
+
+
+def _clause_token_keys(clause: str) -> set[str]:
+    normalized = normalize_arabic((clause or "").lower())
+    keys = {
+        _normalized_token_key(tok)
+        for tok in _ARABIC_WORD_RE.findall(normalized)
+    }
+    keys.discard("")
+    return keys
+
+
+def _declarative_clause_axes(clause: str) -> list[int]:
+    keys = _clause_token_keys(clause)
+    if not keys:
+        return []
+    axes = [
+        idx
+        for idx, cues in enumerate(_DECLARATIVE_INTENT_AXES)
+        if keys & cues
+    ]
+    if (
+        0 not in axes
+        and keys & _DECLARATIVE_SCOPE_PREFIX_CUES
+        and keys & _DECLARATIVE_SCOPE_QUALIFIERS
+    ):
+        axes.insert(0, 0)
+    return axes
+
+
+def _is_declarative_intent_clause(clause: str) -> bool:
+    if not clause or not clause.strip():
+        return False
+    if _is_question_like_clause(clause):
+        return False
+    if _has_indirect_question_leader(clause):
+        return False
+    return bool(_declarative_clause_axes(clause))
+
+
+def _clause_is_multi_axis(clause: str) -> bool:
+    if not clause or _has_indirect_question_leader(clause):
+        return False
+    return len(_declarative_clause_axes(clause)) >= 2
+
+
+def _scenario_has_multi_axis_clauses(scenario: str, clauses: list[str]) -> bool:
+    candidates = list(clauses)
+    if not candidates and _is_declarative_intent_clause(scenario):
+        candidates = [scenario]
+    return any(_clause_is_multi_axis(c) for c in candidates)
 
 
 def _has_direct_question_marker(text: str) -> bool:
@@ -1072,10 +1194,59 @@ def _interrogative_split_breaks(segment: str) -> list[tuple[int, int]]:
     return breaks
 
 
+def _declarative_split_breaks(segment: str) -> list[tuple[int, int]]:
+    """Split a factual preamble from a following declarative legal-intent
+    clause at a comma/colon/dash separator or attached conjunction (و/ف)
+    immediately before an explicit intent starter.  Clauses already carrying
+    an intent axis are never split further (so «شروط اعتبارها تجارية
+    والمطالبة بأتعاب المحاماة» stays intact as one multi-axis clause)."""
+    tokens = list(_ARABIC_WORD_RE.finditer(segment))
+    if len(tokens) < 4:
+        return []
+    breaks: list[tuple[int, int]] = []
+    for idx, match in enumerate(tokens):
+        if idx == 0:
+            continue
+        raw_tok = match.group(0)
+        token = normalize_arabic(raw_tok.lower())
+        key = _normalized_token_key(raw_tok)
+        if key not in _DECLARATIVE_SPLIT_STARTERS:
+            continue
+        gap_start = tokens[idx - 1].end()
+        gap = segment[gap_start:match.start()]
+        has_separator = any(sep in gap for sep in ("،", ",", ":", "—", "–"))
+        attached_conj = len(token) >= 3 and token[0] in ("و", "ف")
+        if not (attached_conj or has_separator):
+            continue
+        prefix = segment[:match.start()]
+        if _has_indirect_question_leader(prefix):
+            continue
+        if _declarative_clause_axes(prefix):
+            continue
+        if len(_ARABIC_WORD_RE.findall(prefix)) < 3:
+            continue
+        end_prev = match.start()
+        start_next = match.start() + 1 if attached_conj else match.start()
+        if end_prev <= 0:
+            continue
+        if breaks and start_next <= breaks[-1][1]:
+            continue
+        breaks.append((end_prev, start_next))
+    return breaks
+
+
 def _split_segment_at_interrogatives(segment: str) -> list[str]:
-    """Split one punctuation-delimited segment into independent question
-    clauses at interrogative markers; trims punctuation separators."""
+    """Split one punctuation-delimited segment into independent question or
+    declarative-intent clauses; trims punctuation separators."""
     breaks = _interrogative_split_breaks(segment)
+    decl_breaks = _declarative_split_breaks(segment)
+    if decl_breaks:
+        merged: list[tuple[int, int]] = []
+        for b in sorted(set(breaks) | set(decl_breaks), key=lambda x: (x[0], x[1])):
+            if merged and b[0] < merged[-1][1]:
+                continue
+            merged.append(b)
+        breaks = merged
     if not breaks:
         return [segment]
     out: list[str] = []
@@ -1707,9 +1878,12 @@ def assemble_legal_brief(
     """
     evidence_parts: list[str] = []
     clauses = _extract_scenario_clauses(scenario)
+    winning_clauses = clauses
+    if not winning_clauses and _is_declarative_intent_clause(scenario):
+        winning_clauses = [scenario]
     is_multi_question_brief = _is_multi_question_scenario(
         clauses, scenario=scenario
-    )
+    ) or _scenario_has_multi_axis_clauses(scenario, clauses)
     final_quote_scores: dict[str, float] = {}
     quote_bm25: dict[str, float] = {}
 
@@ -1967,7 +2141,7 @@ def assemble_legal_brief(
                     if q.get("source_id")
                 })
                 clause_winning_sids, clause_winner_ids = _find_clause_winners(
-                    clauses,
+                    winning_clauses,
                     candidate_sids,
                     top_score=top_quote_score,
                     as_of=as_of,
@@ -2018,7 +2192,7 @@ def assemble_legal_brief(
         }
         primary_pair_sids = {source_id} | (set(quote_sids) & paired_sids)
         clause_winning_sids, clause_winner_ids = _find_clause_winners(
-            clauses,
+            winning_clauses,
             quote_sids,
             top_score=top_score_for_winners,
             as_of=as_of,
@@ -2217,7 +2391,11 @@ def assemble_legal_brief(
             operation = n.get("operation") or ""
             effective = n.get("effective_on_iso") or n.get("effective_on_hijri") or ""
             candidate = n.get("quoted_amendment_candidate") or ""
-            hist_text = n.get("official_amendment_history") or n.get("latest_history_excerpt") or ""
+            hist_text = (
+                n.get("latest_history_excerpt")
+                or n.get("official_amendment_history")
+                or ""
+            )
             notice_text += (
                 f"\n**تنبيه تعديل — المادة {n.get('article')} "
                 f"({n.get('article_label') or ''}) — سجل تعديل رسمي (ليس نصًا موحّدًا):**\n"

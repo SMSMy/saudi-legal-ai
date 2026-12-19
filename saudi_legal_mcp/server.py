@@ -1,5 +1,5 @@
 """
-server.py — Saudi Legal AI MCP Server (v0.8.5)
+server.py — Saudi Legal AI MCP Server (v0.8.6)
 Pure local retrieval for any MCP client. No external API calls, no LLM keys.
 """
 from __future__ import annotations
@@ -613,7 +613,7 @@ def search_legal_provision(
     source_id: str,
     max_sections: int = 3,
     max_chars_per_section: int = 1500,
-    require_in_force: bool = False,
+    require_in_force: bool = True,
 ) -> dict:
     """PRIMARY TOOL: Searches the Saudi legal corpus for verbatim provisions.
 
@@ -622,11 +622,13 @@ def search_legal_provision(
     `text_origin: official_verbatim`, the article number, the document
     (and article link where BOE exposes one), `fetched_at`, `status_banner`,
     and `answer_markdown`. When an instrument has a future `effective_on_iso`
-    (not yet in force), it is excluded from the operative index: setting
-    `require_in_force=True` returns `insufficient_evidence: true`, while the
-    default returns published text explicitly flagged `not_yet_effective: true`
-    and `is_operative: false`. When no local corpus exists, the hand-written
-    summary is searched and explicitly marked `hand_written_summary`.
+    (not yet in force), `require_in_force=True` (the default) fails closed
+    with `insufficient_evidence: true` and `quotes: []` so deferred 2027 laws
+    are never returned as current law unless the caller explicitly passes
+    `require_in_force=False` (which returns published text explicitly flagged
+    `not_yet_effective: true` and `is_operative: false`). When no local corpus
+    exists, the hand-written summary is searched and explicitly marked
+    `hand_written_summary`.
 
     The legacy confidence gate (0.7) still applies to SUMMARY sections only —
     it is a relative keyword score, not a probability.  Verbatim articles are
@@ -643,7 +645,7 @@ def search_legal_provision(
       - insufficient_evidence: true when nothing usable was found
       - placeholder_warning: set when summary sections contain [يحتاج تحقق]
 
-    v0.8.5 ARTICLE NUMBER EVIDENCE RULE: cite only articles actually returned
+    v0.8.6 ARTICLE NUMBER EVIDENCE RULE: cite only articles actually returned
     in `quotes[]` / `matched_sections`; never mention an article number that
     was not returned by a tool. When `insufficient_evidence` is true, abstain
     and relay the status banner instead of answering from memory.
@@ -660,7 +662,7 @@ def search_legal_provision(
         source_id:  A key from VALID_REGULATIONS (e.g. "labor-law", "pdpl").
         max_sections: Maximum sections to return (default 3).
         max_chars_per_section: Cap on returned summary body length (default 1500).
-        require_in_force: If True, refuse instruments whose effective_on_iso is in the future.
+        require_in_force: If True (default), refuse instruments whose effective_on_iso is in the future; set False explicitly to retrieve published deferred texts flagged not_yet_effective.
     """
     return _attach_server_version(search_provisions(
         query=query,
@@ -697,7 +699,7 @@ def get_legal_brief(
         text, the brief is withheld (insufficient_evidence: true)
       - placeholder_warning: attached when partial placeholder text exists
 
-    v0.8.5 briefing-control fields (independent JSON fields — never consume
+    v0.8.6 briefing-control fields (independent JSON fields — never consume
     the 4000-char brief cap and never drop any quote):
       - abstention_reason: e.g. "out_of_scope_no_legal_relevance" — abstain
         and ask for clarification instead of answering from memory.

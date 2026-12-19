@@ -1,5 +1,5 @@
 """
-verify_release.py — Legal Release Gate (v0.8.5).
+verify_release.py — Legal Release Gate (v0.8.6).
 
 Single command that runs the release checks in order and stops at the
 first failure:

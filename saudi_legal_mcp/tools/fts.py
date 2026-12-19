@@ -40,10 +40,11 @@ from saudi_legal_mcp.tools.arabic import (
     CONTEXTUAL_QUERY_EXPANSION_RULES,
     CONTEXTUAL_QUERY_EXPANSION_SCOPES,
     NON_SUBSTANTIVE_TERMS,
-    PRACTICE_AREA_NEUTRAL_LEGAL_TERMS,
     QUERY_TERM_EXPANSIONS,
     SYNONYM_GROUPS,
-    UNSUPPORTED_PRACTICE_AREAS,
+    find_unsupported_practice_area_terms,
+    has_supported_domain_anchor,
+    is_generic_practice_area_term,
     normalize_arabic,
     synonym_variants,
     tokenize_query,
@@ -406,28 +407,37 @@ def _apply_contextual_query_expansions(
 
 def _practice_area_guard_terms(base_query_terms: list[str]) -> list[str]:
     """Return original query terms from an unsupported practice area when the
-    query has no supported-domain substantive anchor (neutral procedural and
-    relief vocabulary excluded); candidates must then match at least one of
-    these area terms or be rejected."""
-    substantive = [
-        t for t in base_query_terms
-        if not _is_non_substantive_query_term(t)
-    ]
-    if not substantive:
+    query has no explicit supported-domain anchor (fail-closed by default).
+
+    v0.8.6 polarity reversal: any personal-status or criminal-law term keeps
+    the guard active regardless of surrounding ordinary Arabic words
+    (يحق/يجوز/الزوج/المنظومة/...).  The personal-status collocation «أحوال
+    شخصية» activates it only when both words co-occur in the query itself.
+    Only an explicit supported anchor (شركة/تاجر/عقد عمل/عامل/بيانات شخصية/
+    عقار/إفلاس/تحكيم/متجر...) disables it so legitimate mixed queries stay
+    searchable.  Candidates must match at least one of the returned area terms
+    (or a personal-status document collocation for «أحوال») or be rejected."""
+    if not base_query_terms:
         return []
-    area_terms: list[str] = []
-    for term in substantive:
-        keys: set[str] = set()
-        for key in _context_term_variants(term):
-            keys.add(key)
-            keys.update(synonym_variants(key))
-        if any(keys & area for area in UNSUPPORTED_PRACTICE_AREAS):
-            area_terms.append(term)
-            continue
-        if keys & PRACTICE_AREA_NEUTRAL_LEGAL_TERMS:
-            continue
+    area_terms = find_unsupported_practice_area_terms(base_query_terms)
+    if not area_terms:
+        return []
+    if has_supported_domain_anchor(base_query_terms):
         return []
     return area_terms
+
+
+def _has_personal_status_collocation(norm_body: str) -> bool:
+    """True when a normalize_for_fts body contains an adjacent personal-status
+    collocation («احوال شخصيه» / reverse).  Generic occurrences such as «في
+    الأحوال الآتية» or «الأحوال؛ ... الشخصية الاعتبارية» never qualify."""
+    toks = norm_body.split()
+    for a, b in zip(toks, toks[1:]):
+        if (a == "احوال" and b.startswith("شخصي")) or (
+            b == "احوال" and a.startswith("شخصي")
+        ):
+            return True
+    return False
 
 
 def expand_query_term(term: str) -> list[str]:
@@ -1114,8 +1124,21 @@ class CorpusFTSIndex:
         )
         compiled_terms = _compile_query_terms(query_terms) if query_terms else []
         area_guard_terms = _practice_area_guard_terms(base_query_terms)
+        area_guard_specific_terms = [
+            t for t in area_guard_terms if not is_generic_practice_area_term(t)
+        ]
+        area_guard_ambiguous_terms = [
+            t for t in area_guard_terms if is_generic_practice_area_term(t)
+        ]
         area_guard_compiled = (
-            _compile_query_terms(area_guard_terms) if area_guard_terms else []
+            _compile_query_terms(area_guard_specific_terms)
+            if area_guard_specific_terms
+            else []
+        )
+        area_guard_ambiguous_compiled = (
+            _compile_query_terms(area_guard_ambiguous_terms)
+            if area_guard_ambiguous_terms
+            else []
         )
         hints = hint_numbers or set()
         explicit = explicit_numbers or set()
@@ -1183,12 +1206,28 @@ class CorpusFTSIndex:
             # Practice-area guard: an unsupported-practice query (personal
             # status / criminal law with no supported anchor) only matches
             # candidates that actually contain one of its practice-area terms.
+            # Generic «أحوال» alone only counts inside a personal-status
+            # collocation («الأحوال الشخصية») so commercial articles using
+            # «في الأحوال الآتية» never leak through.
             if (
-                area_guard_compiled
+                (area_guard_compiled or area_guard_ambiguous_compiled)
                 and not explicit
-                and _count_compiled_hits(doc_idx, area_guard_compiled) == 0
             ):
-                continue
+                guard_hit = (
+                    bool(area_guard_compiled)
+                    and _count_compiled_hits(doc_idx, area_guard_compiled) > 0
+                )
+                if (
+                    not guard_hit
+                    and area_guard_ambiguous_compiled
+                    and _count_compiled_hits(
+                        doc_idx, area_guard_ambiguous_compiled
+                    ) > 0
+                    and _has_personal_status_collocation(norm_body)
+                ):
+                    guard_hit = True
+                if not guard_hit:
+                    continue
             base_score = _count_compiled_hits(doc_idx, compiled_terms) if compiled_terms else 0
             substantive_hits = (
                 _count_compiled_hits(doc_idx, substantive_compiled_terms)

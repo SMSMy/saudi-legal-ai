@@ -138,7 +138,11 @@ def test_labor_art_2_surfaces_full_non_truncated_amendment_history_never_in_quot
 
     md = res.get("answer_markdown") or ""
     assert "سجل التعديل الرسمي (ليس نصًا موحّدًا)" in md
-    assert full_hist[:120] in md
+    # v0.8.6: full raw BOE history stays in `official_amendment_history`
+    # (JSON only); answer_markdown renders only the latest amendment so older
+    # superseded texts never confuse readers.
+    assert n2["latest_history_excerpt"] in md
+    assert full_hist[:120] not in md
     assert full_hist[-80:] in md
     # Amendment section must appear BEFORE the final disclaimer.
     assert md.find("سجل التعديل الرسمي (ليس نصًا موحّدًا)") < md.rfind("**إخلاء المسؤولية:**")

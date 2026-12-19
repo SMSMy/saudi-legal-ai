@@ -47,7 +47,8 @@ from saudi_legal_mcp.tools._summary_search import (
 )
 from saudi_legal_mcp.tools.arabic import (
     ARABIC_STOPWORDS, SYNONYM_GROUPS, normalize_arabic, normalize_phrase,
-    strip_diacritics, strip_placeholders, synonym_variants, tokenize_query,
+    requests_current_in_force, strip_diacritics, strip_placeholders,
+    synonym_variants, tokenize_query,
 )
 from saudi_legal_mcp.tools.catalog import (
     allows_verbatim_quotes, browser_optional_guidance,
@@ -313,7 +314,7 @@ def search_legal_provision(
     apply_confidence_gate: bool = False,
     prefer_corpus: bool = True,
     as_of: Optional[str] = None,
-    require_in_force: bool = False,
+    require_in_force: Optional[bool] = None,
 ) -> dict:
     """Search a source for the best legal provisions.
 
@@ -327,6 +328,9 @@ def search_legal_provision(
     fails closed (`insufficient_evidence: True`); otherwise explicit queries
     return published upcoming articles clearly marked `not_yet_effective: True`,
     `instrument_status: "not_yet_effective"`, and `is_operative: False`.
+    When `require_in_force` is omitted (`None`), queries carrying an explicit
+    current-time cue («الآن»، «حاليًا»، «النافذة»، «السارية») fail closed;
+    the MCP server tool defaults to `require_in_force=True` entirely.
 
     `apply_confidence_gate` applies the legacy 0.7 relative-score gate to
     SUMMARY sections only.  It is not applied to verbatim articles: a verbatim
@@ -339,6 +343,9 @@ def search_legal_provision(
             "valid_options": sorted(VALID_REGULATIONS),
             "disclaimer": DISCLAIMER,
         }
+
+    if require_in_force is None:
+        require_in_force = requests_current_in_force(query)
 
     source_path = get_repo_path() / "sources" / f"{source_id}.md"
     if not source_path.exists():

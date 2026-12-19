@@ -239,17 +239,22 @@ CONTEXTUAL_QUERY_EXPANSION_INHIBITORS: dict[tuple[str, ...], frozenset[str]] = {
     }),
 }
 
-# v0.8.3 — unsupported practice-area guard shared by brief assembly and FTS
-# retrieval.  Queries dominated by personal-status or criminal-law terms are
-# refused unless a genuine supported-domain anchor exists; neutral procedural
-# and relief vocabulary (حكم/دعوى/قضائي/مطالبة/تعويض/مصاريف...) is ignored
-# when deciding dominance so mixing «جريمة سرقة» with «مطالبة بالتعويض» still
-# trips the guard, while a supported anchor (شركة/عقد عمل/بيانات...) does not.
+# v0.8.6 — fail-closed unsupported practice-area guard shared by brief
+# assembly and FTS retrieval.  Any personal-status or criminal-law term keeps
+# the guard active by default across arbitrary Arabic wording; it is disabled
+# ONLY when the query carries an explicit supported-domain anchor (شركة/تاجر/
+# عقد عمل/عامل/بيانات شخصية/عقار/إفلاس/تحكيم/متجر...).  Neutral procedural and
+# relief vocabulary can never disable the guard.
+# «أحوال» is NOT a standalone area term (ordinary legal prose: «الأحوال التي
+# يجوز فيها فسخ العقد» / «أحوال بطلان العقد»); it activates the guard only as
+# the query collocation «أحوال شخصية/شخصي».
 UNSUPPORTED_PRACTICE_AREAS: tuple[frozenset[str], ...] = (
     frozenset({
         "طلاق", "خلع", "حضانه", "نفقه", "زواج", "نكاح", "رجعه", "ميراث",
         "وصيه", "نسب", "رضاع", "عده", "زوجيه", "اطفال", "طفل", "ارث",
         "تركه", "ولايه", "وصايه", "قاصر", "حجر", "خطبه", "مهر",
+        "زوج", "زوجه", "زوجته", "زوجتي", "زوجين", "زوجان", "زوجات",
+        "ازواج", "طليق", "طليقه", "طليقته", "طليقتي",
     }),
     frozenset({
         "قتل", "عمد", "قصاص", "ديه", "سرقه", "حرابه", "رده", "تعزير",
@@ -257,6 +262,8 @@ UNSUPPORTED_PRACTICE_AREAS: tuple[frozenset[str], ...] = (
         "جنائيه",
     }),
 )
+# Kept for backwards-compatible imports; the guard no longer relies on
+# enumerating neutral Arabic words (polarity reversed in v0.8.6).
 PRACTICE_AREA_NEUTRAL_LEGAL_TERMS: frozenset[str] = frozenset({
     "حكم", "احكام", "حكمه", "دعوي", "دعاوي", "قضيه", "قضايا",
     "قضائي", "قضائيه", "محكمه", "محاكم", "محامي", "محاماه",
@@ -265,6 +272,190 @@ PRACTICE_AREA_NEUTRAL_LEGAL_TERMS: frozenset[str] = frozenset({
     "ابتدائي", "ابتدائيه", "صدور", "صدر", "مبلغ", "قيمه", "طلب",
     "طلبات", "دفع", "استرداد",
 })
+
+# v0.8.6 — explicit supported-domain anchors that disable the practice-area
+# guard for legitimate mixed queries (e.g. «شركة تبيع منتجات أطفال»).
+SUPPORTED_DOMAIN_ANCHORS: frozenset[str] = frozenset({
+    # Commercial / corporate / e-commerce / finance
+    "شركه", "شركات", "شركتين", "شركتان", "تاجر", "تجار", "تجارين",
+    "تاجرين", "تاجران", "مؤسسه", "مؤسسات", "مؤسستين", "منشاه",
+    "منشات", "منشاتين", "متجر", "متاجر", "تجاره", "فاتوره",
+    "فواتير", "شيك", "شيكات", "سند", "سندات", "كمبياله", "بضاعه",
+    "بضائع", "شحنه", "شحنات", "امتياز", "منافسه", "احتكار",
+    "بوليصه", "بنك", "بنوك", "مصرف", "مصارف", "تمويل", "قرض",
+    "قروض", "استثمار", "سوق", "اسواق", "ضريبه", "ضرائب", "جمارك",
+    "تاجير",
+    # Labor
+    "عامل", "عمال", "موظف", "موظفه", "موظفين", "موظفون", "راتب",
+    "رواتب", "مكافاه", "استقاله", "تامينات", "سعوده", "توطين",
+    # Real estate / construction
+    "عقار", "عقارات", "عقاري", "عقاريه", "ايجار", "مستاجر",
+    "مؤجر", "رهن", "رهون", "شقه", "فيلا", "ارض", "اراضي",
+    "مقاوله", "مقاول", "مقاولات",
+    # Intellectual property (generic «علامة»/«براءة» are NOT anchors by
+    # themselves: «شروط البراءة في جريمة القتل» and «علامات البلوغ» must never
+    # disable the criminal/personal-status guard; trademark/patent protection
+    # requires the paired phrases below).
+    "اختراع", "تصميم", "تصاميم", "مؤلف", "مصنف", "مصنفات", "ملكيه",
+    # Arbitration / bankruptcy
+    "تحكيم", "تحكيمي", "محتكم", "افلاس", "مفلس", "مفلسون",
+})
+
+# Light morphological-root matching for anchors (kept narrowly scoped so
+# generic court words like المحكمة / القاضي / الخصم / تجاري never match).
+SUPPORTED_DOMAIN_ANCHOR_ROOTS: tuple[str, ...] = (
+    "شركت", "مؤسست", "تاجر", "متجر", "عقار", "موظف", "عامل",
+    "تصميم", "تحكيم", "مقاول", "مستاجر", "ايجار",
+)
+
+# Multi-token anchors (both terms must appear within a 2-token window).
+SUPPORTED_DOMAIN_ANCHOR_PHRASES: tuple[frozenset[str], ...] = (
+    frozenset({"عقد", "عمل"}),
+    frozenset({"صاحب", "عمل"}),
+    frozenset({"حقوق", "مؤلف"}),
+    frozenset({"ملكيه", "فكريه"}),
+    frozenset({"غسل", "اموال"}),
+    frozenset({"تجاره", "الكترونيه"}),
+    frozenset({"براءه", "اختراع"}),
+    frozenset({"براءه", "نباتيه"}),
+    frozenset({"علامه", "تجاريه"}),
+    frozenset({"علامات", "تجاريه"}),
+)
+
+_ARABIC_SAFE_PRACTICE_PREFIXES = ("لل", "وال", "بال", "كال", "فال", "ال")
+_ARABIC_PRACTICE_PROCLITICS = ("و", "ف", "ب", "ل", "ك")
+_ARABIC_PRACTICE_PRONOUNS = ("ها", "هم", "هن", "كم", "نا", "ك")
+
+_PDPL_PARTNER_PREFIXES = ("شخصي", "عميل", "عملاء", "عملائ", "هوي", "سجلات", "حساب")
+
+
+def _practice_token_keys(term: str) -> set[str]:
+    """Return normalized prefix/proclitic lookup keys for guard & anchor checks."""
+    raw = strip_diacritics((term or "").strip().lower())
+    norm = normalize_arabic(raw)
+    if not norm:
+        return set()
+    keys: set[str] = {norm}
+    for pref in _ARABIC_SAFE_PRACTICE_PREFIXES:
+        if norm.startswith(pref) and len(norm) > len(pref) + 1:
+            keys.add(norm[len(pref):])
+            break
+    for base in list(keys):
+        if len(base) >= 4 and base[0] in _ARABIC_PRACTICE_PROCLITICS:
+            stem = base[1:]
+            if len(stem) >= 3:
+                keys.add(stem)
+                for pref in _ARABIC_SAFE_PRACTICE_PREFIXES:
+                    if stem.startswith(pref) and len(stem) > len(pref) + 1:
+                        keys.add(stem[len(pref):])
+                        break
+    for base in list(keys):
+        for suf in _ARABIC_PRACTICE_PRONOUNS:
+            if base.endswith(suf) and len(base) - len(suf) >= 3:
+                keys.add(base[: -len(suf)])
+        # Strip pronoun ه only when the raw word did not end in ta-marbuta
+        # (so «نسبة» -> «نسبه» never folds into the personal-status term «نسب»).
+        if base.endswith("ه") and len(base) >= 4 and not raw.endswith("ة"):
+            keys.add(base[:-1])
+    return {k for k in keys if len(k) >= 2}
+
+
+def find_unsupported_practice_area_terms(terms: list[str]) -> list[str]:
+    """Return query terms matching an unsupported practice area (personal
+    status or criminal law), preserving order and original spelling.
+
+    v0.8.6: bare «أحوال» is ordinary legal prose and never trips the guard;
+    the personal-status collocation «أحوال شخصية/شخصي» activates it only when
+    both words co-occur (within 2 tokens) in the query itself."""
+    found: list[str] = []
+    for term in terms:
+        keys = _practice_token_keys(term)
+        if keys and any(keys & area for area in UNSUPPORTED_PRACTICE_AREAS):
+            if term not in found:
+                found.append(term)
+    if _has_personal_status_collocation_terms(terms):
+        for term in terms:
+            if (
+                _PERSONAL_STATUS_HEAD in _practice_token_keys(term)
+                and term not in found
+            ):
+                found.append(term)
+    return found
+
+
+# Generic ambiguous area token(s): «أحوال» is ordinary legal prose («في
+# الأحوال الآتية») and signals personal status only in collocations such as
+# «الأحوال الشخصية».
+_GENERIC_AMBIGUOUS_AREA_TERMS: frozenset[str] = frozenset({"احوال"})
+_PERSONAL_STATUS_HEAD = "احوال"
+_PERSONAL_STATUS_MODIFIER_PREFIX = "شخصي"
+
+
+def _has_personal_status_collocation_terms(terms: list[str]) -> bool:
+    """True when the query contains «أحوال» paired within 2 tokens with
+    «شخصية»/«شخصي»."""
+    token_keys = [_practice_token_keys(t) for t in terms]
+    for i, keys in enumerate(token_keys):
+        if _PERSONAL_STATUS_HEAD not in keys:
+            continue
+        for j in range(max(0, i - 2), min(len(terms), i + 3)):
+            if j == i:
+                continue
+            if any(
+                k.startswith(_PERSONAL_STATUS_MODIFIER_PREFIX)
+                for k in token_keys[j]
+            ):
+                return True
+    return False
+
+
+def is_generic_practice_area_term(term: str) -> bool:
+    """True when `term` is the generic ambiguous token «أحوال» (counted only
+    after the query-level personal-status collocation activated the guard)."""
+    return bool(_practice_token_keys(term) & _GENERIC_AMBIGUOUS_AREA_TERMS)
+
+
+def has_supported_domain_anchor(terms: list[str]) -> bool:
+    """True when the query carries an explicit supported-domain anchor that
+    keeps a mixed query searchable despite an incidental area term."""
+    if not terms:
+        return False
+    token_keys = [_practice_token_keys(t) for t in terms]
+    for keys in token_keys:
+        if not keys:
+            continue
+        if keys & SUPPORTED_DOMAIN_ANCHORS:
+            return True
+        if any(k.startswith(root) for k in keys for root in SUPPORTED_DOMAIN_ANCHOR_ROOTS):
+            return True
+    for phrase in SUPPORTED_DOMAIN_ANCHOR_PHRASES:
+        for i in range(len(token_keys)):
+            keys_i = token_keys[i]
+            if not keys_i:
+                continue
+            for j in range(i + 1, min(len(token_keys), i + 3)):
+                if phrase <= (keys_i | token_keys[j]):
+                    return True
+    # PDPL phrase anchor: بيانات within 2 tokens of شخصية/عميل/هوية/سجلات/حساب
+    for i, keys_i in enumerate(token_keys):
+        if not any(k.startswith("بيانات") for k in keys_i):
+            continue
+        for j in range(max(0, i - 2), min(len(token_keys), i + 3)):
+            if j == i:
+                continue
+            between_lo, between_hi = (i + 1, j) if i < j else (j + 1, i)
+            if any(
+                (token_keys[k] & {"احوال", "شخص"})
+                for k in range(between_lo, between_hi)
+            ):
+                continue
+            if any(
+                k.startswith(p)
+                for k in token_keys[j]
+                for p in _PDPL_PARTNER_PREFIXES
+            ):
+                return True
+    return False
 
 # v0.4.9 / Phase 3 — Arabic function words & grammatical particles excluded
 # from query tokenization (compared in normalized form so hamza-less variants
@@ -397,3 +588,36 @@ def normalize_phrase(s: str) -> str:
 def strip_placeholders(text: str) -> str:
     """Remove [يحتاج تحقق ...] placeholder markers from text."""
     return re.sub(r"\[يحتاج تحقق[^\]]*\]", "", text)
+
+
+_CURRENT_IN_FORCE_CUES = frozenset({
+    "الان", "حاليا", "نافذ", "نافذه", "ساري", "ساريه",
+})
+
+
+def requests_current_in_force(query: str) -> bool:
+    """True when the query explicitly references the current in-force regime
+    («الآن»، «حاليًا»، «النافذة»، «السارية») so deferred future laws are
+    refused automatically even when `require_in_force` is not passed.
+
+    Tokenizes the raw query text directly (never `tokenize_query`) so trailing
+    query-noise stripping cannot discard a sentence-final «حاليًا»."""
+    raw_text = strip_diacritics(query or "")
+    for tok in re.findall(r"[\u0621-\u064A]{2,}", raw_text):
+        norm = normalize_arabic(tok.lower())
+        candidates: set[str] = {norm}
+        for pref in ("وال", "بال", "فال", "لل", "ال"):
+            if norm.startswith(pref) and len(norm) > len(pref) + 1:
+                candidates.add(norm[len(pref):])
+                break
+        for base in list(candidates):
+            if len(base) >= 4 and base[0] in ("و", "ف", "ب", "ل"):
+                stem = base[1:]
+                candidates.add(stem)
+                for pref in ("وال", "بال", "فال", "لل", "ال"):
+                    if stem.startswith(pref) and len(stem) > len(pref) + 1:
+                        candidates.add(stem[len(pref):])
+                        break
+        if candidates & _CURRENT_IN_FORCE_CUES:
+            return True
+    return False
