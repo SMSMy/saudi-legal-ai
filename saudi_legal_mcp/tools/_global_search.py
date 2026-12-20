@@ -42,6 +42,7 @@ from saudi_legal_mcp.tools.provenance import (
 )
 from saudi_legal_mcp.tools.schemas import human_status
 from saudi_legal_mcp.tools.skills import VALID_DOMAINS
+from saudi_legal_mcp.tools.xrefs import related_articles_for
 
 
 def search_global_provision(
@@ -147,6 +148,7 @@ def search_global_provision(
             "commentary": [],
             "sources_consulted": [],
             "related_instruments": [],
+            "related_articles": [],
             "temporal_routing": [],
             "freshness_summary": build_freshness_summary([]),
             "status_banner": banner,
@@ -229,6 +231,11 @@ def search_global_provision(
         "commentary": [],
         "sources_consulted": sources_consulted,
         "related_instruments": related,
+        "related_articles": related_articles_for(
+            [str(q.get("id") or "") for q in quotes if q.get("id")],
+            limit=10,
+            exclude_ids={str(q.get("id") or "") for q in quotes if q.get("id")},
+        ),
         "temporal_routing": temporal,
         "freshness_summary": build_freshness_summary(freshness_rows),
         "status_banner": banner,

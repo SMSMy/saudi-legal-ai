@@ -1,11 +1,13 @@
 """
-verify_release.py — Legal Release Gate (v0.8.6).
+verify_release.py — Legal Release Gate (v0.9.0).
 
 Single command that runs the release checks in order and stops at the
 first failure:
 
   1. generate_manifests.py --check   (stale manifests = hard failure)
   2. validate_manifests.py           (SHA/legal-field validation)
+  2.5 article_xrefs.json             (build_xrefs.py --check + broken_xrefs == 0)
+  2.6 version sync                   (pyproject.toml == __init__.py == README.md == ROADMAP.md)
   3. pytest tests/ -q                (must stay green; count must not drop)
   3.5 Phase A golden cases           (stale-wins & ranking hard gate)
   4. strict_eval_runner.py           (Phase 3 strict corpus-first golden eval:
@@ -22,7 +24,11 @@ first failure:
                                       zero stale/deferred leaks, 100% citation
                                       honesty, and abstention invariants — hard
                                       failure; overall pass rate NOT locked)
-  5. eval_runner.py                  (legacy 104q summary-path regression check
+  4.7 holdout_v2.json                (v0.9.0 frozen holdout_v2 safety gate:
+                                      zero stale/deferred leaks, 100% citation
+                                      honesty, and abstention invariants — hard
+                                      failure; overall pass rate NOT locked)
+  5. eval_runner.py                  (legacy 105q summary-path regression check
                                       against canonical baseline — warning only)
 
 Usage:
@@ -35,8 +41,10 @@ Exit codes:
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).parent.parent
@@ -46,6 +54,7 @@ BASELINE_PATH = REPO_ROOT / "evals" / "metrics" / "results" / "baseline_v04_7_fu
 STRICT_BASELINE_PATH = REPO_ROOT / "evals" / "metrics" / "results" / "strict_eval_baseline.json"
 BRIEF_BASELINE_PATH = REPO_ROOT / "evals" / "metrics" / "results" / "brief_eval_baseline.json"
 HOLDOUT_CASES_PATH = REPO_ROOT / "evals" / "strict" / "holdout_cases.json"
+HOLDOUT_V2_CASES_PATH = REPO_ROOT / "evals" / "strict" / "holdout_v2.json"
 
 # Relative drop (fraction) beyond which a clear warning is printed.
 # 0.01 = 1% — warning threshold, NOT a hard failure (the first three
@@ -348,6 +357,83 @@ def _run_holdout_gate() -> None:
     print("[holdout] Safety invariants and abstention gates passed [OK]")
 
 
+def _version_sync_failures(repo_root: Path = REPO_ROOT) -> list[str]:
+    """Ensure pyproject.toml, __init__.py fallback, README.md, and ROADMAP.md agree."""
+    failures: list[str] = []
+    pyproject = tomllib.loads((repo_root / "pyproject.toml").read_text(encoding="utf-8"))
+    ver = str(pyproject["project"]["version"]).strip()
+
+    init_src = (repo_root / "saudi_legal_mcp" / "__init__.py").read_text(encoding="utf-8")
+    m_init = re.search(r'__version__\s*=\s*"([^"]+)"', init_src)
+    if not m_init or m_init.group(1) != ver:
+        found = m_init.group(1) if m_init else None
+        failures.append(f"saudi_legal_mcp/__init__.py fallback={found!r} != pyproject={ver!r}")
+
+    readme = (repo_root / "README.md").read_text(encoding="utf-8")
+    if f"version-{ver}-blue" not in readme:
+        failures.append(f"README.md missing badge 'version-{ver}-blue'")
+    if f"(حاليًا `{ver}`" not in readme:
+        failures.append(f"README.md missing current version line '(حاليًا `{ver}`'")
+
+    roadmap = (repo_root / "ROADMAP.md").read_text(encoding="utf-8")
+    if f"v{ver} (أحدث إصدار رسمي" not in roadmap:
+        failures.append(f"ROADMAP.md missing status header 'v{ver} (أحدث إصدار رسمي'")
+
+    return failures
+
+
+def _run_xrefs_gate() -> None:
+    """Gate 2.5: verify article_xrefs.json is fresh, symmetric, and has 0 broken links."""
+    import os
+
+    os.environ.setdefault("REPO_PATH", str(REPO_ROOT / "saudi_legal_mcp" / "data"))
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT))
+    from saudi_legal_mcp.tools.xrefs import validate_article_xrefs
+
+    report = validate_article_xrefs()
+    if not report.get("ok"):
+        print(f"[verify_release] FAILED at step: article_xrefs validation — {report}", file=sys.stderr)
+        sys.exit(1)
+    print(
+        f"[article_xrefs] OK: articles={report['articles_with_xrefs']}, "
+        f"directed={report['directed_edges']}, broken_xrefs={report['broken_xrefs']}"
+    )
+
+
+def _run_holdout_v2_gate() -> None:
+    """Gate 4.7: run holdout_v2.json and enforce safety + abstention invariants."""
+    import os
+
+    os.environ.setdefault("REPO_PATH", str(REPO_ROOT / "saudi_legal_mcp" / "data"))
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT))
+
+    from evals.metrics.strict_eval_runner import format_human_summary, run_strict_eval
+
+    if not HOLDOUT_V2_CASES_PATH.exists():
+        print(
+            f"[verify_release] FAILED at step: holdout_v2 gate — missing {HOLDOUT_V2_CASES_PATH}",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
+    report = run_strict_eval(HOLDOUT_V2_CASES_PATH)
+    summary = format_human_summary(report).replace(
+        "Strict Golden Evaluation Summary",
+        "Holdout v2 Safety Evaluation Summary",
+        1,
+    )
+    print(summary)
+    failures = _holdout_gate_failures(report.get("metrics") or {})
+    if failures:
+        print("\n[verify_release] HOLDOUT V2 SAFETY/ABSTENTION GATE FAILURES:", file=sys.stderr)
+        for failure in failures:
+            print(f"  - {failure}", file=sys.stderr)
+        sys.exit(1)
+    print("[holdout_v2] Safety invariants and abstention gates passed [OK]")
+
+
 def main() -> None:
     py = sys.executable
 
@@ -356,6 +442,20 @@ def main() -> None:
 
     # ── Gate 2: manifest validation ──────────────────────────────────────────
     _run("manifest validation", [py, "scripts/validate_manifests.py"], REPO_ROOT)
+
+    # ── Gate 2.5: deterministic article_xrefs.json integrity ─────────────────
+    _run("article_xrefs --check", [py, "scripts/build_xrefs.py", "--check"], REPO_ROOT)
+    _run_xrefs_gate()
+
+    # ── Gate 2.6: version synchronization across package & public docs ───────
+    print("\n[version sync] Checking pyproject.toml / __init__.py / README.md / ROADMAP.md ...")
+    ver_failures = _version_sync_failures()
+    if ver_failures:
+        print("[verify_release] FAILED at step: version sync", file=sys.stderr)
+        for vf in ver_failures:
+            print(f"  - {vf}", file=sys.stderr)
+        sys.exit(1)
+    print("[version sync] All version references match [OK]")
 
     # ── Gate 3: unit tests ───────────────────────────────────────────────────
     _run("pytest", [py, "-m", "pytest", "tests/", "-q", "--tb=short"], REPO_ROOT)
@@ -391,6 +491,10 @@ def main() -> None:
     # ── Gate 4.6: zero-touch holdout safety + abstention gate (HARD GATE) ──
     print("\n[holdout] Running holdout safety/abstention gate ...")
     _run_holdout_gate()
+
+    # ── Gate 4.7: frozen holdout_v2 safety + abstention gate (HARD GATE) ────
+    print("\n[holdout_v2] Running holdout_v2 safety/abstention gate ...")
+    _run_holdout_v2_gate()
 
     # ── Gate 5: legacy summary eval metrics vs canonical baseline ────────────
     print("\n[eval] Running legacy eval_runner.py ...")

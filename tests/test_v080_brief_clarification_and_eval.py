@@ -117,7 +117,7 @@ def test_brief_eval_hard_gates_and_baseline_pass():
     assert baseline_metrics["slice_b_requirement_failure_count"] == 0
     assert baseline_metrics["slice_c_requirement_failure_count"] == 0
     assert baseline_metrics["governing_article_miss_count"] == 0
-    assert baseline_metrics["governing_article_checked_count"] == 11
+    assert baseline_metrics["governing_article_checked_count"] == 12
     assert baseline_metrics["governing_article_rate"] == 1.0
 
     hard_failures, _warnings = ber.check_gates(
@@ -456,5 +456,5 @@ def test_release_gate_ci_and_evidence_wire_brief_eval_baseline():
     assert bm["slice_b_requirement_failure_count"] == 0
     assert bm["slice_c_requirement_failure_count"] == 0
     assert bm["governing_article_miss_count"] == 0
-    assert bm["governing_article_checked_count"] == 11
+    assert bm["governing_article_checked_count"] == 12
     assert bm["governing_article_rate"] == 1.0

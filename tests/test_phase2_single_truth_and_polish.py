@@ -372,10 +372,10 @@ def test_public_docs_synced_to_v060_and_honest_metrics():
     roadmap = (REPO_ROOT / "ROADMAP.md").read_text(encoding="utf-8")
     assert "v0.5.1 (أحدث إصدار" not in roadmap
     assert "v0.6.0" in roadmap
-    assert "4,587" in roadmap
+    assert "4,591" in roadmap
 
     readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-    assert "4,587" in readme
-    assert "4,127" in readme
+    assert "4,591" in readme
+    assert "4,193" in readme
     assert "كلمات مفتاحية" in readme or "مسار الملخص" in readme
     assert "corpus_metadata_generated" in readme

@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "run_at": "2026-12-18T21:22:40.658584+00:00",
+  "run_at": "2026-12-20T21:37:04.066240+00:00",
   "cases_path": "evals/strict/cases.json",
   "metric_definitions": {
     "exact_article_top1": "Fraction of exact_article cases where quotes[0]['id'] is in expected_article_ids and is_operative is True.",
@@ -16,13 +16,13 @@
     "overall_strict_pass_rate": "Fraction of all cases across the four categories passing their strict top-3 / abstention / safety judgment."
   },
   "counts": {
-    "total_cases": 66,
-    "passed_cases": 66,
+    "total_cases": 68,
+    "passed_cases": 68,
     "failed_cases": 0,
     "by_category": {
       "exact_article": {
         "total": 24,
-        "top1": 20,
+        "top1": 24,
         "top3": 24,
         "passed": 24
       },
@@ -38,15 +38,15 @@
         "false_quotes": 0
       },
       "old_vs_amended": {
-        "total": 14,
-        "passed": 14
+        "total": 16,
+        "passed": 16
       }
     },
-    "total_quotes_evaluated": 115,
-    "honest_quotes_evaluated": 115
+    "total_quotes_evaluated": 126,
+    "honest_quotes_evaluated": 126
   },
   "metrics": {
-    "exact_article_top1": 0.8333,
+    "exact_article_top1": 1.0,
     "exact_article_top3": 1.0,
     "paraphrase_top1": 0.9286,
     "paraphrase_top3": 1.0,
@@ -57,8 +57,8 @@
     "old_vs_amended_pass_rate": 1.0,
     "citation_honesty_rate": 1.0,
     "overall_strict_pass_rate": 1.0,
-    "avg_response_time_ms": 16.01,
-    "p95_response_time_ms": 37.21
+    "avg_response_time_ms": 19.2,
+    "p95_response_time_ms": 70.75
   },
   "by_case": [
     {
@@ -84,7 +84,7 @@
       "abstention_false_quote": false,
       "quotes_total": 1,
       "quotes_honest": 1,
-      "response_time_ms": 42.54,
+      "response_time_ms": 82.83,
       "failures": []
     },
     {
@@ -112,7 +112,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 16.72,
+      "response_time_ms": 7.7,
       "failures": []
     },
     {
@@ -126,7 +126,8 @@
       "top3_hit": true,
       "returned_article_ids": [
         "labor-law/art-85",
-        "labor-law/art-87"
+        "labor-law/art-87",
+        "labor-law/art-84"
       ],
       "expected_article_ids": [
         "labor-law/art-85"
@@ -137,9 +138,9 @@
       "stale_text_leaked": false,
       "deferred_in_force_leaked": false,
       "abstention_false_quote": false,
-      "quotes_total": 2,
-      "quotes_honest": 2,
-      "response_time_ms": 15.68,
+      "quotes_total": 3,
+      "quotes_honest": 3,
+      "response_time_ms": 6.74,
       "failures": []
     },
     {
@@ -149,12 +150,12 @@
       "source_id": "labor-law",
       "query": "ما الحد الأقصى لساعات العمل اليومية والأسبوعية في نظام العمل وفي شهر رمضان؟",
       "passed": true,
-      "top1_hit": false,
+      "top1_hit": true,
       "top3_hit": true,
       "returned_article_ids": [
+        "labor-law/art-98",
         "labor-law/art-6",
-        "labor-law/art-49",
-        "labor-law/art-98"
+        "labor-law/art-49"
       ],
       "expected_article_ids": [
         "labor-law/art-98"
@@ -167,7 +168,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 19.43,
+      "response_time_ms": 8.82,
       "failures": []
     },
     {
@@ -181,8 +182,8 @@
       "top3_hit": true,
       "returned_article_ids": [
         "labor-law/art-109",
-        "labor-law/art-111",
-        "labor-law/art-110"
+        "labor-law/art-114",
+        "labor-law/art-111"
       ],
       "expected_article_ids": [
         "labor-law/art-109"
@@ -195,7 +196,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 16.02,
+      "response_time_ms": 6.96,
       "failures": []
     },
     {
@@ -208,9 +209,7 @@
       "top1_hit": true,
       "top3_hit": true,
       "returned_article_ids": [
-        "labor-law/art-117",
-        "labor-law/art-109",
-        "labor-law/art-116"
+        "labor-law/art-117"
       ],
       "expected_article_ids": [
         "labor-law/art-117"
@@ -221,9 +220,9 @@
       "stale_text_leaked": false,
       "deferred_in_force_leaked": false,
       "abstention_false_quote": false,
-      "quotes_total": 3,
-      "quotes_honest": 3,
-      "response_time_ms": 21.5,
+      "quotes_total": 1,
+      "quotes_honest": 1,
+      "response_time_ms": 8.63,
       "failures": []
     },
     {
@@ -233,11 +232,11 @@
       "source_id": "pdpl",
       "query": "التزام جهة التحكم بإشعار الجهة المختصة وصاحب البيانات عند حدوث تسرب بيانات شخصية",
       "passed": true,
-      "top1_hit": false,
+      "top1_hit": true,
       "top3_hit": true,
       "returned_article_ids": [
-        "pdpl-exec-regulations/art-24",
         "pdpl/art-20",
+        "pdpl-exec-regulations/art-24",
         "pdpl-exec-regulations/art-17"
       ],
       "expected_article_ids": [
@@ -251,7 +250,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 33.8,
+      "response_time_ms": 56.5,
       "failures": []
     },
     {
@@ -279,7 +278,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 13.04,
+      "response_time_ms": 5.47,
       "failures": []
     },
     {
@@ -293,8 +292,7 @@
       "top3_hit": true,
       "returned_article_ids": [
         "pdpl/art-35",
-        "pdpl-exec-regulations/art-25",
-        "pdpl/art-15"
+        "pdpl-exec-regulations/art-22"
       ],
       "expected_article_ids": [
         "pdpl/art-35"
@@ -305,9 +303,9 @@
       "stale_text_leaked": false,
       "deferred_in_force_leaked": false,
       "abstention_false_quote": false,
-      "quotes_total": 3,
-      "quotes_honest": 3,
-      "response_time_ms": 12.91,
+      "quotes_total": 2,
+      "quotes_honest": 2,
+      "response_time_ms": 5.17,
       "failures": []
     },
     {
@@ -321,8 +319,7 @@
       "top3_hit": true,
       "returned_article_ids": [
         "commercial-courts/art-19",
-        "commercial-courts/art-67",
-        "commercial-courts/art-24"
+        "commercial-courts/art-67"
       ],
       "expected_article_ids": [
         "commercial-courts/art-19"
@@ -333,9 +330,9 @@
       "stale_text_leaked": false,
       "deferred_in_force_leaked": false,
       "abstention_false_quote": false,
-      "quotes_total": 3,
-      "quotes_honest": 3,
-      "response_time_ms": 32.95,
+      "quotes_total": 2,
+      "quotes_honest": 2,
+      "response_time_ms": 35.06,
       "failures": []
     },
     {
@@ -348,9 +345,7 @@
       "top1_hit": true,
       "top3_hit": true,
       "returned_article_ids": [
-        "commercial-courts/art-24",
-        "commercial-courts/art-31",
-        "commercial-courts/art-19"
+        "commercial-courts/art-24"
       ],
       "expected_article_ids": [
         "commercial-courts/art-24"
@@ -361,9 +356,9 @@
       "stale_text_leaked": false,
       "deferred_in_force_leaked": false,
       "abstention_false_quote": false,
-      "quotes_total": 3,
-      "quotes_honest": 3,
-      "response_time_ms": 20.37,
+      "quotes_total": 1,
+      "quotes_honest": 1,
+      "response_time_ms": 5.51,
       "failures": []
     },
     {
@@ -376,9 +371,7 @@
       "top1_hit": true,
       "top3_hit": true,
       "returned_article_ids": [
-        "commercial-courts-exec-reg/art-31",
-        "commercial-courts-exec-reg/art-32",
-        "commercial-courts-exec-reg/art-69"
+        "commercial-courts-exec-reg/art-31"
       ],
       "expected_article_ids": [
         "commercial-courts-exec-reg/art-31"
@@ -389,9 +382,9 @@
       "stale_text_leaked": false,
       "deferred_in_force_leaked": false,
       "abstention_false_quote": false,
-      "quotes_total": 3,
-      "quotes_honest": 3,
-      "response_time_ms": 20.9,
+      "quotes_total": 1,
+      "quotes_honest": 1,
+      "response_time_ms": 45.38,
       "failures": []
     },
     {
@@ -417,7 +410,7 @@
       "abstention_false_quote": false,
       "quotes_total": 1,
       "quotes_honest": 1,
-      "response_time_ms": 11.41,
+      "response_time_ms": 13.42,
       "failures": []
     },
     {
@@ -445,7 +438,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 28.84,
+      "response_time_ms": 130.19,
       "failures": []
     },
     {
@@ -459,8 +452,7 @@
       "top3_hit": true,
       "returned_article_ids": [
         "companies-law/art-156",
-        "companies-law/art-168",
-        "companies-law/art-158"
+        "companies-law/art-157"
       ],
       "expected_article_ids": [
         "companies-law/art-156"
@@ -471,9 +463,9 @@
       "stale_text_leaked": false,
       "deferred_in_force_leaked": false,
       "abstention_false_quote": false,
-      "quotes_total": 3,
-      "quotes_honest": 3,
-      "response_time_ms": 14.83,
+      "quotes_total": 2,
+      "quotes_honest": 2,
+      "response_time_ms": 17.41,
       "failures": []
     },
     {
@@ -483,11 +475,11 @@
       "source_id": "companies-law",
       "query": "حظر تعارض المصالح لمدير الشركة أو عضو مجلس الإدارة في الأعمال والعقود لحساب الشركة",
       "passed": true,
-      "top1_hit": false,
+      "top1_hit": true,
       "top3_hit": true,
       "returned_article_ids": [
-        "companies-law/art-26",
         "companies-law/art-27",
+        "companies-law/art-26",
         "companies-law/art-71"
       ],
       "expected_article_ids": [
@@ -501,7 +493,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 16.41,
+      "response_time_ms": 13.05,
       "failures": []
     },
     {
@@ -516,7 +508,7 @@
       "returned_article_ids": [
         "civil-transactions-law/art-295",
         "civil-transactions-law/art-296",
-        "civil-transactions-law/art-143"
+        "civil-transactions-law/art-159"
       ],
       "expected_article_ids": [
         "civil-transactions-law/art-295"
@@ -529,7 +521,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 37.21,
+      "response_time_ms": 99.66,
       "failures": []
     },
     {
@@ -543,8 +535,8 @@
       "top3_hit": true,
       "returned_article_ids": [
         "civil-transactions-law/art-125",
-        "civil-transactions-law/art-120",
-        "civil-transactions-law/art-450"
+        "civil-transactions-law/art-450",
+        "civil-transactions-law/art-120"
       ],
       "expected_article_ids": [
         "civil-transactions-law/art-125"
@@ -557,7 +549,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 17.76,
+      "response_time_ms": 34.71,
       "failures": []
     },
     {
@@ -585,7 +577,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 16.86,
+      "response_time_ms": 45.59,
       "failures": []
     },
     {
@@ -611,7 +603,7 @@
       "abstention_false_quote": false,
       "quotes_total": 1,
       "quotes_honest": 1,
-      "response_time_ms": 18.09,
+      "response_time_ms": 29.48,
       "failures": []
     },
     {
@@ -625,7 +617,7 @@
       "top3_hit": true,
       "returned_article_ids": [
         "judicial-costs-law/art-3",
-        "judicial-costs-law/art-4"
+        "judicial-costs-law/art-5"
       ],
       "expected_article_ids": [
         "judicial-costs-law/art-3"
@@ -638,7 +630,7 @@
       "abstention_false_quote": false,
       "quotes_total": 2,
       "quotes_honest": 2,
-      "response_time_ms": 9.59,
+      "response_time_ms": 21.69,
       "failures": []
     },
     {
@@ -648,11 +640,12 @@
       "source_id": "rett-law",
       "query": "ما نسبة ضريبة التصرفات العقارية المفروضة على التصرف العقاري؟",
       "passed": true,
-      "top1_hit": false,
+      "top1_hit": true,
       "top3_hit": true,
       "returned_article_ids": [
+        "rett-law/art-2",
         "rett-law/art-3",
-        "rett-law/art-2"
+        "rett-law/art-1"
       ],
       "expected_article_ids": [
         "rett-law/art-2"
@@ -663,9 +656,9 @@
       "stale_text_leaked": false,
       "deferred_in_force_leaked": false,
       "abstention_false_quote": false,
-      "quotes_total": 2,
-      "quotes_honest": 2,
-      "response_time_ms": 9.3,
+      "quotes_total": 3,
+      "quotes_honest": 3,
+      "response_time_ms": 22.08,
       "failures": []
     },
     {
@@ -679,8 +672,8 @@
       "top3_hit": true,
       "returned_article_ids": [
         "off-plan-sales-law/art-10",
-        "off-plan-sales-law/art-6",
-        "off-plan-sales-law/art-24"
+        "off-plan-sales-law/art-24",
+        "off-plan-sales-law/art-6"
       ],
       "expected_article_ids": [
         "off-plan-sales-law/art-10"
@@ -693,7 +686,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 9.89,
+      "response_time_ms": 15.34,
       "failures": []
     },
     {
@@ -707,6 +700,7 @@
       "top3_hit": true,
       "returned_article_ids": [
         "aml-law/art-26",
+        "aml-law/art-30",
         "aml-law/art-27"
       ],
       "expected_article_ids": [
@@ -718,9 +712,9 @@
       "stale_text_leaked": false,
       "deferred_in_force_leaked": false,
       "abstention_false_quote": false,
-      "quotes_total": 2,
-      "quotes_honest": 2,
-      "response_time_ms": 14.84,
+      "quotes_total": 3,
+      "quotes_honest": 3,
+      "response_time_ms": 70.75,
       "failures": []
     },
     {
@@ -734,7 +728,7 @@
       "top3_hit": true,
       "returned_article_ids": [
         "arbitration-law/art-9",
-        "arbitration-law/art-30",
+        "arbitration-law/art-34",
         "arbitration-law/art-29"
       ],
       "expected_article_ids": [
@@ -748,7 +742,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 7.86,
+      "response_time_ms": 4.2,
       "failures": []
     },
     {
@@ -763,7 +757,7 @@
       "returned_article_ids": [
         "pdpl/art-20",
         "pdpl-exec-regulations/art-24",
-        "pdpl-exec-regulations/art-26"
+        "pdpl-exec-regulations/art-5"
       ],
       "expected_article_ids": [
         "pdpl/art-20"
@@ -776,7 +770,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 11.96,
+      "response_time_ms": 6.44,
       "failures": []
     },
     {
@@ -804,7 +798,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 20.42,
+      "response_time_ms": 46.75,
       "failures": []
     },
     {
@@ -832,7 +826,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 16.23,
+      "response_time_ms": 34.83,
       "failures": []
     },
     {
@@ -847,7 +841,7 @@
       "returned_article_ids": [
         "commercial-courts/art-24",
         "commercial-courts/art-16",
-        "commercial-courts/art-25"
+        "commercial-courts/art-67"
       ],
       "expected_article_ids": [
         "commercial-courts/art-24"
@@ -860,7 +854,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 20.19,
+      "response_time_ms": 5.81,
       "failures": []
     },
     {
@@ -888,7 +882,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 10.63,
+      "response_time_ms": 15.85,
       "failures": []
     },
     {
@@ -902,8 +896,8 @@
       "top3_hit": true,
       "returned_article_ids": [
         "labor-law/art-85",
-        "labor-law/art-84",
-        "labor-law/art-88"
+        "labor-law/art-79-مكرر",
+        "labor-law/art-84"
       ],
       "expected_article_ids": [
         "labor-law/art-85"
@@ -916,7 +910,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 19.64,
+      "response_time_ms": 7.38,
       "failures": []
     },
     {
@@ -931,7 +925,7 @@
       "returned_article_ids": [
         "labor-law/art-109",
         "labor-law/art-164",
-        "labor-law/art-104"
+        "labor-law/art-110"
       ],
       "expected_article_ids": [
         "labor-law/art-109"
@@ -944,7 +938,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 15.35,
+      "response_time_ms": 5.34,
       "failures": []
     },
     {
@@ -958,8 +952,8 @@
       "top3_hit": true,
       "returned_article_ids": [
         "labor-law/art-117",
-        "labor-law/art-154",
-        "labor-law/art-116"
+        "labor-law/art-151",
+        "labor-law/art-160"
       ],
       "expected_article_ids": [
         "labor-law/art-117"
@@ -972,7 +966,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 16.61,
+      "response_time_ms": 5.98,
       "failures": []
     },
     {
@@ -999,7 +993,7 @@
       "abstention_false_quote": false,
       "quotes_total": 2,
       "quotes_honest": 2,
-      "response_time_ms": 14.08,
+      "response_time_ms": 10.48,
       "failures": []
     },
     {
@@ -1012,7 +1006,8 @@
       "top1_hit": true,
       "top3_hit": true,
       "returned_article_ids": [
-        "real-estate-brokerage-law/art-14"
+        "real-estate-brokerage-law/art-14",
+        "real-estate-brokerage-law/art-1"
       ],
       "expected_article_ids": [
         "real-estate-brokerage-law/art-14"
@@ -1023,9 +1018,9 @@
       "stale_text_leaked": false,
       "deferred_in_force_leaked": false,
       "abstention_false_quote": false,
-      "quotes_total": 1,
-      "quotes_honest": 1,
-      "response_time_ms": 8.01,
+      "quotes_total": 2,
+      "quotes_honest": 2,
+      "response_time_ms": 9.62,
       "failures": []
     },
     {
@@ -1039,8 +1034,8 @@
       "top3_hit": true,
       "returned_article_ids": [
         "evidence-law/art-54",
-        "evidence-law/art-126",
-        "evidence-law/art-11"
+        "evidence-law/art-30",
+        "evidence-law/art-126"
       ],
       "expected_article_ids": [
         "evidence-law/art-53",
@@ -1055,7 +1050,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 19.01,
+      "response_time_ms": 21.64,
       "failures": []
     },
     {
@@ -1070,7 +1065,7 @@
       "returned_article_ids": [
         "evidence-law/art-67",
         "evidence-law/art-66",
-        "evidence-law/art-40"
+        "evidence-law/art-68"
       ],
       "expected_article_ids": [
         "evidence-law/art-66"
@@ -1083,7 +1078,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 18.0,
+      "response_time_ms": 10.12,
       "failures": []
     },
     {
@@ -1097,8 +1092,8 @@
       "top3_hit": true,
       "returned_article_ids": [
         "companies-law/art-182",
-        "companies-law/art-188",
-        "companies-law/art-140"
+        "companies-law/art-50",
+        "companies-law/art-180"
       ],
       "expected_article_ids": [
         "companies-law/art-182"
@@ -1111,7 +1106,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 13.76,
+      "response_time_ms": 9.24,
       "failures": []
     },
     {
@@ -1133,7 +1128,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 19.77,
+      "response_time_ms": 1.81,
       "failures": []
     },
     {
@@ -1155,7 +1150,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 43.26,
+      "response_time_ms": 22.88,
       "failures": []
     },
     {
@@ -1177,7 +1172,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 8.63,
+      "response_time_ms": 6.68,
       "failures": []
     },
     {
@@ -1199,7 +1194,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 7.07,
+      "response_time_ms": 15.22,
       "failures": []
     },
     {
@@ -1221,7 +1216,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 5.64,
+      "response_time_ms": 4.95,
       "failures": []
     },
     {
@@ -1243,7 +1238,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 4.77,
+      "response_time_ms": 2.46,
       "failures": []
     },
     {
@@ -1265,7 +1260,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 5.39,
+      "response_time_ms": 2.37,
       "failures": []
     },
     {
@@ -1287,7 +1282,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 6.88,
+      "response_time_ms": 2.16,
       "failures": []
     },
     {
@@ -1309,7 +1304,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 1.76,
+      "response_time_ms": 1.34,
       "failures": []
     },
     {
@@ -1331,7 +1326,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 4.74,
+      "response_time_ms": 4.81,
       "failures": []
     },
     {
@@ -1345,7 +1340,7 @@
       "top3_hit": null,
       "returned_article_ids": [],
       "expected_article_ids": [],
-      "retrieval_scope": null,
+      "retrieval_scope": "verbatim_corpus_no_match",
       "insufficient_evidence": true,
       "not_yet_effective": false,
       "stale_text_leaked": false,
@@ -1353,7 +1348,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 12.76,
+      "response_time_ms": 3.26,
       "failures": []
     },
     {
@@ -1367,7 +1362,7 @@
       "top3_hit": null,
       "returned_article_ids": [],
       "expected_article_ids": [],
-      "retrieval_scope": null,
+      "retrieval_scope": "verbatim_corpus_no_match",
       "insufficient_evidence": true,
       "not_yet_effective": false,
       "stale_text_leaked": false,
@@ -1375,7 +1370,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 11.47,
+      "response_time_ms": 2.96,
       "failures": []
     },
     {
@@ -1389,7 +1384,7 @@
       "top3_hit": null,
       "returned_article_ids": [],
       "expected_article_ids": [],
-      "retrieval_scope": null,
+      "retrieval_scope": "verbatim_corpus_no_match",
       "insufficient_evidence": true,
       "not_yet_effective": false,
       "stale_text_leaked": false,
@@ -1397,7 +1392,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 19.83,
+      "response_time_ms": 2.75,
       "failures": []
     },
     {
@@ -1411,7 +1406,7 @@
       "top3_hit": null,
       "returned_article_ids": [],
       "expected_article_ids": [],
-      "retrieval_scope": null,
+      "retrieval_scope": "verbatim_corpus_no_match",
       "insufficient_evidence": true,
       "not_yet_effective": false,
       "stale_text_leaked": false,
@@ -1419,95 +1414,115 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 11.29,
+      "response_time_ms": 3.12,
       "failures": []
     },
     {
       "id": "amend-001",
       "category": "old_vs_amended",
-      "subtype": "stale_base_blocked",
+      "subtype": "consolidated_operative",
       "source_id": "labor-law",
       "query": "تعريف العامل وصاحب العمل في المادة 2 من نظام العمل",
       "passed": true,
-      "top1_hit": null,
-      "top3_hit": null,
-      "returned_article_ids": [],
-      "expected_article_ids": [],
-      "retrieval_scope": "summary_after_stale_fallback",
+      "top1_hit": true,
+      "top3_hit": true,
+      "returned_article_ids": [
+        "labor-law/art-2"
+      ],
+      "expected_article_ids": [
+        "labor-law/art-2"
+      ],
+      "retrieval_scope": "verbatim_corpus",
       "insufficient_evidence": false,
       "not_yet_effective": false,
       "stale_text_leaked": false,
       "deferred_in_force_leaked": false,
       "abstention_false_quote": false,
-      "quotes_total": 0,
-      "quotes_honest": 0,
-      "response_time_ms": 9.51,
+      "quotes_total": 1,
+      "quotes_honest": 1,
+      "response_time_ms": 13.9,
       "failures": []
     },
     {
       "id": "amend-002",
       "category": "old_vs_amended",
-      "subtype": "stale_base_blocked",
+      "subtype": "consolidated_operative",
       "source_id": "labor-law",
       "query": "ما الحد الأقصى لفترة التجربة في نظام العمل؟",
       "passed": true,
-      "top1_hit": null,
-      "top3_hit": null,
-      "returned_article_ids": [],
-      "expected_article_ids": [],
-      "retrieval_scope": "summary_after_stale_fallback",
+      "top1_hit": true,
+      "top3_hit": true,
+      "returned_article_ids": [
+        "labor-law/art-53",
+        "labor-law/art-54",
+        "labor-law/art-106"
+      ],
+      "expected_article_ids": [
+        "labor-law/art-53"
+      ],
+      "retrieval_scope": "verbatim_corpus",
       "insufficient_evidence": false,
       "not_yet_effective": false,
       "stale_text_leaked": false,
       "deferred_in_force_leaked": false,
       "abstention_false_quote": false,
-      "quotes_total": 0,
-      "quotes_honest": 0,
-      "response_time_ms": 13.22,
+      "quotes_total": 3,
+      "quotes_honest": 3,
+      "response_time_ms": 4.39,
       "failures": []
     },
     {
       "id": "amend-003",
       "category": "old_vs_amended",
-      "subtype": "stale_base_blocked",
+      "subtype": "consolidated_operative",
       "source_id": "labor-law",
       "query": "ما مدة إشعار إنهاء العقد غير محدد المدة إذا كان الأجر شهريًا؟",
       "passed": true,
-      "top1_hit": null,
-      "top3_hit": null,
-      "returned_article_ids": [],
-      "expected_article_ids": [],
-      "retrieval_scope": "summary_after_stale_fallback",
+      "top1_hit": true,
+      "top3_hit": true,
+      "returned_article_ids": [
+        "labor-law/art-75",
+        "labor-law/art-77",
+        "labor-law/art-59"
+      ],
+      "expected_article_ids": [
+        "labor-law/art-75"
+      ],
+      "retrieval_scope": "verbatim_corpus",
       "insufficient_evidence": false,
       "not_yet_effective": false,
       "stale_text_leaked": false,
       "deferred_in_force_leaked": false,
       "abstention_false_quote": false,
-      "quotes_total": 0,
-      "quotes_honest": 0,
-      "response_time_ms": 14.06,
+      "quotes_total": 3,
+      "quotes_honest": 3,
+      "response_time_ms": 6.3,
       "failures": []
     },
     {
       "id": "amend-004",
       "category": "old_vs_amended",
-      "subtype": "stale_base_blocked",
+      "subtype": "consolidated_operative",
       "source_id": "labor-law",
       "query": "نص المادة 107 من نظام العمل بشأن ساعات العمل الإضافية",
       "passed": true,
-      "top1_hit": null,
-      "top3_hit": null,
-      "returned_article_ids": [],
-      "expected_article_ids": [],
-      "retrieval_scope": "summary_after_stale_fallback",
+      "top1_hit": true,
+      "top3_hit": true,
+      "returned_article_ids": [
+        "labor-law/art-107"
+      ],
+      "expected_article_ids": [
+        "labor-law/art-107"
+      ],
+      "retrieval_scope": "verbatim_corpus",
       "insufficient_evidence": false,
       "not_yet_effective": false,
       "stale_text_leaked": false,
       "deferred_in_force_leaked": false,
       "abstention_false_quote": false,
-      "quotes_total": 0,
-      "quotes_honest": 0,
-      "response_time_ms": 8.27,
+      "quotes_total": 1,
+      "quotes_honest": 1,
+      "response_time_ms": 7.89,
       "failures": []
     },
     {
@@ -1529,7 +1544,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 9.47,
+      "response_time_ms": 10.06,
       "failures": []
     },
     {
@@ -1551,7 +1566,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 3.17,
+      "response_time_ms": 9.47,
       "failures": []
     },
     {
@@ -1579,7 +1594,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 11.08,
+      "response_time_ms": 4.73,
       "failures": []
     },
     {
@@ -1605,7 +1620,7 @@
       "abstention_false_quote": false,
       "quotes_total": 1,
       "quotes_honest": 1,
-      "response_time_ms": 19.39,
+      "response_time_ms": 5.54,
       "failures": []
     },
     {
@@ -1633,7 +1648,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 37.48,
+      "response_time_ms": 33.07,
       "failures": []
     },
     {
@@ -1646,7 +1661,9 @@
       "top1_hit": true,
       "top3_hit": true,
       "returned_article_ids": [
-        "real-estate-registration-law/art-10"
+        "real-estate-registration-law/art-10",
+        "real-estate-registration-law/art-11",
+        "real-estate-registration-law/art-36"
       ],
       "expected_article_ids": [
         "real-estate-registration-law/art-10"
@@ -1657,9 +1674,9 @@
       "stale_text_leaked": false,
       "deferred_in_force_leaked": false,
       "abstention_false_quote": false,
-      "quotes_total": 1,
-      "quotes_honest": 1,
-      "response_time_ms": 14.07,
+      "quotes_total": 3,
+      "quotes_honest": 3,
+      "response_time_ms": 24.17,
       "failures": []
     },
     {
@@ -1672,7 +1689,9 @@
       "top1_hit": true,
       "top3_hit": true,
       "returned_article_ids": [
-        "designs-law/art-3"
+        "designs-law/art-3",
+        "designs-law/art-37",
+        "designs-law/art-15"
       ],
       "expected_article_ids": [
         "designs-law/art-3"
@@ -1683,9 +1702,9 @@
       "stale_text_leaked": false,
       "deferred_in_force_leaked": false,
       "abstention_false_quote": false,
-      "quotes_total": 1,
-      "quotes_honest": 1,
-      "response_time_ms": 11.96,
+      "quotes_total": 3,
+      "quotes_honest": 3,
+      "response_time_ms": 14.39,
       "failures": []
     },
     {
@@ -1698,7 +1717,9 @@
       "top1_hit": true,
       "top3_hit": true,
       "returned_article_ids": [
-        "designs-law/art-3"
+        "designs-law/art-3",
+        "designs-law/art-37",
+        "designs-law/art-15"
       ],
       "expected_article_ids": [
         "designs-law/art-3"
@@ -1709,9 +1730,9 @@
       "stale_text_leaked": false,
       "deferred_in_force_leaked": false,
       "abstention_false_quote": false,
-      "quotes_total": 1,
-      "quotes_honest": 1,
-      "response_time_ms": 12.13,
+      "quotes_total": 3,
+      "quotes_honest": 3,
+      "response_time_ms": 15.69,
       "failures": []
     },
     {
@@ -1721,12 +1742,12 @@
       "source_id": "gosi-law",
       "query": "ما هي السن النظامية لاستحقاق معاش التقاعد في نظام التأمينات الاجتماعية الجديد؟",
       "passed": true,
-      "top1_hit": false,
+      "top1_hit": true,
       "top3_hit": true,
       "returned_article_ids": [
+        "gosi-law/art-16",
         "gosi-law/art-17",
-        "gosi-law/art-43",
-        "gosi-law/art-16"
+        "gosi-law/art-43"
       ],
       "expected_article_ids": [
         "gosi-law/art-16"
@@ -1739,7 +1760,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 22.75,
+      "response_time_ms": 28.79,
       "failures": []
     },
     {
@@ -1752,7 +1773,9 @@
       "top1_hit": true,
       "top3_hit": true,
       "returned_article_ids": [
-        "gosi-law-1421/art-18"
+        "gosi-law-1421/art-18",
+        "gosi-law-1421/art-52",
+        "gosi-law-1421/art-47"
       ],
       "expected_article_ids": [
         "gosi-law-1421/art-18"
@@ -1763,9 +1786,53 @@
       "stale_text_leaked": false,
       "deferred_in_force_leaked": false,
       "abstention_false_quote": false,
-      "quotes_total": 1,
-      "quotes_honest": 1,
-      "response_time_ms": 24.01,
+      "quotes_total": 3,
+      "quotes_honest": 3,
+      "response_time_ms": 41.48,
+      "failures": []
+    },
+    {
+      "id": "amend-015",
+      "category": "old_vs_amended",
+      "subtype": "stale_base_blocked",
+      "source_id": "commercial-agency-law",
+      "query": "نص المادة 4 من نظام الوكالات التجارية",
+      "passed": true,
+      "top1_hit": null,
+      "top3_hit": null,
+      "returned_article_ids": [],
+      "expected_article_ids": [],
+      "retrieval_scope": "summary_after_stale_fallback",
+      "insufficient_evidence": false,
+      "not_yet_effective": false,
+      "stale_text_leaked": false,
+      "deferred_in_force_leaked": false,
+      "abstention_false_quote": false,
+      "quotes_total": 0,
+      "quotes_honest": 0,
+      "response_time_ms": 13.71,
+      "failures": []
+    },
+    {
+      "id": "amend-016",
+      "category": "old_vs_amended",
+      "subtype": "stale_base_blocked",
+      "source_id": "e-transactions-law",
+      "query": "نص المادة 24 من نظام التعاملات الإلكترونية",
+      "passed": true,
+      "top1_hit": null,
+      "top3_hit": null,
+      "returned_article_ids": [],
+      "expected_article_ids": [],
+      "retrieval_scope": "summary_after_stale_fallback",
+      "insufficient_evidence": false,
+      "not_yet_effective": false,
+      "stale_text_leaked": false,
+      "deferred_in_force_leaked": false,
+      "abstention_false_quote": false,
+      "quotes_total": 0,
+      "quotes_honest": 0,
+      "response_time_ms": 13.47,
       "failures": []
     }
   ]

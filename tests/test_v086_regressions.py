@@ -400,10 +400,9 @@ def test_p2_vague_plural_amount_and_declarative_verbs():
 
 def test_readme_current_metrics_match_strict_evidence():
     readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-    assert "version-0.8.6-blue" in readme
-    assert "100% (66/66)" in readme
-    assert "83.3% Top-1 / 100% Top-3" in readme
+    assert "version-0.9.0-blue" in readme
+    assert "100% (68/68)" in readme
+    assert "100% Top-1 / 100% Top-3" in readme
     assert "92.9% / 100%" in readme
-    assert "نحو 31ms" in readme and "نحو 20ms" in readme
     for stale in ("84.85", "79.2% Top-1", "85.7%"):
         assert stale not in readme, stale

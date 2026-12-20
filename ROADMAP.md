@@ -38,43 +38,35 @@
 ## الحالة الحالية / Current Status
 
 ```text
-v0.8.2 (أحدث إصدار رسمي موثق في releases/0.8.2-evidence.json)
+v0.9.0 (أحدث إصدار رسمي موثق في releases/0.9.0-evidence.json)
 
-✅ MCP Integration         9 أدوات مسجلة عبر stdio لأي عميل MCP (Claude Desktop، Cursor، Cline،
-                           Codex، Gemini CLI، OpenClaw وغيرها) — المسار الافتراضي:
-                           `search_legal_provision` ثم `get_legal_skill` عند الحاجة
-✅ Verbatim Corpus         46 ملفًا للنصوص الرسمية الحرفية (45 مصدرًا تشغيليًا + لائحة PDPL،
-                           4,587 مادة إجمالًا: 4,127 نافذة قابلة للاقتباس الآن، 176 منشورة
-                           مؤجَّلة النفاذ حتى 2027-05-26 لثلاثة أنظمة ملكية فكرية، 121 معدّلة
-                           بنص أساسي أقدم تُعرض مع سجل التعديل الرسمي الكامل غير الموحّد،
-                           و163 ملغاة معزولة تمامًا عن الاسترجاع النافذ)
-✅ Single Source of Truth  في `get_regulation_source`: الأنظمة ذات المتن الرسمي تُرجع بطاقة
-                           تعريف وفهرسًا هيكليًا مُولَّدًا من `corpus/` و`catalog.json` فقط
-                           (بلا ملخصات قديمة وبلا `[يحتاج تحقق]`)؛ والمخاطر تقرأ CSV فقط
-✅ Effective-Date Gate     بوابة نفاذ على مستوى النظام (`effective_on_iso` / `instrument_status`)
-                           تعزل أنظمة 2027-05-26 (`designs-law`، `patents-utility-models-law`،
-                           `plant-varieties-law`) في فهرس `upcoming_fts` + شريط `status_banner`
-                           وقواعد `paired_instruments` و`temporal_routing` من الكتالوج
-✅ Persistent FTS5 / BM25  محرك بحث محلي SQLite FTS5/BM25 بكاش دائم على القرص بمفتاح
-                           `content_sha256` + توجيه مباشر لأرقام المواد البسيطة والمركّبة
-                           والمكررة والترتيبية + تفكيك معياري لـ`reasoning.py`
-✅ Change Detection        رصد تغييرات وتعديلات وإلغاءات عبر ملفات قدرات BOE وMOJ وUQN
-                           وHRSD PDF وSDAIA PDF الموحّدة + مراقب RSS أم القرى
-✅ Skills & S-003          10 مهارات تفكير مسجلة — 9 من أصل 10 مهارات بصفر فجوات متبقية
-                           (`known_gaps == []`)، وفجوة تقنية وحيدة صادقة للائحة VAT PDF
-✅ Release Gate            verify_release.py (7 بوابات: manifests، validation، pytest، golden،
-                           strict golden eval الإلزامي، brief dual eval الإلزامي، وفحص انحدار
-                           الملخص الثانوي)
-✅ Phase 3 (Strict Eval)   مجموعة تقييم ذهبية صارمة محجوبة (66 حالة في `evals/strict/cases.json`
-                           على `search_legal_provision`): إجمالي 84.85% (56/66)، دقة المادة
-                           79.2% Top-1 / 91.7% Top-3، صياغة غير معجمية 64.3% / 64.3%، امتناع
-                           92.9%، قديم/معدّل 85.7%، 0 تسربات، 100% صدق استشهاد، مع موجز قانوني
-                           متعدد الصكوك وإشارات ثقة وحداثة موحّدة عبر الأدوات الأربع
-✅ Dual Brief Eval (v0.8.0) مجموعة تقييم مزدوجة للموجز (`evals/strict/brief_cases.json` — 26 حالة):
-                           0/13 تسريب خارج النطاق، 0 امتناع خاطئ (عامّي + مشروع)، 0 انتهاك قيود في الشريحتين ب وج،
-                           6/6 حالات مشروعة ضمن 4000 حرف واستبعاد art-70، إصابة المادة الحاكمة 11/11 (100%) وبوابة
-                           صلبة `governing_article_miss_count = 0`، وحقول JSON مستقلة `abstention_reason`
-                           و`clarification_needed` و`clarifying_questions` مربوطة بـ`quotes[]` فقط
+✅ MCP Integration         7 أدوات افتراضية عبر stdio (+ report_source_issue اختياريًا) — تشمل
+                           `search_legal_provision` (مفرد أو عابر للأنظمة عند source_id=None)
+                           و`get_legal_article` المباشرة O(1) (< 5ms)
+✅ Verbatim Corpus         46 ملفًا للنصوص الرسمية الحرفية (4,591 مادة إجمالًا: 4,193 نافذة قابلة
+                           للاقتباس الآن تشمل 7 أنظمة موحّدة منها نظام العمل بعد م/44 من HRSD،
+                           و176 مؤجَّلة النفاذ حتى 2027-05-26، و21 معدّلة `base_not_operative`
+                           [-82.6% من 121] مع سجل تعديل BOE غير الموحّد، و201 ملغاة معزولة)
+✅ Single Source of Truth  اشتقاق `CORPUS_FILES`/`VALID_REGULATIONS` من `catalog.json` + فصل
+                           `verbatim_corpus` بالكامل عن `sources/*.md` + ترقية `pdpl-exec-regulations`
+✅ Article Xrefs Index     فهرس إحالات متبادلة حتمي ثنائي الاتجاه `article_xrefs.json`
+                           (1,554 مادة / 2,566 رابطًا موجهًا / broken_xrefs = 0) مدمج كـ
+                           `related_articles[]` في `get_legal_article` و`search_legal_provision`
+✅ Dual-Channel FTS5 v4    قناتان (`exact` + `stem`) مع تجذير عربي خفيف محافظ (`arabic_stem.py`)
+                           و`IDF-First` وOkapi BM25 ممزوج وكاش دائم (`single P95 = 7.87ms`,
+                           `global P95 = 14.88ms`)
+✅ Decomposed Brief        تفكيك `_brief.py` إلى 4 وحدات (`<= 426` سطرًا) + قوالب JSON
+                           (`clarifying_templates.json`) بلا `str.replace` وخفض الزمن الدافئ
+                           من 56.06ms إلى 21.75ms (-61.2%)
+✅ Release Gate            verify_release.py (يشمل Gate 2.5 `article_xrefs`، Gate 2.6 تطابق
+                           الإصدار، Gate 4 `strict`، Gate 4.5 `brief`، Gate 4.6 `holdout`،
+                           وGate 4.7 `holdout_v2`)
+✅ Strict & Brief Evals    `evals/strict/cases.json`: 68/68 (100%؛ exact Top-1 100%, paraphrase
+                           92.9%/100%, abstention 100%, old-vs-amended 100%, 0 leaks)
+                           `evals/strict/brief_cases.json`: 26/26 (0/13 OOS leaks, 12/12 governing)
+✅ Holdout Safety Gates    `holdout_cases.json`: 47/50 (94.00%, 0 leaks, 100% honesty/abstention)
+                           `holdout_v2.json`: 30/32 (93.75%, 0 leaks, 100% honesty/abstention)
+                           توثيق شفاف للحالات الـ5 الفائتة في docs/HANDOFF.md دون overfitting
 ⏸  Cloud Distribution      قناة تحديث بيانات موقّعة مستقلة عن `git pull` (GitHub Releases — D-002)
 ⏸  Hosted MCP / Web UI     مؤجلة بقرار صريح (D-008)
 ```
@@ -97,6 +89,8 @@ v0.8.2 (أحدث إصدار رسمي موثق في releases/0.8.2-evidence.json)
 | v0.8.0 | **بوابة الصلة والموجز المزدوج:** قائمة خطاب مغلقة (18) وقائمة إطار تشريعي مغلقة (5) لحساب `substantive_hits` دون تغيير BM25؛ طي `بناء علي` السياقية فقط وإبقاء «بناء» الإنشائية موضوعية؛ المرحلة 2أ (`article_hints` كاسر تعادل محدود `<=1.2` بعد `substantive_hits>=1` و`base_score>=2` — إسقاط `art-70`) ثم 2ب (تقليم الذيل داخل المصدر بعتبة مشتقة `0.40` مع حماية زوج النظام/اللائحة) ثم 2ج (توسعات اتجاهية/سياقية مقاسة بدل المرادفات المكسورة دلالياً، مع إزالة استدعاء ملخصات اليدوية من مسار الموجز لتسريع الاسترجاع ~2×)؛ تقييم مزدوج محجوب (26 حالة: `brief_oos_leak_count=0`، `false_abstention_count=0`، `slice_b_requirement_failure_count=0`، `6/6` Slice C، إصابة المادة الحاكمة `11/11 (100%)` وبوابة صلبة `governing_article_miss_count=0` مع حظر مواد `base_not_operative` من `quotes[]`) في `verify_release.py` وCI؛ حقول JSON مستقلة `abstention_reason` / `clarification_needed` / `clarifying_questions` بسجل قوالب ثابت لثلاثة مجالات ومربوط بـ`quotes[]` فقط دون ذكر أي رقم مادة غير مقتبسة؛ strict eval **`84.85%` (56/66)** مع تحسّن إعادة الصياغة Top-1 إلى **`57.1%`** |
 | v0.8.1 | **تنظيف جودة الاسترجاع والموجز بعد الاختبار الميداني:** توحيد صيغ الاستعلام المعيارية/الملتصقة (`مؤسسة/المؤسسة`، `وشركة/الشركة`) قبل حساب BM25 في `fts.py`، وإعادة معايرة `_cross_source_score` لترجيح BM25 وتغطية البند مع حصر الموجز في **3 مواد محورية** (`_MAX_BRIEF_QUOTES=3`) وعدم سحب صكوك ثالثة غير ذات صلة عند وجود زوج النظام/اللائحة — فأصبح سيناريو الشحنة يعيد `art-6` و`art-16` و`art-164` فقط بلا `art-11`/`art-35`؛ ومنع إلحاق الملخصات اليدوية غير الموثّقة أو غير المطابقة (`to_verify` / `[يحتاج تحقق]` / `TODO`) بجانب النصوص الرسمية عبر `summary_supplement_allowed` في `_summary_search.py`؛ 4 اختبارات انحدار جديدة و**426 اختباراً ناجحاً** مع ثبات بوابات Strict (`56/66 = 84.85%`, `0` تسربات، `100%` صدق استشهاد) وDual Brief (`0/13`، `11/11`) |
 | v0.8.2 | **معالجة نتائج الاختبار الميداني بعد v0.8.1:** إظهار الإصدار المشغَّل في تعليمات MCP وأوصاف الأدوات وحقل `server_version` في الردود (`__init__.py` + `server.py`)؛ ضمان دخول المادة المطلوبة صراحة في `fts._query_pool` ثم حصر `quotes[]` على المادة/المواد المطلوبة فقط في `reasoning.py` عبر `_restrict_explicit_articles` مع حفظ سجل `dropped_unanchored_quotes` (فأصبح البحث عن المادة 164 يعيد `commercial-courts-exec-reg/art-164` فقط)؛ قاعدة توسيع سياقية ثانية في `arabic.py` لتكاليف التقاضي/الأتعاب مع الحكم/النهائية/القطعية/التعويض؛ جمع اقتباسات جميع جمل السيناريو في `_brief.py` ورفع السقف إلى 4 مع تقليم الذيل وحماية أعلى اقتباس لكل مصدر وحدّ 55% للمصادر الإضافية عند وجود صك مقترن (فأصبح سؤال القطعية والمصاريف يعيد المادة 164 مع توضيح مربوط بها بلا ضجيج تنفيذ/أحكام أجنبية/علامات/إفلاس)؛ تضييق محفّزات أسئلتي المادتين 16 و6 وتوسيع محفّزات 164 (سؤالان فقط لسيناريو الشحنة وسؤال واحد لأسئلة القطعية/المصاريف)؛ 4 اختبارات انحدار جديدة و**430 اختباراً ناجحاً** مع تحسّن إعادة الصياغة غير المعجمية Top-1 إلى **64.3%** وثبات بوابات Strict (`56/66 = 84.85%`, `0` تسربات، `100%` صدق استشهاد) وDual Brief (`0/13`، `11/11`) |
+| v0.8.3–v0.8.6 | **تقسية مقاومة Overfitting و`stdio` E2E:** تقليم الهيمنة، حارس المجالات غير المدعومة معكوس القطبية (fail-closed)، مجموعة `holdout_cases.json` صفرية اللمس، تقسيم الأشطر المضغوطة، `require_in_force=True` افتراضيًا، وإظهار التعديل الأحدث فقط في `answer_markdown` (`strict 66/66 = 100%`). |
+| v0.9.0 | **المعمارية الموحدة، التجذير العربي الخفيف، توحيد نظام العمل، وتفكيك `_brief.py`:** (0) تجميد `holdout_v2.json` (32 حالة)؛ (1) اشتقاق السجل ديناميكيًا من `catalog.json` وفصل `verbatim_corpus` عن `sources/*.md` وترقية `pdpl-exec-regulations`؛ (2) `arabic_stem.py` + `Dual-Channel Light-Stem FTS5 v4` + `GlobalFTSIndex` (`source_id=None`)؛ (3) سطح MCP من **7 أدوات** + `get_legal_article` (`O(1) < 5ms`)؛ (4) توحيد `labor-law` حتى `م/44` من HRSD PDF (249 مادة، `base_not_operative: 121 → 21` مع إصلاح اقتطاع المادة 2)؛ (5) تفكيك `_brief.py` إلى 4 وحدات (`<= 426` سطرًا) + `clarifying_templates.json` بلا `str.replace` + حفظ `final_scores` وخفض الزمن الدافئ **`56.06ms → 21.75ms` (`-61.2%`)**؛ (6) `article_xrefs.json` ثنائي الاتجاه (1,554 مادة / 2,566 رابطًا / `broken_xrefs = 0`) + Gate `4.7` (`holdout_v2`) + بوابة تطابق الإصدار + `releases/0.9.0-evidence.json` |
 
 ---
 

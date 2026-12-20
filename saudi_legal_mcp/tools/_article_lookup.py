@@ -42,6 +42,7 @@ from saudi_legal_mcp.tools.corpus import (
 from saudi_legal_mcp.tools.provenance import DISCLAIMER, TEXT_ORIGIN_OFFICIAL
 from saudi_legal_mcp.tools.schemas import MatchedSection
 from saudi_legal_mcp.tools.sources import VALID_REGULATIONS, suggest_regulation
+from saudi_legal_mcp.tools.xrefs import related_articles_for
 
 _MAX_ARTICLES_PER_CALL = 10
 
@@ -271,8 +272,12 @@ def get_legal_article(
 
     canceled_notices = _build_canceled_notices(canceled_rows)
     amendment_notices = [_amendment_notice(a) for a in stale_rows]
-    # Hook reserved for Slice 6 deterministic `article_xrefs.json` lookup.
-    related_articles: list[dict] = [] if include_related else []
+    quoted_ids = [str(q.get("id") or "") for q in quotes if q.get("id")]
+    related_articles: list[dict] = (
+        related_articles_for(quoted_ids, limit=10, exclude_ids=set(quoted_ids))
+        if (include_related and quoted_ids)
+        else []
+    )
 
     if operative_rows:
         retrieval_scope = "direct_article_lookup"

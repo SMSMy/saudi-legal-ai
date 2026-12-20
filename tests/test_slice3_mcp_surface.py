@@ -36,7 +36,10 @@ def test_get_legal_article_isolation_caps_and_speed():
     assert first["retrieval_scope"] == "direct_article_lookup"
     assert [q["id"] for q in first["quotes"]] == ["labor-law/art-84"]
     assert first["quotes"][0]["is_operative"] is True
-    assert first["related_articles"] == []
+    assert isinstance(first["related_articles"], list)
+    for rel in first["related_articles"]:
+        assert {"article_id", "title_ar", "relation"} <= set(rel)
+    assert get_legal_article("labor-law", "84", include_related=False)["related_articles"] == []
 
     # Warm timing over 10 runs (median < 5ms).
     samples_ms: list[float] = []

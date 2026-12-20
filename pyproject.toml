@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "saudi-legal-ai"
-version = "0.8.6"
+version = "0.9.0"
 # Semver tracks official tagged releases (see releases/<version>-evidence.json
 # and README "Versioning"). Internal commit/phase labels are not separate
 # package versions until an official tag + evidence bundle is cut.
@@ -33,7 +33,7 @@ include = ["saudi_legal_mcp*"]
 # Explicit runtime data shipped in wheels under subpackage `saudi_legal_mcp.data`
 # (never legacy datasets/*.md or unpopulated judicial placeholder directories):
 #   corpus/                     (46 official verbatim statutory corpora JSON + versions)
-#   catalog/                    (unified catalog.json)
+#   catalog/                    (unified catalog.json, clarifying_templates.json, article_xrefs.json)
 #   sources/ + manifests/       (source registries, summaries, manifests, references)
 #   skills/ + prompts/ + examples/ (domain reasoning guides, drafting rules, examples)
 #   datasets/saudi-contract-risk-dataset.csv (sole runtime risk dataset)

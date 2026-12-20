@@ -1,5 +1,5 @@
 """
-generate_release_evidence.py — Legal Release Gate evidence bundle (v0.8.6).
+generate_release_evidence.py — Legal Release Gate evidence bundle (v0.9.0).
 
 Produces releases/<version>-evidence.json — the public 'source of truth'
 for a release.  EVERY number is pulled from an actual run:
@@ -8,18 +8,21 @@ for a release.  EVERY number is pulled from an actual run:
   - git_commit:        git rev-parse HEAD (subprocess)
   - generated_at:      wall-clock ISO timestamp
   - sources_by_verification_status: counted from committed manifests
+  - article_xrefs:     bidirectional cross-reference integrity stats (broken_xrefs == 0)
   - skills:            fixed not_applicable policy string
   - tests:             pytest -q output parsed (real run)
   - strict_evaluation: Phase 3 strict corpus-first golden eval executed in-process
-  - holdout_evaluation: zero-touch holdout (48 cases, anti-hijack + fresh
-                       paraphrases + OOS/temporal traps) executed in-process
+  - holdout_evaluation: zero-touch holdout (50 cases) executed in-process
+  - holdout_v2_evaluation: frozen holdout_v2 (32 cases) executed in-process
   - brief_evaluation:  v0.8.0 dual brief eval executed in-process (OOS leaks,
-                       false abstentions, Slice C constraints, governing hits)
-  - evaluation:        legacy 104q summary eval_runner.run_eval() in-process
+                       false abstentions, Slice B/C constraints, governing hits)
+  - evaluation:        legacy 105q summary eval_runner.run_eval() in-process
   - policy_gates:      match_confidence_threshold imported from live constant;
                        placeholder_dominated_abstention, evidence policy,
-                       effective_date_gate_2027, strict_eval_zero_leaks,
+                       effective_date_gate_2027, article_xrefs_zero_broken,
+                       strict_eval_zero_leaks,
                        holdout_zero_leaks_honest_citations_and_abstention,
+                       holdout_v2_zero_leaks_honest_citations_and_abstention,
                        brief_eval_zero_oos_leaks_and_false_abstentions, and
                        brief_eval_governing_article_misses_zero
                        VERIFIED BY BEHAVIOR, not by assumption
@@ -130,20 +133,37 @@ def _run_strict_evaluation() -> dict:
     }
 
 
-def _run_holdout_evaluation() -> dict:
+def _run_holdout_evaluation(cases_path: Path | None = None) -> dict:
     from evals.metrics.strict_eval_runner import run_strict_eval
 
-    report = run_strict_eval(REPO_ROOT / "evals" / "strict" / "holdout_cases.json")
+    target = cases_path or (REPO_ROOT / "evals" / "strict" / "holdout_cases.json")
+    report = run_strict_eval(target)
     counts = report["counts"]
     metrics = report["metrics"]
+    failed_ids = [
+        str(case.get("id") or "")
+        for case in (report.get("by_case") or [])
+        if not case.get("passed")
+    ]
     return {
         "cases_path": report["cases_path"],
         "total_cases": counts["total_cases"],
         "passed_cases": counts["passed_cases"],
         "failed_cases": counts["failed_cases"],
+        "failed_case_ids": failed_ids,
         "metrics": metrics,
         "metric_definitions": report["metric_definitions"],
     }
+
+
+def _run_holdout_v2_evaluation() -> dict:
+    return _run_holdout_evaluation(REPO_ROOT / "evals" / "strict" / "holdout_v2.json")
+
+
+def _validate_article_xrefs() -> dict:
+    from saudi_legal_mcp.tools.xrefs import validate_article_xrefs
+
+    return validate_article_xrefs()
 
 
 def _run_brief_evaluation() -> dict:
@@ -229,6 +249,16 @@ def build_evidence() -> dict:
         and holdout_m["abstention_false_quote_count"] == 0
         and holdout_m["abstention_accuracy"] == 1.0
     )
+    holdout_v2_eval = _run_holdout_v2_evaluation()
+    holdout_v2_m = holdout_v2_eval["metrics"]
+    holdout_v2_zero_leaks = (
+        holdout_v2_m["stale_text_leak_count"] == 0
+        and holdout_v2_m["deferred_in_force_leak_count"] == 0
+        and holdout_v2_m["citation_honesty_rate"] == 1.0
+        and holdout_v2_m["abstention_false_quote_count"] == 0
+        and holdout_v2_m["abstention_accuracy"] == 1.0
+    )
+    xrefs_report = _validate_article_xrefs()
     brief_eval = _run_brief_evaluation()
     brief_m = brief_eval["metrics"]
     brief_zero_oos_and_false_abstentions = (
@@ -245,10 +275,12 @@ def build_evidence() -> dict:
         "git_commit": _read_git_commit(),
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "sources_by_verification_status": _count_sources_by_status(),
+        "article_xrefs": xrefs_report,
         "skills_verification_status": _SKILLS_POLICY,
         "tests": _run_pytest(),
         "strict_evaluation": strict_eval,
         "holdout_evaluation": holdout_eval,
+        "holdout_v2_evaluation": holdout_v2_eval,
         "brief_evaluation": brief_eval,
         "evaluation": _run_evaluation(),
         "policy_gates": {
@@ -256,8 +288,10 @@ def build_evidence() -> dict:
             "placeholder_dominated_abstention": _verify_placeholder_gate_fires(),
             "all_claims_require_evidence_or_insufficient_evidence": _verify_evidence_policy_enforced(),
             "effective_date_gate_2027": _verify_effective_date_gate_fires(),
+            "article_xrefs_zero_broken": bool(xrefs_report.get("ok")) and xrefs_report.get("broken_xrefs") == 0,
             "strict_eval_zero_leaks_and_honest_citations": strict_zero_leaks,
             "holdout_zero_leaks_honest_citations_and_abstention": holdout_zero_leaks,
+            "holdout_v2_zero_leaks_honest_citations_and_abstention": holdout_v2_zero_leaks,
             "brief_eval_zero_oos_leaks_and_false_abstentions": brief_zero_oos_and_false_abstentions,
             "brief_eval_governing_article_misses_zero": brief_governing_misses_zero,
         },

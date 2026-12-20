@@ -66,6 +66,7 @@ from saudi_legal_mcp.tools.provenance import DISCLAIMER, TEXT_ORIGIN_OFFICIAL
 from saudi_legal_mcp.tools.schemas import MatchedSection
 from saudi_legal_mcp.tools.search import MATCH_CONFIDENCE_THRESHOLD
 from saudi_legal_mcp.tools.sources import VALID_REGULATIONS, _extract_links, suggest_regulation
+from saudi_legal_mcp.tools.xrefs import related_articles_for
 
 # Backwards-compatible module-level aliases (tests and third-party callers
 # imported these private helpers before modularization).
@@ -454,6 +455,10 @@ def search_legal_provision(
                 "summary_supplement": False,
             }
             result.update(corpus_envelope(source_id, quotes, as_of=as_of))
+            quoted_ids = [str(q.get("id") or "") for q in quotes if q.get("id")]
+            result["related_articles"] = related_articles_for(
+                quoted_ids, limit=10, exclude_ids=set(quoted_ids)
+            )
             _attach_explicit_notices(
                 result,
                 quotes=quotes,
@@ -484,6 +489,7 @@ def search_legal_provision(
             "dropped_unanchored_quotes": dropped_unanchored,
             "summary_supplement": False,
             "amendment_notices": [],
+            "related_articles": [],
             **corpus_envelope(source_id, [], as_of=as_of),
         }
         no_match["agent_retrieval_mode"] = browser_optional_guidance(

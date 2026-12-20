@@ -233,6 +233,9 @@ def clear_corpus_caches() -> None:
     _corpus_file_stats_cached.cache_clear()
     _corpus_stats_cached.cache_clear()
     clear_fts_cache()
+    from saudi_legal_mcp.tools.xrefs import clear_xrefs_cache
+
+    clear_xrefs_cache()
 
 
 def corpus_dir() -> Path:
