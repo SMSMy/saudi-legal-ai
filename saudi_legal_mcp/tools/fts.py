@@ -30,6 +30,7 @@ import re
 import sqlite3
 import tempfile
 import uuid
+import warnings
 from collections import Counter
 from functools import lru_cache
 from pathlib import Path
@@ -54,6 +55,14 @@ from saudi_legal_mcp.tools.arabic_stem import (
     light_stem_arabic,
     normalize_for_fts_stem,
     proclitic_stem_variants,
+)
+from saudi_legal_mcp.tools.reranker import (
+    NoOpReranker,
+    RERANK_TOP_K,
+    RerankerProtocol,
+    get_active_reranker,
+    get_rrf_config,
+    rrf_fuse_ranks,
 )
 
 FTS_CACHE_SCHEMA_VERSION = "4"
@@ -1232,6 +1241,11 @@ class _BaseFTSIndex:
         is_global: bool = False,
         allowed_idx_set: Optional[frozenset[int]] = None,
         source_ids_by_idx: Optional[list[str]] = None,
+        allow_rerank: bool = False,
+        reranker: Optional[RerankerProtocol] = None,
+        rrf_k: Optional[int] = None,
+        lexical_weight: Optional[float] = None,
+        semantic_weight: Optional[float] = None,
     ) -> list[dict]:
         """Rank articles via dual-channel FTS5 + IDF-First scoring + OOV-resilient gate."""
         if not pool_rows:
@@ -1707,11 +1721,67 @@ class _BaseFTSIndex:
                     if item[0] >= cutoff_total or str(item[3].get("id") or "") in protected_ids
                 ]
 
+        fused_scores_by_pos: Optional[list[float]] = None
+        reranker_name: Optional[str] = None
+        max_lex_score = scored[0][0] if scored else 1.0
+        active_rr = reranker if reranker is not None else get_active_reranker()
+        if (
+            allow_rerank
+            and not explicit
+            and len(scored) > 1
+            and not isinstance(active_rr, NoOpReranker)
+        ):
+            pool_n = min(RERANK_TOP_K, len(scored))
+            pool_items = scored[:pool_n]
+            cand_dicts = [
+                {
+                    "id": str(item[3].get("id") or ""),
+                    "article": str(item[3].get("article") or ""),
+                    "article_label": str(item[3].get("article_label") or ""),
+                    "chapter": str(item[3].get("chapter") or ""),
+                    "text": str(item[3].get("text") or ""),
+                    "source_id": item[8] or str((item[3].get("_corpus") or {}).get("law") or ""),
+                    "_lexical_rank": pos + 1,
+                    "_lexical_score": round(item[0] / max_lex_score, 4) if max_lex_score else 0.0,
+                }
+                for pos, item in enumerate(pool_items)
+            ]
+            try:
+                rr_out = active_rr.rerank(query, cand_dicts, top_k=pool_n)
+                def_k, def_lw, def_sw = get_rrf_config()
+                fused = rrf_fuse_ranks(
+                    pool_n,
+                    rr_out,
+                    k=def_k if rrf_k is None else rrf_k,
+                    lexical_weight=def_lw if lexical_weight is None else lexical_weight,
+                    semantic_weight=def_sw if semantic_weight is None else semantic_weight,
+                )
+                scored = [pool_items[idx] for idx, _ in fused] + scored[pool_n:]
+                fused_scores_by_pos = [score for _, score in fused]
+                reranker_name = str(getattr(active_rr, "name", "custom"))
+            except Exception as exc:  # pragma: no cover - defensive fallback
+                warnings.warn(
+                    f"Reranker '{getattr(active_rr, 'name', 'unknown')}' failed ({exc}); "
+                    "falling back to lexical order.",
+                    RuntimeWarning,
+                    stacklevel=2,
+                )
+
         max_score = scored[0][0] if scored else 1.0
+        max_fused = fused_scores_by_pos[0] if fused_scores_by_pos else 1.0
         results: list[dict] = []
-        for total, idf_cov, _, article, bm25_mag, raw_cov, substantive_hits, base_score, sid, _bg, _didf in scored[:limit]:
+        for pos, (total, idf_cov, _, article, bm25_mag, raw_cov, substantive_hits, base_score, sid, _bg, _didf) in enumerate(scored[:limit]):
             enriched = dict(article)
-            enriched["relevance_score"] = round(total / max_score, 2)
+            if fused_scores_by_pos is not None:
+                if pos < len(fused_scores_by_pos):
+                    enriched["relevance_score"] = min(1.0, round(fused_scores_by_pos[pos] / max_fused, 2))
+                    enriched["_rrf_score"] = round(fused_scores_by_pos[pos], 6)
+                else:
+                    enriched["relevance_score"] = min(1.0, round(total / max_lex_score, 2))
+                enriched["_lexical_score"] = round(total / max_lex_score, 2)
+                enriched["_reranker"] = reranker_name
+            else:
+                enriched["relevance_score"] = round(total / max_score, 2)
             enriched["_bm25_score"] = round(bm25_mag, 3)
             enriched["_term_coverage"] = round(raw_cov, 3)
             enriched["_idf_coverage"] = round(idf_cov, 3)
@@ -1995,6 +2065,10 @@ class CorpusFTSIndex(_BaseFTSIndex):
         explicit_numbers: Optional[set[str]] = None,
         definition_intent: bool = False,
         pruned_out: Optional[list[str]] = None,
+        reranker: Optional[RerankerProtocol] = None,
+        rrf_k: Optional[int] = None,
+        lexical_weight: Optional[float] = None,
+        semantic_weight: Optional[float] = None,
     ) -> list[dict]:
         return self._query_pool(
             table_name="operative_fts",
@@ -2010,6 +2084,11 @@ class CorpusFTSIndex(_BaseFTSIndex):
             explicit_numbers=explicit_numbers,
             definition_intent=definition_intent,
             pruned_out=pruned_out,
+            allow_rerank=True,
+            reranker=reranker,
+            rrf_k=rrf_k,
+            lexical_weight=lexical_weight,
+            semantic_weight=semantic_weight,
         )
 
     def query_upcoming(
@@ -2034,6 +2113,7 @@ class CorpusFTSIndex(_BaseFTSIndex):
             hint_numbers=hint_numbers,
             explicit_numbers=explicit_numbers,
             definition_intent=definition_intent,
+            allow_rerank=False,
         )
 
     def query_stale(
@@ -2348,6 +2428,10 @@ class GlobalFTSIndex(_BaseFTSIndex):
         limit: int = 3,
         allowed_sources: Optional[frozenset[str]] = None,
         definition_intent: bool = False,
+        reranker: Optional[RerankerProtocol] = None,
+        rrf_k: Optional[int] = None,
+        lexical_weight: Optional[float] = None,
+        semantic_weight: Optional[float] = None,
     ) -> list[dict]:
         allowed_idx_set: Optional[frozenset[int]] = None
         if allowed_sources is not None:
@@ -2372,6 +2456,11 @@ class GlobalFTSIndex(_BaseFTSIndex):
             is_global=True,
             allowed_idx_set=allowed_idx_set,
             source_ids_by_idx=self.source_ids,
+            allow_rerank=True,
+            reranker=reranker,
+            rrf_k=rrf_k,
+            lexical_weight=lexical_weight,
+            semantic_weight=semantic_weight,
         )
 
 
