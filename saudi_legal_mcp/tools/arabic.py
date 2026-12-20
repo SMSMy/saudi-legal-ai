@@ -263,6 +263,19 @@ CONTEXTUAL_QUERY_EXPANSION_INHIBITORS: dict[tuple[str, ...], frozenset[str]] = {
     }),
 }
 
+# v0.9.1 — query-scoped contextual term aliases: maps a colloquial term to its
+# statutory equivalent ONLY when co-occurring with an independent intent cue,
+# avoiding global expansion on unrelated queries (e.g. «فترة الغياب»).
+CONTEXTUAL_TERM_ALIASES: tuple[
+    tuple[str, frozenset[str], frozenset[str]], ...
+] = (
+    (
+        "فتره",
+        frozenset({"تجربه", "اشعار", "انذار", "حد", "اقصي", "مده", "تمديد"}),
+        frozenset({"مده"}),
+    ),
+)
+
 # v0.8.6 — fail-closed unsupported practice-area guard shared by brief
 # assembly and FTS retrieval.  Any personal-status or criminal-law term keeps
 # the guard active by default across arbitrary Arabic wording; it is disabled

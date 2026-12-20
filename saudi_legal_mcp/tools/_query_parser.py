@@ -374,7 +374,9 @@ _BM25_CROSS_SOURCE_CAP = 32.0
 
 def _cross_source_score(article: dict) -> float:
     bm25 = min(float(article.get("_bm25_score", 0.0)), _BM25_CROSS_SOURCE_CAP)
-    return bm25 * (0.50 + 2.0 * float(article.get("_term_coverage", 0.0))) + float(article.get("_substantive_hits", 0.0) or 0.0) + 0.5 * float(article.get("_base_score", 0.0) or 0.0)
+    raw_cov = float(article.get("_term_coverage", 0.0))
+    idf_cov = float(article.get("_idf_coverage", raw_cov))
+    return bm25 * (0.50 + raw_cov + idf_cov) + float(article.get("_substantive_hits", 0.0) or 0.0) + 0.5 * float(article.get("_base_score", 0.0) or 0.0)
 
 
 def _passes_cross_source_floor(

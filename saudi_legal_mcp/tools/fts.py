@@ -39,6 +39,7 @@ from saudi_legal_mcp.tools.arabic import (
     CONTEXTUAL_QUERY_EXPANSION_INHIBITORS,
     CONTEXTUAL_QUERY_EXPANSION_RULES,
     CONTEXTUAL_QUERY_EXPANSION_SCOPES,
+    CONTEXTUAL_TERM_ALIASES,
     NON_SUBSTANTIVE_TERMS,
     QUERY_TERM_EXPANSIONS,
     SYNONYM_GROUPS,
@@ -62,6 +63,7 @@ TAIL_PRUNE_RATIO = 0.40
 DOMINANCE_PRUNE_RATIO = 0.55
 DOMINANCE_MIN_TOP_BM25 = 4.0
 DOMINANCE_MIN_TOP_COVERAGE = 0.75
+SECONDARY_STEM_PROTECT_RATIO = 0.65
 
 _PARENT_LAW_PRIORITY_BOOST = 0.8
 _GLOBAL_NAMED_LAW_BOOST = 2.0
@@ -378,18 +380,62 @@ def _compile_dual_query_terms(query_terms: list[str]) -> list[_DualCompiledTerm]
     ]
 
 
-def _term_hits_exact(doc_idx: _DocTokenIndex, ct: _CompiledTerm) -> bool:
+def _active_contextual_term_aliases(query_terms: list[str]) -> dict[str, frozenset[str]]:
+    """Return active `{target_key: aliases}` when a contextual cue co-occurs."""
+    if not query_terms or not CONTEXTUAL_TERM_ALIASES:
+        return {}
+    qkeys: set[str] = set()
+    for term in query_terms:
+        qkeys.update(_context_term_variants(term))
+    active: dict[str, frozenset[str]] = {}
+    for target_key, cues, aliases in CONTEXTUAL_TERM_ALIASES:
+        if qkeys & cues:
+            active[target_key] = active.get(target_key, frozenset()) | aliases
+    return active
+
+
+def _augment_contextual_dual_terms(
+    query_terms: list[str],
+    dual_terms: list[_DualCompiledTerm],
+) -> tuple[list[_DualCompiledTerm], list[str]]:
+    """Attach active contextual aliases directly to matching query terms."""
+    active = _active_contextual_term_aliases(query_terms)
+    if not active:
+        return dual_terms, []
+    augmented: list[_DualCompiledTerm] = []
+    match_extras: set[str] = set()
+    for qt, ((ex_set, prefixes), stem_vars) in zip(query_terms, dual_terms):
+        qvars = _context_term_variants(qt)
+        extra: set[str] = set()
+        for target_key, aliases in active.items():
+            if target_key in qvars:
+                extra.update(aliases)
+        if extra:
+            extra_fs = frozenset(extra)
+            match_extras.update(extra)
+            augmented.append(((ex_set | extra_fs, prefixes), stem_vars | extra_fs))
+        else:
+            augmented.append(((ex_set, prefixes), stem_vars))
+    return augmented, sorted(match_extras)
+
+
+def _term_hit_tier(doc_idx: _DocTokenIndex, ct: _CompiledTerm) -> int:
+    """Return 2 for direct token match, 1 for prefix-only match, else 0."""
     exact_forms, by_prefix4 = doc_idx
     if not exact_forms:
-        return False
+        return 0
     exact_set, prefixes = ct
     if exact_set and (exact_set & exact_forms):
-        return True
+        return 2
     for p in prefixes:
         bucket = by_prefix4.get(p[:4])
         if bucket and any(f.startswith(p) for f in bucket):
-            return True
-    return False
+            return 1
+    return 0
+
+
+def _term_hits_exact(doc_idx: _DocTokenIndex, ct: _CompiledTerm) -> bool:
+    return _term_hit_tier(doc_idx, ct) > 0
 
 
 def _count_compiled_hits(doc_idx: _DocTokenIndex, compiled_terms: list[_CompiledTerm]) -> int:
@@ -1213,7 +1259,12 @@ class _BaseFTSIndex:
                 corpus_scope_keys=scope_keys,
             )
         )
-        dual_terms = _compile_dual_query_terms(query_terms) if query_terms else []
+        if query_terms:
+            dual_terms, alias_match_terms = _augment_contextual_dual_terms(
+                query_terms, _compile_dual_query_terms(query_terms)
+            )
+        else:
+            dual_terms, alias_match_terms = [], []
 
         area_guard_terms = _practice_area_guard_terms(base_query_terms)
         # Global cross-law search must fail closed immediately on unsupported
@@ -1244,7 +1295,11 @@ class _BaseFTSIndex:
         sql_bm25_by_idx: dict[int, float] = {}
         match_failed = False
         raw_fts_count = 0
-        match_expr = build_dual_fts_match_query(query_terms) if query_terms else ""
+        match_expr = (
+            build_dual_fts_match_query(query_terms + alias_match_terms)
+            if query_terms
+            else ""
+        )
         if match_expr:
             try:
                 if is_global:
@@ -1349,8 +1404,8 @@ class _BaseFTSIndex:
         )
         in_vocab_frac = (n_in_vocab_sub / n_sub_terms) if n_sub_terms else 1.0
 
-        # (total, idf_cov, art_sort_key, article, bm25_mag, raw_cov, sub_hits, base_score, sid)
-        scored: list[tuple[float, float, tuple[int, str], dict, float, float, int, int, str]] = []
+        # (total, idf_cov, art_sort_key, article, bm25_mag, raw_cov, sub_hits, base_score, sid, bigram_hits, direct_idf_cov)
+        scored: list[tuple[float, float, tuple[int, str], dict, float, float, int, int, str, int, float]] = []
         for idx in candidate_indices:
             article = pool_rows[idx]
             number = str(article.get("article", "")).strip()
@@ -1380,9 +1435,11 @@ class _BaseFTSIndex:
             base_score = 0
             substantive_hits = 0
             idf_matched = 0.0
+            direct_idf_matched = 0.0
             matched_indices: list[int] = []
             for ti, ((ct, sv), idf, non_sub) in enumerate(zip(dual_terms, term_idfs, is_non_sub)):
-                hit_exact = _term_hits_exact(doc_idx, ct)
+                hit_tier = _term_hit_tier(doc_idx, ct)
+                hit_exact = hit_tier > 0
                 hit_stem = bool(sv & doc_stems) if not hit_exact else False
                 if hit_exact or hit_stem:
                     base_score += 1
@@ -1390,8 +1447,11 @@ class _BaseFTSIndex:
                     if not non_sub:
                         substantive_hits += 1
                     idf_matched += idf if hit_exact else (0.78 * idf)
+                    if hit_tier == 2:
+                        direct_idf_matched += idf
 
             idf_coverage = min(1.0, idf_matched / idf_total) if dual_terms else 1.0
+            direct_idf_coverage = min(1.0, direct_idf_matched / idf_total) if dual_terms else 1.0
             raw_coverage = (base_score / n_terms) if n_terms else 1.0
             is_hinted = bool(not is_global and number and number in hints)
             is_explicit = bool(not is_global and number and number in explicit)
@@ -1531,6 +1591,8 @@ class _BaseFTSIndex:
                     substantive_hits,
                     base_score,
                     sid,
+                    bigram_hits,
+                    direct_idf_coverage,
                 ))
 
         scored.sort(
@@ -1556,11 +1618,14 @@ class _BaseFTSIndex:
                 stem = aid.split("/", 1)[0] if "/" in aid else aid
                 if stem and stem not in seen_stems:
                     seen_stems.add(stem)
-                    protected_ids.add(aid)
+                    if not protected_ids or item[0] >= top_total * SECONDARY_STEM_PROTECT_RATIO:
+                        protected_ids.add(aid)
 
             top_raw_cov = float(scored[0][5])
             top_idf_cov = float(scored[0][1])
             top_bm25 = float(scored[0][4])
+            top_bigrams = int(scored[0][9])
+            top_direct_idf = float(scored[0][10])
             top_is_def = is_definitions_article(scored[0][3]) and not definition_intent
             if (
                 not is_global
@@ -1572,13 +1637,43 @@ class _BaseFTSIndex:
                 )
             ):
                 dom_cutoff = top_bm25 * DOMINANCE_PRUNE_RATIO
+                short_complete = (
+                    2 <= n_terms <= 3
+                    and top_raw_cov >= 1.0 - 1e-9
+                    and top_bm25 >= DOMINANCE_MIN_TOP_BM25
+                )
+                phrase_dominant = (
+                    top_direct_idf >= 0.75 - 1e-9
+                    and top_bm25 >= 6.0
+                    and top_bigrams >= 1
+                )
                 kept_scored = []
                 for rank_i, item in enumerate(scored):
                     aid = str(item[3].get("id") or "")
                     if aid in protected_ids:
                         kept_scored.append(item)
                         continue
-                    if float(item[5]) < top_raw_cov - 1e-9 and float(item[4]) < dom_cutoff:
+                    item_total = float(item[0])
+                    item_bm25 = float(item[4])
+                    item_raw = float(item[5])
+                    item_bg = int(item[9])
+                    item_direct_idf = float(item[10])
+                    drop = (
+                        (item_raw < top_raw_cov - 1e-9 and item_bm25 < dom_cutoff)
+                        or (
+                            short_complete
+                            and item_raw <= 0.50 + 1e-9
+                            and item_total < top_total * 0.75
+                        )
+                        or (
+                            phrase_dominant
+                            and item_bg == 0
+                            and item_direct_idf < top_direct_idf - 0.10
+                            and item_bm25 < top_bm25 * 0.92
+                            and item_total < top_total * 0.92
+                        )
+                    )
+                    if drop:
                         if pruned_out is not None and rank_i < 10:
                             num = str(item[3].get("article", "")).strip()
                             if num and num not in pruned_out:
@@ -1598,7 +1693,7 @@ class _BaseFTSIndex:
 
         max_score = scored[0][0] if scored else 1.0
         results: list[dict] = []
-        for total, idf_cov, _, article, bm25_mag, raw_cov, substantive_hits, base_score, sid in scored[:limit]:
+        for total, idf_cov, _, article, bm25_mag, raw_cov, substantive_hits, base_score, sid, _bg, _didf in scored[:limit]:
             enriched = dict(article)
             enriched["relevance_score"] = round(total / max_score, 2)
             enriched["_bm25_score"] = round(bm25_mag, 3)

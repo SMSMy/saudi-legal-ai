@@ -29,6 +29,7 @@ from saudi_legal_mcp.tools.arabic import (
 )
 from saudi_legal_mcp.tools.corpus import search_articles
 from saudi_legal_mcp.tools.fts import (
+    SECONDARY_STEM_PROTECT_RATIO,
     TAIL_PRUNE_RATIO,
     CorpusFTSIndex,
     _iter_doc_tokens,
@@ -367,12 +368,13 @@ def test_article_hints_do_not_resurrect_weak_non_governing_match():
 
 def test_fts_tail_prune_ratio_and_stem_protection_and_explicit_bypass():
     assert TAIL_PRUNE_RATIO == 0.40
+    assert SECONDARY_STEM_PROTECT_RATIO == 0.65
 
     articles = [
         _synthetic_article("pdpl/art-1", "1", " ".join(_BROKERAGE_WORDS)),
         _synthetic_article("pdpl/art-2", "2", "البيع المقاولة"),
-        # 3/8 substantive coverage (>= 0.30 floor) yet below 0.40 tail ratio,
-        # so only per-stem protection keeps this paired exec-reg leader.
+        # v0.9.1: weak secondary-stem leader (3/8 terms incl. common filler,
+        # rel=0.27 < SECONDARY_STEM_PROTECT_RATIO=0.65) is no longer forced in.
         _synthetic_article("pdpl-exec-regulations/art-1", "1", " ".join(_BROKERAGE_WORDS[:3])),
     ]
     for i in range(3, 10):
@@ -382,10 +384,21 @@ def test_fts_tail_prune_ratio_and_stem_protection_and_explicit_bypass():
     results = idx.query_operative(" ".join(_BROKERAGE_WORDS), limit=5)
     ids = [r["id"] for r in results]
     assert ids[0] == "pdpl/art-1"
-    # Tail row (ratio 2/8 = 0.25 < 0.40) is pruned.
+    # Tail row (ratio 2/8 = 0.25 < 0.40) and weak secondary stem (< 0.65) are pruned.
     assert "pdpl/art-2" not in ids
-    # Top candidate of a distinct corpus stem (paired exec reg) is protected.
-    assert "pdpl-exec-regulations/art-1" in ids
+    assert "pdpl-exec-regulations/art-1" not in ids
+
+    # Strong secondary-stem leader (6/8 rare terms, rel >= 0.65) remains protected.
+    strong_articles = [
+        a for a in articles if a["id"] != "pdpl-exec-regulations/art-1"
+    ] + [
+        _synthetic_article("pdpl-exec-regulations/art-9", "9", " ".join(_BROKERAGE_WORDS[2:])),
+    ]
+    strong_idx = CorpusFTSIndex(strong_articles, is_operative_fn=lambda a: True)
+    strong_ids = [r["id"] for r in strong_idx.query_operative(" ".join(_BROKERAGE_WORDS), limit=5)]
+    assert strong_ids[0] == "pdpl/art-1"
+    assert "pdpl-exec-regulations/art-9" in strong_ids
+    assert "pdpl/art-2" not in strong_ids
 
     explicit = idx.query_operative(
         "المادة 2 " + " ".join(_BROKERAGE_WORDS),
