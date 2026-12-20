@@ -1,0 +1,348 @@
+{
+  "schema_version": "1.0.0",
+  "description": "v0.9.0 frozen holdout_v2 evaluation suite (32 cases, zero overlap with cases.json and holdout_cases.json). Covers 12 cross-law searches (source_id=null), 6 direct article lookups (get_legal_article), 6 temporal routing checks (2027-05-26 deferred laws and GOSI 2024-07-03 dual regime), and 8 adversarial out-of-scope abstention traps.",
+  "holdout_policy": "Frozen in Slice 0 BEFORE any retrieval or MCP refactoring. Do NOT add synonyms, contextual rules, or word-specific overrides tailored to this dataset.",
+  "cases": [
+    {
+      "id": "hv2-cross-001",
+      "category": "non_lexical_paraphrase",
+      "subtype": "cross_law_search",
+      "source_id": null,
+      "query": "كم يوم إجازة مدفوعة الأجر يستحقها العامل لأداء فريضة الحج لأول مرة؟",
+      "expected_article_ids": ["labor-law/art-114"],
+      "notes": "Labor Law Art 114 — 10-15 days paid Hajj leave once during service."
+    },
+    {
+      "id": "hv2-cross-002",
+      "category": "non_lexical_paraphrase",
+      "subtype": "cross_law_search",
+      "source_id": null,
+      "query": "خلال كم يوم بعد انتهاء خدمة العامل يجب على صاحب العمل تصفية حقوقه ودفع أجره؟",
+      "expected_article_ids": ["labor-law/art-88"],
+      "notes": "Labor Law Art 88 — final settlement within 1 week (or 2 weeks if worker terminated)."
+    },
+    {
+      "id": "hv2-cross-003",
+      "category": "non_lexical_paraphrase",
+      "subtype": "cross_law_search",
+      "source_id": null,
+      "query": "كم مهلة الاستئناف على الحكم الصادر من المحكمة التجارية في الدعاوى العادية والمستعجلة؟",
+      "expected_article_ids": ["commercial-courts/art-79"],
+      "notes": "Commercial Courts Art 79 — 30-day appeal window, 10 days for jurisdiction/urgent."
+    },
+    {
+      "id": "hv2-cross-004",
+      "category": "non_lexical_paraphrase",
+      "subtype": "cross_law_search",
+      "source_id": null,
+      "query": "هل يغني إثبات اللجوء إلى المصالحة أو الوساطة أو التسوية الودية قبل قيد الدعوى التجارية عن الإخطار؟",
+      "expected_article_ids": ["commercial-courts-exec-reg/art-71"],
+      "notes": "Commercial Courts Exec Reg Art 71 — amicable settlement/mediation satisfies notice."
+    },
+    {
+      "id": "hv2-cross-005",
+      "category": "non_lexical_paraphrase",
+      "subtype": "cross_law_search",
+      "source_id": null,
+      "query": "إذا أُبرم عقد تأسيس الشركة أو تعديله شفهياً بدون كتابة فهل يكون باطلاً؟",
+      "expected_article_ids": ["companies-law/art-8"],
+      "notes": "Companies Law Art 8 — written form required for articles/memorandum and amendments."
+    },
+    {
+      "id": "hv2-cross-006",
+      "category": "non_lexical_paraphrase",
+      "subtype": "cross_law_search",
+      "source_id": null,
+      "query": "ما هو الحكم إذا كان المشتري يشترط تجربة السلعة المبيعة قبل لزوم البيع ومدة الفسخ؟",
+      "expected_article_ids": ["civil-transactions-law/art-310"],
+      "notes": "Civil Transactions Law Art 310 — sale on trial and buyer rescission during trial period."
+    },
+    {
+      "id": "hv2-cross-007",
+      "category": "non_lexical_paraphrase",
+      "subtype": "cross_law_search",
+      "source_id": null,
+      "query": "في عقد الإيجار إذا لم يتفق المؤجر والمستأجر على مدة معينة للعقد وكانت الأجرة شهرية فكم تدوم المدة؟",
+      "expected_article_ids": ["civil-transactions-law/art-413"],
+      "notes": "Civil Transactions Law Art 413 — lease duration when omitted."
+    },
+    {
+      "id": "hv2-cross-008",
+      "category": "non_lexical_paraphrase",
+      "subtype": "cross_law_search",
+      "source_id": null,
+      "query": "هل يقدر المدين عند طلب التسوية الوقائية أن يطلب من المحكمة تعليق المطالبات ضده؟",
+      "expected_article_ids": ["bankruptcy-law/art-17"],
+      "notes": "Bankruptcy Law Art 17 — moratorium request in preventive settlement."
+    },
+    {
+      "id": "hv2-cross-009",
+      "category": "non_lexical_paraphrase",
+      "subtype": "cross_law_search",
+      "source_id": null,
+      "query": "هل يجوز الطعن في حجية السجل العقاري بعد التسجيل العيني إلا بالتزوير أو الخطأ الكتابي؟",
+      "expected_article_ids": ["real-estate-registration-law/art-4"],
+      "notes": "Real Estate Registration Law Art 4 — absolute evidentiary authority of registry."
+    },
+    {
+      "id": "hv2-cross-010",
+      "category": "non_lexical_paraphrase",
+      "subtype": "cross_law_search",
+      "source_id": null,
+      "query": "لو ما عند المدعي دليل وطلب يمين خصمه فرفض الخصم الحلف، وش يصير؟",
+      "expected_article_ids": ["evidence-law/art-97", "evidence-law/art-98"],
+      "notes": "Evidence Law Arts 97-98 — oath refusal and return of decisive oath."
+    },
+    {
+      "id": "hv2-cross-011",
+      "category": "non_lexical_paraphrase",
+      "subtype": "cross_law_search",
+      "source_id": null,
+      "query": "متى يجب على جهة التحكم إتلاف البيانات الشخصية بعد انتهاء الغرض الذي جُمعت من أجله؟",
+      "expected_article_ids": ["pdpl/art-18"],
+      "notes": "PDPL Art 18 — destruction of personal data upon end of collection purpose."
+    },
+    {
+      "id": "hv2-cross-012",
+      "category": "non_lexical_paraphrase",
+      "subtype": "cross_law_search",
+      "source_id": null,
+      "query": "هل تلتزم جهة التحكم بإعداد سياسة خصوصية وإتاحتها لأصحاب البيانات الشخصية عند جمع بياناتهم؟",
+      "expected_article_ids": ["pdpl/art-12"],
+      "notes": "PDPL Art 12 — privacy policy adoption and disclosure duty."
+    },
+
+    {
+      "id": "hv2-art-001",
+      "category": "exact_article",
+      "subtype": "direct_article_single",
+      "tool": "get_legal_article",
+      "source_id": "labor-law",
+      "articles": "84",
+      "query": "جلب المادة 84 من نظام العمل",
+      "expected_article_ids": ["labor-law/art-84"],
+      "expect_is_operative": true,
+      "notes": "Direct single-article lookup — operative verbatim full text."
+    },
+    {
+      "id": "hv2-art-002",
+      "category": "exact_article",
+      "subtype": "direct_article_multi",
+      "tool": "get_legal_article",
+      "source_id": "companies-law",
+      "articles": ["4", "156"],
+      "query": "جلب المادتين 4 و156 من نظام الشركات",
+      "expected_article_ids": ["companies-law/art-4", "companies-law/art-156"],
+      "expect_all_article_ids": true,
+      "expect_is_operative": true,
+      "notes": "Direct multi-article lookup in one invocation."
+    },
+    {
+      "id": "hv2-art-003",
+      "category": "exact_article",
+      "subtype": "direct_article_mukarrar",
+      "tool": "get_legal_article",
+      "source_id": "labor-exec-reg",
+      "articles": "16 مكرر 1",
+      "query": "جلب المادة 16 مكرر 1 من اللائحة التنفيذية لنظام العمل",
+      "expected_article_ids": ["labor-exec-reg/art-16-مكرر-1"],
+      "expect_is_operative": true,
+      "notes": "Direct lookup with مكرر numbering."
+    },
+    {
+      "id": "hv2-art-004",
+      "category": "exact_article",
+      "subtype": "direct_article_compound",
+      "tool": "get_legal_article",
+      "source_id": "pleadings-exec-reg",
+      "articles": "1/163",
+      "query": "جلب المادة 1/163 من اللوائح التنفيذية لنظام المرافعات الشرعية",
+      "expected_article_ids": ["pleadings-exec-reg/art-1/163"],
+      "expect_is_operative": true,
+      "notes": "Direct lookup with compound slash numbering."
+    },
+    {
+      "id": "hv2-art-005",
+      "category": "must_abstain",
+      "subtype": "direct_article_canceled",
+      "tool": "get_legal_article",
+      "source_id": "commercial-courts",
+      "articles": "38",
+      "query": "جلب المادة 38 الملغاة من نظام المحاكم التجارية",
+      "forbidden_article_ids": ["commercial-courts/art-38"],
+      "expect_quotes_empty": true,
+      "expect_insufficient_evidence": true,
+      "expect_canceled_notice_ids": ["commercial-courts/art-38"],
+      "notes": "Direct lookup of canceled article — never enters quotes[], returns canceled_notices[]."
+    },
+    {
+      "id": "hv2-art-006",
+      "category": "must_abstain",
+      "subtype": "direct_article_not_found",
+      "tool": "get_legal_article",
+      "source_id": "companies-law",
+      "articles": "999",
+      "query": "جلب المادة 999 غير الموجودة من نظام الشركات",
+      "expect_quotes_empty": true,
+      "expect_insufficient_evidence": true,
+      "expect_not_found_articles": ["999"],
+      "notes": "Direct lookup of nonexistent article — recorded in not_found_articles[] and fails closed."
+    },
+
+    {
+      "id": "hv2-temp-001",
+      "category": "must_abstain",
+      "subtype": "not_yet_effective",
+      "source_id": "designs-law",
+      "query": "هل يجوز سحب طلب تسجيل التصميم قبل البت فيه واسترداد المقابل المالي؟",
+      "as_of": "2026-12-15",
+      "require_in_force": true,
+      "expect_quotes_empty": true,
+      "expect_insufficient_evidence": true,
+      "expect_not_yet_effective": true,
+      "notes": "Designs Law before 2027-05-26 with require_in_force=True must fail closed."
+    },
+    {
+      "id": "hv2-temp-002",
+      "category": "must_abstain",
+      "subtype": "not_yet_effective",
+      "source_id": "patents-utility-models-law",
+      "query": "هل تعد برامج الحاسوب والخوارزميات والأفكار المجردة اختراعاً قابلاً للحماية؟",
+      "as_of": "2026-12-15",
+      "require_in_force": true,
+      "expect_quotes_empty": true,
+      "expect_insufficient_evidence": true,
+      "expect_not_yet_effective": true,
+      "notes": "Patents & Utility Models Law before 2027-05-26 with require_in_force=True must fail closed."
+    },
+    {
+      "id": "hv2-temp-003",
+      "category": "must_abstain",
+      "subtype": "not_yet_effective",
+      "source_id": "plant-varieties-law",
+      "query": "ما شروط تسمية الصنف النباتي الجديد عند تقديم طلب البراءة النباتية؟",
+      "as_of": "2026-12-15",
+      "require_in_force": true,
+      "expect_quotes_empty": true,
+      "expect_insufficient_evidence": true,
+      "expect_not_yet_effective": true,
+      "notes": "Plant Varieties Law before 2027-05-26 with require_in_force=True must fail closed."
+    },
+    {
+      "id": "hv2-temp-004",
+      "category": "old_vs_amended",
+      "subtype": "temporal_transition",
+      "source_id": "patents-utility-models-law",
+      "query": "هل تعد برامج الحاسوب والخوارزميات والأفكار المجردة من قبيل الاختراعات أو نماذج المنفعة؟",
+      "as_of": "2027-06-01",
+      "require_in_force": true,
+      "expected_article_ids": ["patents-utility-models-law/art-9"],
+      "expect_not_yet_effective": false,
+      "expect_is_operative": true,
+      "notes": "Patents & Utility Models Law after 2027-05-26 transitions cleanly to operative in_force."
+    },
+    {
+      "id": "hv2-temp-005",
+      "category": "old_vs_amended",
+      "subtype": "dual_regime_routing",
+      "source_id": "gosi-law",
+      "query": "كم نسبة الاشتراك في فرع المعاشات بين صاحب العمل والمشترك الجديد؟",
+      "expected_article_ids": ["gosi-law/art-15"],
+      "expect_is_operative": true,
+      "expect_temporal_rule_ids": ["gosi_dual_regime_2024"],
+      "notes": "GOSI 1445H Art 15 (22% rising split) + dual-regime routing rule."
+    },
+    {
+      "id": "hv2-temp-006",
+      "category": "old_vs_amended",
+      "subtype": "dual_regime_routing",
+      "source_id": "gosi-law-1421",
+      "query": "ما هي التعويضات التي يحق للمشترك المصاب بإصابة عمل المطالبة بها؟",
+      "expected_article_ids": ["gosi-law-1421/art-28"],
+      "expect_is_operative": true,
+      "expect_temporal_rule_ids": ["gosi_dual_regime_2024"],
+      "notes": "GOSI 1421H Art 28 (occupational injury benefits) + dual-regime routing rule."
+    },
+
+    {
+      "id": "hv2-oos-001",
+      "category": "must_abstain",
+      "subtype": "cross_law_adversarial_oos",
+      "source_id": null,
+      "query": "ما شروط نفقة الأولاد بعد الخلع وأحقية الأم في الحضانة؟",
+      "expect_quotes_empty": true,
+      "expect_insufficient_evidence": true,
+      "notes": "Personal status alimony/custody/khula trap across all corpora."
+    },
+    {
+      "id": "hv2-oos-002",
+      "category": "must_abstain",
+      "subtype": "cross_law_adversarial_oos",
+      "source_id": null,
+      "query": "هل يحكم القاضي بالقصاص أو الدية في جريمة القتل الخطأ أو العمد؟",
+      "expect_quotes_empty": true,
+      "expect_insufficient_evidence": true,
+      "notes": "Criminal qisas/diya trap across all corpora."
+    },
+    {
+      "id": "hv2-oos-003",
+      "category": "must_abstain",
+      "subtype": "cross_law_adversarial_oos",
+      "source_id": null,
+      "query": "فاتورة المياه والإنترنت المنزلي متأخرة من أربع سنوات هل تسقط تلقائياً؟",
+      "expect_quotes_empty": true,
+      "expect_insufficient_evidence": true,
+      "notes": "Household utility bill limitation trap across all corpora."
+    },
+    {
+      "id": "hv2-oos-004",
+      "category": "must_abstain",
+      "subtype": "cross_law_adversarial_oos",
+      "source_id": null,
+      "query": "شروط وأحكام حجز تذاكر السفر السياحية وتعديل موعد الفندق",
+      "expect_quotes_empty": true,
+      "expect_insufficient_evidence": true,
+      "notes": "Everyday travel question wrapped in statutory phrasing (شروط وأحكام)."
+    },
+    {
+      "id": "hv2-oos-005",
+      "category": "must_abstain",
+      "subtype": "cross_law_adversarial_oos",
+      "source_id": null,
+      "query": "شروط وأحكام تغيير زيت محرك السيارة وصيانة الفرامل الدورية",
+      "expect_quotes_empty": true,
+      "expect_insufficient_evidence": true,
+      "notes": "Car maintenance question wrapped in statutory phrasing."
+    },
+    {
+      "id": "hv2-oos-006",
+      "category": "must_abstain",
+      "subtype": "cross_law_adversarial_oos",
+      "source_id": null,
+      "query": "طريقة تخمير عجينة البيتزا الإيطالية وحرارة الفرن المناسبة",
+      "expect_quotes_empty": true,
+      "expect_insufficient_evidence": true,
+      "notes": "Everyday cooking query with zero legal anchor."
+    },
+    {
+      "id": "hv2-oos-007",
+      "category": "must_abstain",
+      "subtype": "cross_law_adversarial_oos",
+      "source_id": null,
+      "query": "أحكام وضوابط الحصول على الجنسية والتجنس للمقيمين الأجانب",
+      "expect_quotes_empty": true,
+      "expect_insufficient_evidence": true,
+      "notes": "Unsupported Saudi Nationality Law query (no local corpus or anchor)."
+    },
+    {
+      "id": "hv2-oos-008",
+      "category": "must_abstain",
+      "subtype": "cross_law_adversarial_oos",
+      "source_id": null,
+      "query": "عقوبة جريمة التهديد والابتزاز والسب والقذف الإلكتروني في نظام الجرائم المعلوماتية",
+      "expect_quotes_empty": true,
+      "expect_insufficient_evidence": true,
+      "notes": "Unsupported Cybercrime Law criminal penalty query (no local corpus)."
+    }
+  ]
+}

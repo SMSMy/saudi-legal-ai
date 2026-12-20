@@ -135,16 +135,40 @@ def evaluate_case(
     case: dict[str, Any],
     *,
     search_fn: Callable[..., dict[str, Any]] = search_legal_provision,
+    get_article_fn: Optional[Callable[..., dict[str, Any]]] = None,
 ) -> dict[str, Any]:
-    """Run one strict evaluation case against `search_fn` and grade every invariant."""
+    """Run one strict evaluation case against `search_fn` (or `get_article_fn`
+    when `case['tool'] == 'get_legal_article'`) and grade every invariant."""
     kwargs: dict[str, Any] = {}
     if "as_of" in case and case["as_of"] is not None:
         kwargs["as_of"] = case["as_of"]
     if "require_in_force" in case and case["require_in_force"] is not None:
         kwargs["require_in_force"] = bool(case["require_in_force"])
+    if "domain" in case and case["domain"] is not None:
+        kwargs["domain"] = case["domain"]
 
+    tool_name = case.get("tool") or "search_legal_provision"
     t0 = time.perf_counter()
-    response = search_fn(case["query"], case["source_id"], **kwargs)
+    if tool_name == "get_legal_article":
+        if get_article_fn is None:
+            from saudi_legal_mcp.tools import reasoning as _reasoning_mod
+
+            get_article_fn = getattr(_reasoning_mod, "get_legal_article", None)
+        if get_article_fn is None:
+            response: dict[str, Any] = {
+                "error": "get_legal_article is not yet implemented",
+                "quotes": [],
+                "insufficient_evidence": True,
+            }
+        else:
+            art_kwargs: dict[str, Any] = {}
+            if "as_of" in case and case["as_of"] is not None:
+                art_kwargs["as_of"] = case["as_of"]
+            if "require_in_force" in case and case["require_in_force"] is not None:
+                art_kwargs["require_in_force"] = bool(case["require_in_force"])
+            response = get_article_fn(case["source_id"], case["articles"], **art_kwargs)
+    else:
+        response = search_fn(case["query"], case.get("source_id"), **kwargs)
     elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
 
     quotes: list[dict[str, Any]] = response.get("quotes") or []
@@ -197,12 +221,23 @@ def evaluate_case(
             return True
 
         top1_hit = bool(quotes and _matches_expected(quotes[0]))
-        top3_hit = any(_matches_expected(q) for q in quotes[:3])
-        if not top3_hit:
-            failures.append(
-                f"EXPECTED_ARTICLE_MISS: expected one of {expected_ids} "
-                f"(is_operative={expect_op}), got {[(q.get('id'), q.get('is_operative')) for q in quotes[:3]]}"
+        if case.get("expect_all_article_ids"):
+            top3_hit = all(
+                any(str(q.get("id") or "") == eid and (expect_op is None or bool(q.get("is_operative")) is bool(expect_op)) for q in quotes)
+                for eid in expected_ids
             )
+            if not top3_hit:
+                failures.append(
+                    f"EXPECTED_ALL_ARTICLES_MISS: expected all of {expected_ids} "
+                    f"(is_operative={expect_op}), got {[(q.get('id'), q.get('is_operative')) for q in quotes]}"
+                )
+        else:
+            top3_hit = any(_matches_expected(q) for q in quotes[:3])
+            if not top3_hit:
+                failures.append(
+                    f"EXPECTED_ARTICLE_MISS: expected one of {expected_ids} "
+                    f"(is_operative={expect_op}), got {[(q.get('id'), q.get('is_operative')) for q in quotes[:3]]}"
+                )
 
         # Optional verbatim content assertion on matched quote
         for snippet in case.get("expected_text_contains") or []:
@@ -270,6 +305,12 @@ def evaluate_case(
         missing_rules = sorted(set(case["expect_temporal_rule_ids"]) - got_rules)
         if missing_rules:
             failures.append(f"MISSING_TEMPORAL_RULES: {missing_rules} (got {sorted(got_rules)})")
+
+    if case.get("expect_not_found_articles"):
+        got_nf = {str(x) for x in response.get("not_found_articles") or []}
+        missing_nf = sorted(set(str(x) for x in case["expect_not_found_articles"]) - got_nf)
+        if missing_nf:
+            failures.append(f"MISSING_NOT_FOUND_ARTICLES: {missing_nf} (got {sorted(got_nf)})")
 
     return {
         "id": case["id"],
