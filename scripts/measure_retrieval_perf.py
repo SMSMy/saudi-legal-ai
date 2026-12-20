@@ -48,6 +48,17 @@ QUERIES: list[tuple[str, str, str, bool]] = [
 ]
 
 
+GLOBAL_QUERIES: list[tuple[str, str, str | None]] = [
+    # (label, query, domain)
+    ("global-eosb", "مكافأة نهاية الخدمة عند انتهاء عقد العمل", None),
+    ("global-commercial-limitation", "مدة عدم سماع الدعوى التجارية", None),
+    ("global-arb-writing", "هل يصح اتفاق التحكيم الشفهي غير المكتوب؟", None),
+    ("global-ecom-cancel", "مهلة فسخ عقد التجارة الإلكترونية سبعة أيام", None),
+    ("global-pdpl-breach", "إبلاغ الجهة المختصة عن تسرب البيانات الشخصية", None),
+    ("global-labor-domain", "الأجر الإضافي وساعات العمل", "labor-law-analysis"),
+]
+
+
 def _p95(samples: list[float]) -> float:
     if not samples:
         return 0.0
@@ -95,24 +106,78 @@ def run_perf(*, reps: int = 40, warmup: int = 5) -> tuple[list[dict], dict]:
     return per_query, overall
 
 
+def run_global_perf(*, reps: int = 40, warmup: int = 5) -> tuple[list[dict], dict]:
+    per_query: list[dict] = []
+    all_samples: list[float] = []
+    for label, query, domain in GLOBAL_QUERIES:
+        for _ in range(warmup):
+            search_legal_provision(query, source_id=None, domain=domain)
+        samples: list[float] = []
+        for _ in range(reps):
+            t0 = time.perf_counter()
+            search_legal_provision(query, source_id=None, domain=domain)
+            samples.append((time.perf_counter() - t0) * 1000.0)
+        all_samples.extend(samples)
+        per_query.append({
+            "label": label,
+            "source_id": None,
+            "domain": domain,
+            "reps": len(samples),
+            "median_ms": round(statistics.median(samples), 2),
+            "p95_ms": round(_p95(samples), 2),
+            "max_ms": round(max(samples), 2),
+        })
+    overall = {
+        "queries": len(GLOBAL_QUERIES),
+        "samples": len(all_samples),
+        "median_ms": round(statistics.median(all_samples), 2),
+        "p95_ms": round(_p95(all_samples), 2),
+        "max_ms": round(max(all_samples), 2),
+    }
+    return per_query, overall
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--reps", type=int, default=40)
     ap.add_argument("--warmup", type=int, default=5)
     ap.add_argument("--budget-ms", type=float, default=50.0)
+    ap.add_argument("--global-budget-ms", type=float, default=80.0)
     args = ap.parse_args()
 
     per_query, overall = run_perf(reps=args.reps, warmup=args.warmup)
     overall = {**overall, "budget_ms": args.budget_ms}
     overall["within_budget"] = overall["p95_ms"] < args.budget_ms
-    print(json.dumps({"per_query": per_query, "overall": overall}, ensure_ascii=False, indent=2))
+
+    global_per_query, global_overall = run_global_perf(reps=args.reps, warmup=args.warmup)
+    global_overall = {**global_overall, "budget_ms": args.global_budget_ms}
+    global_overall["within_budget"] = global_overall["p95_ms"] < args.global_budget_ms
+
+    print(json.dumps({
+        "per_query": per_query,
+        "overall": overall,
+        "global_per_query": global_per_query,
+        "global_overall": global_overall,
+    }, ensure_ascii=False, indent=2))
+    failed = False
     if not overall["within_budget"]:
         print(
-            f"[perf] BUDGET EXCEEDED: P95 {overall['p95_ms']}ms >= {args.budget_ms}ms",
+            f"[perf] SINGLE-LAW BUDGET EXCEEDED: P95 {overall['p95_ms']}ms >= {args.budget_ms}ms",
             file=sys.stderr,
         )
+        failed = True
+    if not global_overall["within_budget"]:
+        print(
+            f"[perf] CROSS-LAW BUDGET EXCEEDED: P95 {global_overall['p95_ms']}ms >= {args.global_budget_ms}ms",
+            file=sys.stderr,
+        )
+        failed = True
+    if failed:
         return 1
-    print(f"[perf] within budget: P95 {overall['p95_ms']}ms < {args.budget_ms}ms [OK]")
+    print(
+        f"[perf] within budget: single P95 {overall['p95_ms']}ms < {args.budget_ms}ms, "
+        f"global P95 {global_overall['p95_ms']}ms < {args.global_budget_ms}ms [OK]"
+    )
     return 0
 
 

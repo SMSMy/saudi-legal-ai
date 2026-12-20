@@ -46,11 +46,8 @@ SYNONYM_GROUPS: tuple[frozenset[str], ...] = (
     frozenset({"راتب", "اجر"}),
     frozenset({"تاجير", "ايجار"}),
     frozenset({"سماع", "تسمع"}),
-    # v0.8.3 — singular/plural company forms and jurisdiction verb/noun forms
-    # measured on exact/brief evaluation failures (e.g. «الشركات» vs «الشركة»
-    # in Companies Law Art 4; «اختصاص المحكمة» vs «تختص المحكمة» in Commercial
-    # Courts Art 16).
-    frozenset({"شركه", "شركات"}),
+    # v0.8.3 — jurisdiction verb/noun form («اختصاص» vs «تختص» in Commercial
+    # Courts Art 16).  Note: «شركة»/«شركات» is now unified by arabic_stem.py.
     frozenset({"اختصاص", "تختص"}),
     # v0.8.0 quality pass — measured governing-article misses in the frozen
     # dual brief suite (A/B checked against strict_eval_runner + brief runner):
@@ -71,6 +68,7 @@ SYNONYM_GROUPS: tuple[frozenset[str], ...] = (
 #     high-frequency «قيمة» never expands to «نصاب»/«مطالبة»)
 QUERY_TERM_EXPANSIONS: dict[str, frozenset[str]] = {
     "اسبوع": frozenset({"سبعه"}),
+    "افصل": frozenset({"انهاء", "انتهاء", "انتهت"}),
     "ارجع": frozenset({"فسخ"}),
     "ارجاع": frozenset({"فسخ"}),
     "نصاب": frozenset({"قيمه", "مطالبه"}),
@@ -87,24 +85,19 @@ QUERY_TERM_EXPANSIONS: dict[str, frozenset[str]] = {
     "غياب": frozenset({"اجازه"}),
     "يصرف": frozenset({"اجر", "راتب"}),
     "جزائي": frozenset({"اتفاقي", "متفق", "تعويض"}),
-    "جزائيا": frozenset({"اتفاقي", "متفق", "تعويض"}),
-    "جزائيه": frozenset({"اتفاقي", "متفق", "تعويض"}),
     "تخفيض": frozenset({"تنقص", "نقص"}),
     "يتضرر": frozenset({"ضرر"}),
     "واتساب": frozenset({"رقمي", "الكتروني", "مراسلات"}),
     "ايميل": frozenset({"رقمي", "الكتروني", "بريد", "مراسلات"}),
-    "ايميلات": frozenset({"رقمي", "الكتروني", "بريد", "مراسلات"}),
     "رسائل": frozenset({"مراسلات"}),
     "قابليه": frozenset({"قابل"}),
     "تاسيس": frozenset({"تؤسس", "توسس"}),
-    "وفق": frozenset({"وفقا"}),
     "اخترق": frozenset({"تسرب", "وصول", "اختراق"}),
     "اختراق": frozenset({"تسرب", "وصول", "اخترق"}),
     "هاكر": frozenset({"تسرب", "وصول", "اختراق"}),
     "تسربت": frozenset({"تسرب", "تسريب"}),
     "تسريب": frozenset({"تسرب"}),
     "نشر": frozenset({"افصح", "افشاء", "نشرها"}),
-    "هويات": frozenset({"هويه"}),
     "عقوبه": frozenset({"يعاقب", "غرامه"}),
     "ورقه": frozenset({"مكتوب", "محرر"}),
     "موقعه": frozenset({"مكتوب", "محرر", "موثق"}),
@@ -199,6 +192,14 @@ CONTEXTUAL_QUERY_EXPANSION_RULES: tuple[
         frozenset({"محكمه", "محاكم", "تجاري", "تجاريه"}),
         ("منازعات", "تاجر", "عقود", "افلاس"),
     ),
+    (
+        # General Arabic statutory limitation phrasing: users ask «مدة عدم
+        # سماع الدعوى» / «تقادم الدعوى» while Saudi statutes write «لا تسمع
+        # الدعاوى بعد مضي ... سنوات من تاريخ نشوء الحق».
+        frozenset({"سماع", "تسمع", "تقادم"}),
+        frozenset({"عدم", "مده"}),
+        ("مضي", "سنوات", "نشوء"),
+    ),
 )
 
 # v0.8.3 — optional corpus-scope gates and intent inhibitors for contextual
@@ -236,6 +237,10 @@ CONTEXTUAL_QUERY_EXPANSION_INHIBITORS: dict[tuple[str, ...], frozenset[str]] = {
         "النوعي", "النوعيه", "نوعي", "نوعيه",
         "العليا", "عليا", "التمييز", "تمييز", "النقض", "نقض",
         "التحكيم", "تحكيم", "الزماني", "الزمانيه",
+    }),
+    ("مضي", "سنوات", "نشوء"): frozenset({
+        "طلاق", "خلع", "حضانه", "نفقه", "جريمه", "جنائي", "جنائيه", "سرقه",
+        "كهرباء", "ماء", "غاز", "انترنت", "بيتي", "منزلي",
     }),
 }
 
@@ -547,20 +552,74 @@ def _strip_trailing_query_noise(query: str) -> str:
         text = candidate
 
 
+_STOPWORD_PRONOUN_SUFFIXES: tuple[str, ...] = (
+    "هما", "ها", "هم", "هن", "كم", "نا", "ني", "ي", "ه", "ك",
+)
+_ATTACHABLE_STOPWORD_STEMS: frozenset[str] = frozenset({
+    "عند", "لدي", "علي", "الي", "من", "عن", "في", "مع", "بين", "بعد", "قبل",
+    "دون", "نحو", "حول", "مثل", "بعض", "كل", "غير", "ان", "لان", "كان",
+    "يبي", "تبي", "ابي",
+})
+_NON_STOPWORD_PROCLITIC_EXCLUDES: frozenset[str] = frozenset({
+    "فهم", "وكل", "ولي",
+})
+
+
+def _is_stopword_token(raw_token: str) -> bool:
+    """True when `raw_token` is a stopword directly or after stripping a
+    leading `و/ف` conjunction or an attached pronoun suffix on an explicit
+    closed set of attachable stopword stems (excluding colloquial noise like
+    «ويبي», «عندي», «لديهم», «عليهم», «منهم», «وهل», «ومتى» while preserving
+    lexical words like «معنى», «كلي», «فهم», «ولي»)."""
+    t_lower = raw_token.lower()
+    if t_lower in ARABIC_STOPWORDS:
+        return True
+    norm = normalize_arabic(t_lower)
+    if norm in _NORMALIZED_STOPWORDS:
+        return True
+    raw_clean = strip_diacritics(t_lower)
+    raw_ends_ta_marbuta = raw_clean.endswith("ة")
+    raw_ends_alif_maqsura = raw_clean.endswith("ى")
+    bases = [norm]
+    if (
+        len(norm) >= 3
+        and norm[0] in ("و", "ف")
+        and norm not in _NON_STOPWORD_PROCLITIC_EXCLUDES
+    ):
+        stripped = norm[1:]
+        if stripped in _NORMALIZED_STOPWORDS and stripped not in {"هم", "لي", "كل"}:
+            return True
+        if stripped not in {"هم", "لي", "كل"}:
+            bases.append(stripped)
+    for base in bases:
+        for suf in _STOPWORD_PRONOUN_SUFFIXES:
+            if suf == "ه" and raw_ends_ta_marbuta:
+                continue
+            if suf == "ني" and raw_ends_alif_maqsura:
+                continue
+            if base.endswith(suf) and len(base) - len(suf) >= 2:
+                stem = base[: -len(suf)]
+                if suf == "ي" and stem == "كل":
+                    continue
+                if stem in _ATTACHABLE_STOPWORD_STEMS:
+                    return True
+    return False
+
+
 def tokenize_query(query: str) -> list[str]:
     """Extract meaningful tokens from a query.
 
     Arabic letters only (punctuation/diacritics are not glued to tokens),
-    function words excluded.  Latin tokens remain >= 3 characters.
+    function words excluded (including proclitic `و/ف` and attached-pronoun
+    variants).  Latin tokens remain >= 3 characters.
     Trailing generic jurisdiction/time noise is trimmed first.
     """
     query = _strip_trailing_query_noise(query)
-    tokens = re.findall(r"[\u0621-\u064A]{2,}|[a-zA-Z]{3,}", query)
+    tokens = re.findall(r"[\u0621-\u064A]{2,}|[a-zA-Z]{3,}|\d+\.\d+", query)
     seen: set[str] = set()
     unique: list[str] = []
     for t in tokens:
-        t_lower = t.lower()
-        if t_lower in ARABIC_STOPWORDS or normalize_arabic(t_lower) in _NORMALIZED_STOPWORDS:
+        if _is_stopword_token(t):
             continue
         if t not in seen:
             seen.add(t)

@@ -31,12 +31,17 @@ from typing import Iterable, Optional
 from saudi_legal_mcp.tools import get_repo_path
 from saudi_legal_mcp.tools.arabic import normalize_arabic
 from saudi_legal_mcp.tools.article_numbers import parse_arabic_article_number
-from saudi_legal_mcp.tools.catalog import catalog_entries, instrument_effective_date
+from saudi_legal_mcp.tools.catalog import (
+    catalog_entries,
+    domain_coverage,
+    instrument_effective_date,
+)
 from saudi_legal_mcp.tools.fts import (
     clear_fts_cache,
     count_token_term_hits,
     extract_law_name_sequences,
     get_fts_index,
+    get_global_fts_index,
     normalize_for_fts,
     strip_law_name_mentions,
 )
@@ -496,6 +501,111 @@ def search_articles_with_meta(
             definition_intent=definition_intent,
         )
     return results, pruned
+
+
+def _unique_corpus_stem_sources() -> list[tuple[str, str]]:
+    """Return sorted deduplicated `(corpus_stem, canonical_source_id)` pairs
+    so multi-stem aliases (e.g. `pdpl` -> `pdpl-exec-regulations`) never
+    double-index any corpus JSON file inside `GlobalFTSIndex`."""
+    by_stem: dict[str, str] = {}
+    for entry in catalog_entries():
+        if entry.get("content_status") != "official_verbatim_local":
+            continue
+        stem = str(entry.get("corpus_stem") or "").strip()
+        if not stem or stem in by_stem:
+            continue
+        sid = str(entry.get("runtime_source_id") or entry.get("document_id") or stem).strip()
+        by_stem[stem] = sid
+    return sorted(by_stem.items())
+
+
+def _global_entries_for_as_of(as_of_key: str) -> list[tuple[str, dict]]:
+    """Load strictly operative `(source_id, article)` pairs across unique stems."""
+    entries: list[tuple[str, dict]] = []
+    for stem, sid in _unique_corpus_stem_sources():
+        corpus = load_corpus_file(stem)
+        if not corpus:
+            continue
+        for article in corpus.get("articles", []):
+            annotated = {**article, "_corpus": corpus}
+            if _is_operative(annotated, as_of=as_of_key):
+                entries.append((sid, annotated))
+    return entries
+
+
+def _global_fts_index(*, as_of: Optional[str] = None):
+    as_of_key = _resolve_as_of_iso(as_of)
+    stem_pairs = _unique_corpus_stem_sources()
+    stems: list[str] = []
+    content_hashes: list[str] = []
+    effective_states: list[str] = []
+    for stem, _sid in stem_pairs:
+        corpus = load_corpus_file(stem)
+        if not corpus:
+            continue
+        stems.append(stem)
+        content_hashes.append(str(corpus.get("content_sha256") or ""))
+        eff = instrument_effective_status(corpus, as_of=as_of_key)["instrument_status"]
+        effective_states.append(f"{stem}:{eff}")
+    return get_global_fts_index(
+        str(corpus_dir()),
+        tuple(stems),
+        tuple(content_hashes),
+        tuple(effective_states),
+        as_of_key,
+        _global_entries_for_as_of,
+    )
+
+
+def _allowed_sources_for_domain(domain: Optional[str]) -> Optional[frozenset[str]]:
+    if not domain:
+        return None
+    cov = domain_coverage(domain).get("coverage") or {}
+    raw_ids = list(cov.get("verbatim_instruments") or [])
+    if not raw_ids:
+        return frozenset()
+    allowed: set[str] = set()
+    by_doc = {
+        str(e.get("document_id") or "").strip(): e
+        for e in catalog_entries()
+    }
+    for doc_id in raw_ids:
+        entry = by_doc.get(doc_id)
+        if entry:
+            sid = str(entry.get("runtime_source_id") or doc_id).strip()
+            stem = str(entry.get("corpus_stem") or "").strip()
+            if sid:
+                allowed.add(sid)
+            if stem:
+                allowed.add(stem)
+            for extra_stem in CORPUS_FILES.get(sid, ()):
+                allowed.add(extra_stem)
+        else:
+            allowed.add(doc_id)
+            for extra_stem in CORPUS_FILES.get(doc_id, ()):
+                allowed.add(extra_stem)
+    return frozenset(allowed)
+
+
+def search_global_articles(
+    query: str,
+    *,
+    domain: Optional[str] = None,
+    limit: int = 3,
+    as_of: Optional[str] = None,
+) -> list[dict]:
+    """Search strictly operative articles across all deduplicated corpora
+    (or narrowed to `domain`'s verbatim instruments)."""
+    allowed = _allowed_sources_for_domain(domain)
+    if allowed is not None and not allowed:
+        return []
+    index = _global_fts_index(as_of=as_of)
+    return index.query(
+        query,
+        limit=limit,
+        allowed_sources=allowed,
+        definition_intent=_has_definition_intent(query),
+    )
 
 
 def search_articles(

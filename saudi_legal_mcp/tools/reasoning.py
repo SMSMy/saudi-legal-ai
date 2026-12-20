@@ -26,6 +26,7 @@ from typing import Optional
 
 from saudi_legal_mcp.tools import get_repo_path
 from saudi_legal_mcp.tools._brief import _BRIEF_MAX_CHARS, assemble_legal_brief
+from saudi_legal_mcp.tools._global_search import search_global_provision
 from saudi_legal_mcp.tools._notices import (
     _AMENDMENT_NON_CONSOLIDATED_LABEL, _QUOTED_CANDIDATE_NOTE, _amendment_notice,
     _attach_explicit_notices, _build_article_not_found_response,
@@ -283,35 +284,35 @@ def _stale_fallback_response(
 
 def search_legal_provision(
     query: str,
-    source_id: str,
+    source_id: Optional[str] = None,
     max_sections: int = _MAX_SECTIONS_RETURNED,
     max_chars_per_section: int = _MAX_CHARS_PER_SECTION,
     *,
+    domain: Optional[str] = None,
     apply_confidence_gate: bool = False,
     prefer_corpus: bool = True,
     as_of: Optional[str] = None,
     require_in_force: Optional[bool] = None,
 ) -> dict:
-    """Search a source for the best legal provisions.
+    """Search a source (or all operative corpora when `source_id=None`) for
+    the best legal provisions.
 
     Corpus-first: when a verbatim corpus exists, results carry
     `text_origin: "official_verbatim"` and a real document/article URL.
     Otherwise the hand-written summary is searched and explicitly marked.
 
-    Instrument-level effective-date gate (Phase 1): if the target instrument
-    has a future `effective_on_iso` (relative to `as_of` or today), it is
-    excluded from the operative index. With `require_in_force=True` the tool
-    fails closed (`insufficient_evidence: True`); otherwise explicit queries
-    return published upcoming articles clearly marked `not_yet_effective: True`,
-    `instrument_status: "not_yet_effective"`, and `is_operative: False`.
-    When `require_in_force` is omitted (`None`), queries carrying an explicit
-    current-time cue («الآن»، «حاليًا»، «النافذة»، «السارية») fail closed;
-    the MCP server tool defaults to `require_in_force=True` entirely.
-
-    `apply_confidence_gate` applies the legacy 0.7 relative-score gate to
-    SUMMARY sections only.  It is not applied to verbatim articles: a verbatim
-    article with one matching term is still a real quote, not a probability.
+    When `source_id` is omitted (`None`), runs cross-law operative search via
+    `GlobalFTSIndex` (optionally filtered to `domain`).
     """
+    if source_id is None:
+        return search_global_provision(
+            query,
+            domain=domain,
+            max_sections=max_sections,
+            as_of=as_of,
+            quote_matched_sections_fn=_quote_matched_sections,
+        )
+
     if source_id not in VALID_REGULATIONS:
         return {
             "error": f"Unknown source_id '{source_id}'.",
