@@ -137,3 +137,34 @@ def test_build_legal_brief_zero_duplicate_searches(monkeypatch):
         assert res["insufficient_evidence"] is False
         dups = {k: v for k, v in seen.items() if v > 1}
         assert not dups, f"{case_id} issued duplicate (query, source_id) searches: {dups}"
+
+
+def test_brief_auto_discovery_preserves_real_quote_scores_for_clarify(monkeypatch):
+    cases = {c["id"]: c for c in load_brief_cases()}
+    orig = _brief._select_clarifying_questions
+    captured: list[dict[str, float]] = []
+
+    def spy_clarify(domain, scenario, quotes, *, is_multi_question=False, quote_scores=None, parsed=None):
+        captured.append(dict(quote_scores or {}))
+        return orig(
+            domain,
+            scenario,
+            quotes,
+            is_multi_question=is_multi_question,
+            quote_scores=quote_scores,
+            parsed=parsed,
+        )
+
+    monkeypatch.setattr(_brief, "_select_clarifying_questions", spy_clarify)
+    for scenario in (cases["legal-generic-005"]["query"], "كم نصاب الدعوى التجارية"):
+        res = build_legal_brief(scenario, domain="commercial-dispute", source_id=None)
+        assert res["insufficient_evidence"] is False
+        assert res["quotes"]
+
+    assert len(captured) == 2
+    for scores in captured:
+        assert scores, "quote_scores must be passed to _select_clarifying_questions"
+        assert any(v != 1.0 for v in scores.values()), f"scores flattened to 1.0: {scores}"
+        assert max(scores.values()) > 5.0, f"expected real cross-source score, got {scores}"
+        if len(scores) >= 2:
+            assert len(set(scores.values())) >= 2, f"expected distinct quote scores, got {scores}"

@@ -405,7 +405,7 @@ def assemble_legal_brief(
         qs = _best_quote_cross_scores(quotes, [scenario] + list(parsed.clauses), as_of=as_of, bm25_out=quote_bm25, search_cache=search_cache)
         q_sids = {str(q.get("source_id") or "") for q in quotes if q.get("source_id")}
         quotes, final_scores, sources_consulted = _select_and_recount([(qs.get(str(q.get("id") or ""), 0.0), i, q) for i, q in enumerate(quotes)], primary_pair_sids={source_id} | (q_sids & set(_paired_sids(source_id))), parsed=parsed, quote_bm25=quote_bm25, sources_consulted=sources_consulted, as_of=as_of, search_cache=search_cache, required_source_id=source_id)
-    elif quotes:
+    elif quotes and not final_scores:
         final_scores = {str(q.get("id") or ""): 1.0 for q in quotes if q.get("id")}
     quotes = quotes[:_MAX_BRIEF_QUOTES]
 
