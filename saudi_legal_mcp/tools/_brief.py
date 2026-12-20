@@ -1617,6 +1617,7 @@ def _collect_paired_quotes(
     search_fn: Callable[..., dict],
     seen_quote_ids: set[str],
     max_paired_quotes: int = 2,
+    require_in_force: Optional[bool] = None,
 ) -> tuple[list[dict], list[dict], list[dict]]:
     """Supplement an already-successful primary verbatim brief with strong
     operative matches from paired implementing regulations / parent statutes."""
@@ -1682,6 +1683,7 @@ def _collect_paired_quotes(
                 apply_confidence_gate=False,
                 prefer_corpus=True,
                 as_of=as_of,
+                require_in_force=require_in_force,
             )
             if pres.get("insufficient_evidence") or pres.get("not_yet_effective"):
                 continue
@@ -1866,6 +1868,7 @@ def assemble_legal_brief(
     source_id: Optional[str] = None,
     *,
     as_of: Optional[str] = None,
+    require_in_force: Optional[bool] = None,
     search_fn: Callable[..., dict],
     score_section_fn: Optional[Callable[[dict, list[str]], int]] = None,
 ) -> dict:
@@ -1955,6 +1958,7 @@ def assemble_legal_brief(
             apply_confidence_gate=False,
             prefer_corpus=True,
             as_of=as_of,
+            require_in_force=require_in_force,
         )
         prov_not_yet_effective = bool(prov_result.get("not_yet_effective"))
         prov_instrument_status = prov_result.get("instrument_status")
@@ -2014,6 +2018,7 @@ def assemble_legal_brief(
                     apply_confidence_gate=False,
                     prefer_corpus=True,
                     as_of=as_of,
+                    require_in_force=require_in_force,
                 )
                 if cres.get("retrieval_scope") != "verbatim_corpus" or cres.get("insufficient_evidence"):
                     continue
@@ -2038,6 +2043,7 @@ def assemble_legal_brief(
                 search_fn=search_fn,
                 seen_quote_ids=seen_ids,
                 max_paired_quotes=2,
+                require_in_force=require_in_force,
             )
             if paired_quotes:
                 quotes.extend(paired_quotes)
@@ -2083,6 +2089,7 @@ def assemble_legal_brief(
                         apply_confidence_gate=False,
                         prefer_corpus=True,
                         as_of=as_of,
+                        require_in_force=require_in_force,
                     )
                     if res.get("not_yet_effective"):
                         continue

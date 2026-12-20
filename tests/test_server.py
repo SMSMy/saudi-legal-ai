@@ -12,15 +12,18 @@ import asyncio
 import pytest
 
 EXPECTED_TOOL_NAMES = {
+    "search_legal_provision",
+    "get_legal_article",
+    "get_legal_brief",
     "get_legal_skill",
     "get_regulation_source",
-    "get_legal_context",
-    "search_contract_risks",
     "list_legal_domains",
+    "search_contract_risks",
+}
+REMOVED_OR_OPT_IN_TOOLS = {
+    "get_legal_context",
     "get_source_status",
     "report_source_issue",
-    "search_legal_provision",   # v0.4.6 — was dead code
-    "get_legal_brief",          # v0.4.6 — was dead code
 }
 
 
@@ -31,7 +34,7 @@ def registered_tools() -> list[str]:
     return [t.name for t in tools]
 
 
-def test_nine_tools_registered(registered_tools):
+def test_seven_default_tools_registered(registered_tools):
     names = set(registered_tools)
     missing = EXPECTED_TOOL_NAMES - names
     assert not missing, (
@@ -41,6 +44,9 @@ def test_nine_tools_registered(registered_tools):
     )
     assert len(names) == len(EXPECTED_TOOL_NAMES), (
         f"Unexpected extra tools: {sorted(names - EXPECTED_TOOL_NAMES)}"
+    )
+    assert not (names & REMOVED_OR_OPT_IN_TOOLS), (
+        f"Removed/opt-in tools leaked into default surface: {sorted(names & REMOVED_OR_OPT_IN_TOOLS)}"
     )
 
 
@@ -70,7 +76,14 @@ def test_list_legal_domains_reports_provenance_distribution_not_verified_count()
     from saudi_legal_mcp import __version__
     from saudi_legal_mcp.server import list_legal_domains
 
-    result = list_legal_domains()
+    compact = list_legal_domains()
+    assert compact.get("detail") == "compact"
+    assert compact.get("server_version") == __version__
+    assert "sources" in compact and len(compact["sources"]) == compact["regulation_count"]
+    assert "provenance_by_source" not in compact
+
+    result = list_legal_domains(detail="full")
+    assert result.get("detail") == "full"
     assert result.get("server_version") == __version__
     assert "verified_count" not in result
     distribution = result["provenance_distribution"]
@@ -277,6 +290,7 @@ def test_answer_drafting_rules_present_in_tool_docstrings():
     required_tools = {
         "get_regulation_source",
         "search_legal_provision",
+        "get_legal_article",
         "get_legal_brief",
     }
     markers = (
@@ -294,3 +308,8 @@ def test_answer_drafting_rules_present_in_tool_docstrings():
         assert not missing, (
             f"{name} docstring missing drafting-rule markers: {missing}"
         )
+    for name in EXPECTED_TOOL_NAMES:
+        fn = getattr(server, name, None)
+        assert fn is not None, f"tool {name} not found in server module"
+        doc = fn.__doc__ or ""
+        assert len(doc) < 1600, f"{name} docstring exceeds 1600 chars: {len(doc)}"

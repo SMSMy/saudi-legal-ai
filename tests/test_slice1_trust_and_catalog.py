@@ -255,7 +255,14 @@ def test_catalog_counts_and_list_legal_domains_do_not_expose_combined_sources_co
     assert counts["reference_resources_count"] == 5
     assert counts["known_skill_gaps_count"] == 1
 
-    domains_resp = list_legal_domains()
+    domains_compact = list_legal_domains()
+    assert domains_compact["detail"] == "compact"
+    assert domains_compact["catalog_schema_version"] == "1.0"
+    assert domains_compact["catalog_counts"] == counts
+    assert domains_compact["sources"]
+
+    domains_resp = list_legal_domains(detail="full")
+    assert domains_resp["detail"] == "full"
     assert domains_resp["catalog_schema_version"] == "1.0"
     assert domains_resp["catalog_counts"] == counts
     assert set(domains_resp["domain_coverage"]) == VALID_DOMAINS

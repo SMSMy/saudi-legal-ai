@@ -183,13 +183,15 @@ def test_orthogonal_trust_signals_consistent_across_all_four_tools():
         assert resp["answer_markdown"].splitlines()[0] == banner_md
         assert resp["trust_signals"]["distinction_note_ar"] in resp["answer_markdown"]
 
-    # `get_source_status` on a corpus-backed unverified source must NOT emit the
-    # misleading summary-only warning claiming it cannot be used at all.
-    assert status["text_origin"] == "official_verbatim"
-    assert status["fetched_date"] == "2026-12-13"
-    assert "لا تستخدمه في إجابة جازمة" not in (status["warning"] or "")
-    assert "مسحوب حرفياً من المصدر الرسمي" in (status["warning"] or "")
-    assert "حالة النص النظامية مستقلة" in (status["warning"] or "")
+    # `get_regulation_source` merges `get_source_status` fields cleanly.
+    assert reg["text_origin"] == "corpus_metadata_generated"
+    assert reg["fetched_date"] == "2026-12-13"
+    assert "review_due_at" in reg
+    assert reg["statutory_status_label_ar"]
+    assert "لا تستخدمه في إجابة جازمة" not in (reg["warning"] or "")
+    assert "مسحوب حرفياً من المصدر الرسمي" in (reg["warning"] or "")
+    assert "حالة النص النظامية مستقلة" in (reg["warning"] or "")
+    assert status["warning"] == reg["warning"]
 
 
 def test_no_raw_field_tested_jargon_in_user_facing_outputs():
@@ -215,6 +217,8 @@ def test_no_raw_field_tested_jargon_in_user_facing_outputs():
         reg["status_banner"]["markdown"],
         reg["review_status_label_ar"],
         reg["trust_signals"]["summary_markdown"],
+        reg["warning"] or "",
+        reg["statutory_status_label_ar"],
         reg["answer_markdown"],
         status["verification_status_explanation"],
         status["review_status_label_ar"],

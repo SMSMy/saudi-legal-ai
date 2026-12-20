@@ -154,7 +154,7 @@ def _derive_provision_status_banner(response: dict, source_id: str) -> dict:
             fetched_at=fetched_at,
             verification_status=v_status,
         )
-    if scope == "summary_after_stale_fallback":
+    if scope in ("summary_after_stale_fallback", "direct_article_amended_not_operative"):
         return build_status_banner(
             code="amended_base_not_operative",
             effective_on_iso=eff_iso,

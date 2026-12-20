@@ -177,6 +177,7 @@ def test_remaining_tools_attach_server_version(monkeypatch):
 
     monkeypatch.setattr(server, "ENABLE_LOCAL_REPORTS", False)
     responses = {
+        "article": server.get_legal_article("labor-law", "84"),
         "context": server.get_legal_context("Employment Contract"),
         "context_error": server.get_legal_context("Unknown Contract"),
         "risks": server.search_contract_risks(contract_type="NDA"),

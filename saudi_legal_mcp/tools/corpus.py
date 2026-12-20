@@ -130,6 +130,46 @@ def _normalize_article_id_token(raw_val: str) -> str:
     return re.sub(r"\s+", " ", val).strip()
 
 
+_REQ_ART_PREFIX_RE = re.compile(
+    r"^(?:المادة|للمادة|مادة|اللائحة|لائحة|الفقرة|فقرة)\s*(?:رقم\s*)?"
+)
+_REQ_ART_MUKARRAR_TAIL_RE = re.compile(r"\s+(مكرر(?:\s+\d+)?)$")
+
+
+def normalize_requested_article(raw: str | int) -> str:
+    """Normalize a directly requested article reference into canonical corpus key.
+
+    Handles digits, Arabic-Indic numerals, compound slash numbering (`1/163`),
+    `مكرر` variants (`16-مكرر-1`, `16 مكرر (1)`, `22-مكرر`), optional prefixes
+    (`المادة 84`), and Arabic ordinal words (`الرابعة والثمانون`).
+    """
+    text = str(raw or "").strip()
+    if not text:
+        return ""
+    text = text.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789"))
+    text = re.sub(r"مكرر\s*\(\s*(\d+)\s*\)", r"مكرر \1", text)
+    text = text.strip("()[]«»\"'`").strip()
+    text = _REQ_ART_PREFIX_RE.sub("", text).strip().strip("()[]«»\"'`").strip()
+    text = re.sub(r"\s*/\s*", "/", text)
+    text = re.sub(r"\s*-\s*مكرر\s*-\s*(\d+)", r" مكرر \1", text)
+    text = re.sub(r"\s*-\s*مكرر\b", " مكرر", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    if not text:
+        return ""
+    if re.fullmatch(r"\d+(?:/\d+)?(?:\s+مكرر(?:\s+\d+)?)?", text):
+        return text
+    suffix = ""
+    head = text
+    m_tail = _REQ_ART_MUKARRAR_TAIL_RE.search(text)
+    if m_tail:
+        suffix = m_tail.group(1)
+        head = text[: m_tail.start()].strip()
+    parsed = parse_arabic_article_number(head)
+    if parsed is not None:
+        return f"{parsed} {suffix}" if suffix else str(parsed)
+    return text
+
+
 def _explicit_article_numbers(query: str) -> set[str]:
     """Extract article numbers explicitly named by the user in a query.
 
@@ -189,6 +229,7 @@ def _explicit_article_numbers(query: str) -> set[str]:
 
 def clear_corpus_caches() -> None:
     load_corpus_file.cache_clear()
+    _article_lookup_map.cache_clear()
     _corpus_file_stats_cached.cache_clear()
     _corpus_stats_cached.cache_clear()
     clear_fts_cache()
@@ -242,6 +283,34 @@ def iter_articles(source_id: str) -> Iterable[dict]:
     for corpus in load_source_corpora(source_id):
         for article in corpus.get("articles", []):
             yield {**article, "_corpus": corpus}
+
+
+@lru_cache(maxsize=64)
+def _article_lookup_map(source_id: str) -> dict[str, tuple[dict, ...]]:
+    """Build an O(1) normalized-number -> articles map for one `source_id`."""
+    buckets: dict[str, list[dict]] = {}
+    for article in iter_articles(source_id):
+        raw_num = str(article.get("article") or "").strip()
+        if not raw_num:
+            continue
+        k1 = _normalize_article_id_token(raw_num)
+        if k1:
+            buckets.setdefault(k1, []).append(article)
+        k2 = normalize_requested_article(raw_num)
+        if k2 and k2 != k1:
+            buckets.setdefault(k2, []).append(article)
+    return {k: tuple(v) for k, v in buckets.items()}
+
+
+def lookup_articles_by_number(
+    source_id: str,
+    raw_article: str | int,
+) -> tuple[str, list[dict]]:
+    """O(1) direct article lookup returning `(normalized_key, matched_rows)`."""
+    key = normalize_requested_article(raw_article)
+    if not key:
+        return "", []
+    return key, list(_article_lookup_map(source_id).get(key, ()))
 
 
 def _article_number(article: dict) -> Optional[str]:

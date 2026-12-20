@@ -1,6 +1,16 @@
 """
-server.py — Saudi Legal AI MCP Server (v0.8.6)
+server.py — Saudi Legal AI MCP Server (v0.8.6 / Slice 3 tool surface).
 Pure local retrieval for any MCP client. No external API calls, no LLM keys.
+
+Default MCP surface (7 focused tools; 8 when ENABLE_LOCAL_REPORTS=true):
+  1. search_legal_provision — single-law or cross-law operative verbatim search
+  2. get_legal_article      — deterministic O(1) full-text lookup (<= 10 articles)
+  3. get_legal_brief        — structured legal brief (skill + quotes + risks)
+  4. get_legal_skill        — domain reasoning guide (`reasoning_guide`)
+  5. get_regulation_source  — metadata + overview + merged source status/warnings
+  6. list_legal_domains     — compact (default) or full catalog & provenance index
+  7. search_contract_risks  — bilingual contract risk search with policy check
+  [8. report_source_issue   — registered ONLY when ENABLE_LOCAL_REPORTS=true]
 """
 from __future__ import annotations
 
@@ -14,28 +24,12 @@ from typing import Optional
 from mcp.server.fastmcp import FastMCP
 
 from saudi_legal_mcp import __version__
-
-from saudi_legal_mcp.tools.skills import read_skill, VALID_DOMAINS
-from saudi_legal_mcp.tools.sources import read_source, VALID_REGULATIONS
-from saudi_legal_mcp.tools.search import find_risks
-from saudi_legal_mcp.tools.reasoning import search_legal_provision as search_provisions, build_legal_brief
-from saudi_legal_mcp.tools.manifests import read_manifest
-from saudi_legal_mcp.tools.policy import enforce_evidence
-from saudi_legal_mcp.tools.schemas import SourceStatusResponse, ReportIssueResponse, human_status
-from saudi_legal_mcp.tools.provenance import (
-    LINK_ARTICLE,
-    LINK_DOCUMENT,
-    LINK_PORTAL,
-    PROVENANCE_FETCHED_OFFICIAL,
-    PROVENANCE_ARTICLE_LEVEL,
-    PROVENANCE_LINKED_DOCUMENT,
-    PROVENANCE_LINKED_PORTAL,
-    PROVENANCE_UNLINKED,
-    document_reference,
-)
+from saudi_legal_mcp.tools import get_repo_path
 from saudi_legal_mcp.tools.catalog import (
     all_domains_coverage,
+    catalog_entries,
     catalog_summary_counts,
+    domain_coverage,
     load_catalog,
 )
 from saudi_legal_mcp.tools.corpus import (
@@ -43,21 +37,43 @@ from saudi_legal_mcp.tools.corpus import (
     available_corpus_sources,
     corpus_file_stats,
     corpus_stats,
+    source_effective_status,
 )
-from saudi_legal_mcp.tools import get_repo_path
+from saudi_legal_mcp.tools.policy import enforce_evidence
+from saudi_legal_mcp.tools.provenance import (
+    LINK_ARTICLE,
+    LINK_DOCUMENT,
+    LINK_PORTAL,
+    PROVENANCE_ARTICLE_LEVEL,
+    PROVENANCE_FETCHED_OFFICIAL,
+    PROVENANCE_LINKED_DOCUMENT,
+    PROVENANCE_LINKED_PORTAL,
+    PROVENANCE_UNLINKED,
+    document_reference,
+)
+from saudi_legal_mcp.tools.reasoning import (
+    build_legal_brief,
+    get_legal_article as fetch_legal_article,
+    search_legal_provision as search_provisions,
+)
+from saudi_legal_mcp.tools.schemas import ReportIssueResponse, SourceStatusResponse
+from saudi_legal_mcp.tools.search import find_risks
+from saudi_legal_mcp.tools.skills import VALID_DOMAINS, read_skill
+from saudi_legal_mcp.tools.sources import (
+    VALID_REGULATIONS,
+    build_source_status_fields,
+    read_source,
+)
 
-# ── Configuration ────────────────────────────────────────────────────────────────────────────────
-# Uses get_repo_path() from tools/__init__.py:
-# Priority 1: REPO_PATH env var (local dev / custom data override)
-# Priority 2: importlib.resources — works after pip install (no env var needed)
+# ── Configuration ─────────────────────────────────────────────────────────────
 REPO_PATH = get_repo_path()
-
-# Docker/env-var support for report_source_issue (v0.4 will add volumes)
 ISSUE_REPORTS_DIR = Path(os.environ.get("ISSUE_REPORTS_DIR", str(REPO_PATH / "issues")))
 ENABLE_LOCAL_REPORTS = os.environ.get("ENABLE_LOCAL_REPORTS", "false").lower() == "true"
-
-# Freshness warning threshold (days before review_due_at triggers a warning)
-REVIEW_DUE_WARNING_DAYS = 30
+_VALID_ISSUE_TYPES = frozenset({
+    "outdated", "missing_article", "incorrect_citation", "broken_url",
+})
+_VALID_DETAIL_MODES = frozenset({"compact", "full"})
+_DISCLAIMER = "هذه معلومات قانونية عامة وليست استشارة قانونية."
 
 
 def _attach_server_version(result: dict) -> dict:
@@ -66,22 +82,18 @@ def _attach_server_version(result: dict) -> dict:
         result.setdefault("server_version", __version__)
     return result
 
-# Valid issue types for report_source_issue
-_VALID_ISSUE_TYPES = frozenset({
-    "outdated", "missing_article", "incorrect_citation", "broken_url",
-})
 
 # ── MCP server ────────────────────────────────────────────────────────────────
 mcp = FastMCP(
     "Saudi Legal AI Framework",
     instructions=(
         f"Saudi Legal AI MCP Server v{__version__}. "
-        "Offline Saudi legal knowledge retrieval server for any MCP client or agent. "
-        "All tools return structured JSON from local Saudi statutory corpora and guides — "
+        "Offline Saudi legal knowledge retrieval server for any MCP client or agent — "
         "no external LLM calls, no network access, no API keys. "
-        "DEFAULT WORKFLOW: start with `search_legal_provision` to retrieve verbatim "
-        "operative articles (`quotes[]`), call `get_legal_skill` when domain reasoning "
-        "guidance is needed, and call `list_legal_domains` to discover valid `source_id`s. "
+        "DEFAULT WORKFLOW: start with `search_legal_provision` (pass `source_id` or omit it "
+        "for cross-law search) to retrieve operative verbatim articles (`quotes[]`), use "
+        "`get_legal_article` when you know exact article number(s), call `get_legal_skill` "
+        "for domain reasoning guidance, and call `list_legal_domains` to discover valid IDs. "
         "POLICY: never make a legal claim without a source citation. "
         "Always pair answers with: 'هذه معلومات قانونية عامة وليست استشارة قانونية.' "
         "CITATION WORDING RULE: respect `link_type` (`portal`, `law_document_url`, "
@@ -98,16 +110,152 @@ mcp = FastMCP(
         "verbatim when no direct link exists; (4) when insufficient_evidence is true, "
         "abstain rather than padding from memory. "
         "CLARIFICATION RULE: when `clarification_needed` is true, ask its "
-        "`clarifying_questions`; on `abstention_reason` "
-        "`out_of_scope_no_legal_relevance`, abstain and ask for clarification. "
-        "ARTICLE EVIDENCE RULE: never mention an article number not present "
-        "in `quotes[]` (or returned by a tool). "
-        "Ref: prompts/answer-drafting-discipline.md."
+        "`clarifying_questions`. ARTICLE EVIDENCE RULE: never mention an article number "
+        "not present in `quotes[]` or returned by a tool."
     ),
 )
 
 
-# ── Tool 1: get_legal_skill ───────────────────────────────────────────────────
+# ── Tool 1: search_legal_provision ────────────────────────────────────────────
+
+@mcp.tool()
+def search_legal_provision(
+    query: str,
+    source_id: Optional[str] = None,
+    domain: Optional[str] = None,
+    max_sections: int = 3,
+    max_chars_per_section: int = 1500,
+    as_of: Optional[str] = None,
+    require_in_force: bool = True,
+) -> dict:
+    """PRIMARY TOOL: Searches local Saudi legal corpora for verbatim articles.
+
+    Pass `source_id` to search one instrument, or omit it (`None`) for cross-law
+    operative search (optionally scoped by `domain`). Operative hits return
+    `quotes[]` (`text_origin: official_verbatim`), `status_banner`, provenance,
+    and `answer_markdown`. Deferred laws with future `effective_on_iso` fail
+    closed when `require_in_force=True` (default); pass `require_in_force=False`
+    explicitly to read published deferred text flagged `not_yet_effective`.
+
+    v0.8.6 ARTICLE EVIDENCE RULE: cite only articles returned in `quotes[]` /
+    `matched_sections`; abstain when `insufficient_evidence` is true.
+
+    DRAFTING RULES: (1) tag facts NOT in any tool output as
+    'معلومة عامة خارج قاعدة المعرفة الموثَّقة'; (2) never state uncited
+    numbers/dates/conditions — omit or tag 'غير موثَّق'; (3) relay
+    citation_note verbatim when no direct link; (4) on insufficient_evidence
+    abstain rather than padding from memory.
+    Never present hand_written_summary as official text.
+
+    Args:
+        query: Search query (Arabic or English).
+        source_id: Optional key from `list_legal_domains` (omit for cross-law).
+        domain: Optional domain filter when `source_id` is omitted.
+        max_sections: Maximum quotes/sections to return (default 3).
+        max_chars_per_section: Cap on summary body length (default 1500).
+        as_of: Optional ISO date (YYYY-MM-DD) for temporal gating.
+        require_in_force: Refuse not-yet-effective laws when True (default).
+    """
+    return _attach_server_version(search_provisions(
+        query=query,
+        source_id=source_id,
+        domain=domain,
+        max_sections=max_sections,
+        max_chars_per_section=max_chars_per_section,
+        apply_confidence_gate=True,
+        prefer_corpus=True,
+        as_of=as_of,
+        require_in_force=require_in_force,
+    ))
+
+
+# ── Tool 2: get_legal_article ─────────────────────────────────────────────────
+
+@mcp.tool()
+def get_legal_article(
+    source_id: str,
+    articles: list[str] | str,
+    as_of: Optional[str] = None,
+    require_in_force: bool = True,
+    include_amendments: bool = True,
+    include_related: bool = True,
+) -> dict:
+    """Direct O(1) lookup returning full uncapped verbatim text for exact article(s).
+
+    Accepts one article number or a list of up to 10 (digits, Arabic-Indic,
+    `16 مكرر 1`, `1/163`, or Arabic ordinals like `الرابعة والثمانون`).
+    Enforces strict isolation: operative rows enter `quotes[]`; canceled rows
+    enter `canceled_notices[]`; non-consolidated amended rows enter
+    `amendment_notices[]`; missing numbers enter `not_found_articles[]`;
+    deferred laws with `require_in_force=True` fail closed.
+
+    DRAFTING RULES: (1) tag facts NOT in any tool output as
+    'معلومة عامة خارج قاعدة المعرفة الموثَّقة'; (2) never state uncited
+    numbers/dates/conditions — omit or tag 'غير موثَّق'; (3) relay
+    citation_note verbatim when no direct link; (4) on insufficient_evidence
+    abstain rather than padding from memory.
+
+    Args:
+        source_id: Valid corpus-backed `source_id` from `list_legal_domains`.
+        articles: Single article identifier or list of up to 10 identifiers.
+        as_of: Optional ISO date (YYYY-MM-DD) for temporal gating.
+        require_in_force: Refuse not-yet-effective laws when True (default).
+        include_amendments: Include amendment history/details when True.
+        include_related: Include cross-referenced `related_articles[]` when available.
+    """
+    return _attach_server_version(fetch_legal_article(
+        source_id=source_id,
+        articles=articles,
+        as_of=as_of,
+        require_in_force=require_in_force,
+        include_amendments=include_amendments,
+        include_related=include_related,
+    ))
+
+
+# ── Tool 3: get_legal_brief ───────────────────────────────────────────────────
+
+@mcp.tool()
+def get_legal_brief(
+    scenario: str,
+    domain: str,
+    contract_type: Optional[str] = None,
+    source_id: Optional[str] = None,
+    as_of: Optional[str] = None,
+    require_in_force: bool = True,
+) -> dict:
+    """Assembles a bounded legal brief (<= 4000 chars) from skill + quotes + risks.
+
+    v0.8.6 briefing-control fields (outside the 4000-char cap):
+    `abstention_reason`, `clarification_needed`, `clarifying_questions`
+    (tied strictly to articles present in `quotes[]`). Cite only articles
+    returned in `quotes[]` or by another tool.
+
+    DRAFTING RULES: (1) tag facts NOT in any tool output as
+    'معلومة عامة خارج قاعدة المعرفة الموثَّقة'; (2) never state uncited
+    numbers/dates/conditions — omit or tag 'غير موثَّق'; (3) relay
+    citation_note verbatim when no direct link; (4) on insufficient_evidence
+    abstain rather than padding from memory.
+
+    Args:
+        scenario: Free-text legal scenario (Arabic or English).
+        domain: Valid skill domain from `list_legal_domains`.
+        contract_type: Optional contract type for risk lookup.
+        source_id: Optional regulation `source_id` to anchor retrieval.
+        as_of: Optional ISO date (YYYY-MM-DD) for temporal gating.
+        require_in_force: Refuse not-yet-effective laws when True (default).
+    """
+    return _attach_server_version(build_legal_brief(
+        scenario=scenario,
+        domain=domain,
+        contract_type=contract_type,
+        source_id=source_id,
+        as_of=as_of,
+        require_in_force=require_in_force,
+    ))
+
+
+# ── Tool 4: get_legal_skill ───────────────────────────────────────────────────
 
 @mcp.tool()
 def get_legal_skill(
@@ -117,24 +265,20 @@ def get_legal_skill(
 ) -> dict:
     """Returns a domain reasoning guide (`text_origin: reasoning_guide`).
 
-    Consult alongside `search_legal_provision` when you need Saudi-law analysis
-    steps, red flags, or structuring guidance. Skills are reasoning guides —
-    never quote them as statutory text.
+    Consult alongside `search_legal_provision` for Saudi-law analysis steps
+    and red flags. Skills are reasoning guides — never quote as statutory text.
 
     Args:
-        domain:          Domain skill ID (e.g. "labor-law-analysis",
-                         "commercial-dispute", "contract-review"). Call
-                         `list_legal_domains` for the full list.
-        section:         Optional section heading to extract (e.g. "المخاطر الشائعة").
-        include_content: If True, returns guide text (capped at 6000 chars).
-                         Default False returns metadata only.
+        domain: Domain skill ID from `list_legal_domains`.
+        section: Optional section heading to extract.
+        include_content: If True, returns guide text (max 6000 chars).
     """
     return _attach_server_version(
         read_skill(domain, section=section, include_content=include_content)
     )
 
 
-# ── Tool 2: get_regulation_source ────────────────────────────────────────────
+# ── Tool 5: get_regulation_source ────────────────────────────────────────────
 
 @mcp.tool()
 def get_regulation_source(
@@ -142,149 +286,111 @@ def get_regulation_source(
     section: Optional[str] = None,
     include_content: bool = False,
 ) -> dict:
-    """Returns official metadata and structural overview for a regulation.
+    """Returns official metadata, structural overview, and source status/warnings.
 
-    Single-source-of-truth: for corpus-backed Saudi laws, returns official
-    metadata, document URL(s), corpus stats, paired instruments, temporal
-    routing rules, and (with `include_content=True`) a corpus-generated
-    overview (`text_origin: corpus_metadata_generated`) rather than stale
-    summaries. For verbatim article quotes, ALWAYS use `search_legal_provision`.
-    Non-corpus sources return `text_origin: hand_written_summary`.
+    For corpus-backed laws, generates the overview from `corpus/` + `catalog.json`
+    (`text_origin: corpus_metadata_generated`) and merges freshness warnings,
+    `review_due_at`, `fetched_date`, and `statutory_status_label_ar`. For
+    verbatim articles, use `search_legal_provision` or `get_legal_article`.
 
-    DRAFTING RULES (verified delivery channel): (1) tag facts NOT present
-    in any tool output as 'معلومة عامة خارج قاعدة المعرفة الموثَّقة';
-    (2) never state uncited numbers/dates/legal conditions — omit or tag
-    'غير موثَّق'; (3) relay citation_note verbatim when no direct link;
-    (4) on insufficient_evidence prefer abstention, never pad with your
-    own knowledge.
+    DRAFTING RULES: (1) tag facts NOT in any tool output as
+    'معلومة عامة خارج قاعدة المعرفة الموثَّقة'; (2) never state uncited
+    numbers/dates/conditions — omit or tag 'غير موثَّق'; (3) relay
+    citation_note verbatim when no direct link; (4) on insufficient_evidence
+    abstain rather than padding from memory.
 
     Args:
-        regulation:      Valid `source_id` (e.g. "labor-law", "pdpl"). Call
-                         `list_legal_domains` for all valid IDs.
-        section:         Optional heading inside the overview/summary.
-        include_content: If True, include overview/summary text (max 6000 chars);
-                         default False returns metadata only.
+        regulation: Valid `source_id` from `list_legal_domains`.
+        section: Optional heading inside the overview/summary.
+        include_content: If True, include overview/summary text (max 6000 chars).
     """
     return _attach_server_version(
         read_source(regulation, section=section, include_content=include_content)
     )
 
 
-# ── Tool 3: get_legal_context ─────────────────────────────────────────────────
+# ── Tool 6: list_legal_domains ────────────────────────────────────────────────
+
+def _build_compact_sources(domain: Optional[str]) -> list[dict]:
+    """Return compact per-source catalog rows, optionally filtered to `domain`."""
+    allowed_sids: Optional[set[str]] = None
+    if domain is not None:
+        cov = (domain_coverage(domain).get("coverage") or {})
+        allowed_sids = {
+            str(s).strip()
+            for bucket in ("verbatim_instruments", "summary_only_instruments", "rulebooks")
+            for s in cov.get(bucket) or []
+            if str(s).strip()
+        }
+
+    corpus_sources = set(available_corpus_sources())
+    rows: list[dict] = []
+    seen_sids: set[str] = set()
+    for entry in catalog_entries():
+        sid = str(entry.get("runtime_source_id") or "").strip()
+        if not sid or sid in seen_sids:
+            continue
+        if allowed_sids is not None and sid not in allowed_sids:
+            continue
+        seen_sids.add(sid)
+        is_verbatim = sid in corpus_sources and entry.get("content_status") == "official_verbatim_local"
+        stats = corpus_stats(sid) if is_verbatim else {}
+        eff = source_effective_status(sid) if is_verbatim else {"instrument_status": "in_force"}
+        rows.append({
+            "source_id": sid,
+            "title_ar": entry.get("title_ar") or sid,
+            "authority_type": entry.get("authority_type"),
+            "content_status": entry.get("content_status"),
+            "instrument_status": eff.get("instrument_status"),
+            "operative_count": int(stats.get("operative_count") or 0),
+        })
+    rows.sort(key=lambda r: r["source_id"])
+    return rows
+
 
 @mcp.tool()
-def get_legal_context(contract_type: str) -> dict:
-    """Convenience bundle for contract review: skill metadata + regulation
-    metadata + known Saudi contract risk patterns.
+def list_legal_domains(
+    domain: Optional[str] = None,
+    detail: str = "compact",
+) -> dict:
+    """Lists legal domains and registered sources (`compact` default or `full`).
 
-    For verbatim statutory articles supporting a risk flag, follow up with
-    `search_legal_provision`.
+    `detail="compact"` returns skills, decoupled `catalog_counts`, and compact
+    source rows (optionally filtered to `domain`). `detail="full"` includes
+    per-source provenance, `corpus_coverage`, `corpus_files`, and `domain_coverage`.
 
     Args:
-        contract_type: One of: Employment Contract, Lease Agreement,
-                       Construction Contract, Supply Agreement, NDA,
-                       SaaS Agreement, Cloud Storage Agreement,
-                       Professional Services Agreement,
-                       Commercial Agency Agreement, Shareholder Agreement,
-                       Franchise Agreement
+        domain: Optional domain skill ID to filter sources/coverage.
+        detail: `"compact"` (default) or `"full"`.
     """
-    skill_map = {
-        "Employment Contract": "labor-law-analysis",
-        "Lease Agreement": "real-estate-contracts",
-        "Construction Contract": "commercial-dispute",
-        "Supply Agreement": "commercial-dispute",
-        "NDA": "compliance-check",
-        "SaaS Agreement": "compliance-check",
-        "Cloud Storage Agreement": "compliance-check",
-        "Professional Services Agreement": "contract-review",
-        "Commercial Agency Agreement": "commercial-dispute",
-        "Shareholder Agreement": "contract-review",
-        "Franchise Agreement": "commercial-dispute",
-    }
-    source_map = {
-        "labor-law-analysis": "labor-law",
-        "real-estate-contracts": "real-estate-arbitration-reac",
-        "commercial-dispute": "commercial-courts",
-        "compliance-check": "pdpl",
-        "contract-review": "civil-transactions-law",
-    }
-
-    skill_domain = skill_map.get(contract_type)
-    if skill_domain is None:
+    if detail not in _VALID_DETAIL_MODES:
         return _attach_server_version({
-            "error": f"Unknown contract_type '{contract_type}'.",
-            "valid_types": sorted(skill_map),
+            "error": f"Unknown detail mode '{detail}'.",
+            "valid_options": sorted(_VALID_DETAIL_MODES),
+            "disclaimer": _DISCLAIMER,
+        })
+    if domain is not None and domain not in VALID_DOMAINS:
+        return _attach_server_version({
+            "error": f"Unknown domain '{domain}'.",
+            "valid_options": sorted(VALID_DOMAINS),
+            "disclaimer": _DISCLAIMER,
         })
 
-    skill = read_skill(skill_domain, include_content=False, max_chars=6000)
-    source = read_source(source_map[skill_domain], include_content=False, max_chars=6000)
-    risks = find_risks(contract_type=contract_type)  # returns dict directly (v0.3)
+    catalog = load_catalog()
+    counts = catalog_summary_counts()
+    if detail == "compact":
+        return _attach_server_version({
+            "detail": "compact",
+            "domain": domain,
+            "skills": sorted(VALID_DOMAINS),
+            "skill_count": len(VALID_DOMAINS),
+            "regulation_count": len(VALID_REGULATIONS),
+            "catalog_schema_version": catalog.get("schema_version"),
+            "catalog_counts": counts,
+            "sources": _build_compact_sources(domain),
+            "disclaimer": _DISCLAIMER,
+        })
 
-    return _attach_server_version({
-        "contract_type": contract_type,
-        "skill": skill,
-        "regulation": source,
-        "risks": risks,
-        "context_note": (
-            "Skill and regulation each capped at 6000 chars. "
-            "Use include_content=True on individual tools for full text."
-        ),
-        "disclaimer": "هذه معلومات قانونية عامة وليست استشارة قانونية.",
-    })
-
-
-# ── Tool 4: search_contract_risks ────────────────────────────────────────────
-
-@mcp.tool()
-def search_contract_risks(
-    contract_type: Optional[str] = None,
-    risk_level: Optional[str] = None,
-    category: Optional[str] = None,
-) -> dict:
-    """Returns structured risk data from the Saudi contract risk dataset.
-
-    Read-only tabular data describing known legal risk patterns in Saudi
-    contracts. Each record contains: risk_level, category, clause_text,
-    risk_reason, saudi_legal_note, recommended_revision, related_regulation,
-    requires_escalation. Evidence is required for each flag (policy enforced).
-
-    Args:
-        contract_type: Optional filter. One of: Employment Contract, Lease Agreement,
-                       NDA, SaaS Agreement, Construction Contract, Supply Agreement,
-                       Professional Services Agreement, Commercial Agency Agreement,
-                       Shareholder Agreement, Franchise Agreement, Cloud Storage Agreement
-        risk_level:    Optional filter. One of: critical, high, medium, low
-        category:      Optional filter. One of: Employment & Labor, Saudization,
-                       Termination, Liability, Data Protection & Privacy,
-                       Jurisdiction & Dispute Resolution, Governing Law,
-                       Payment Terms, Confidentiality, Intellectual Property,
-                       Force Majeure, Warranties, Indemnification, Corporate Governance
-    """
-    data = find_risks(contract_type, risk_level, category)  # returns dict directly (v0.3)
-
-    # Policy enforcement: each risk must have related_regulation as evidence
-    enforced_risks = []
-    for risk in data.get("risks", []):
-        regulation = risk.get("related_regulation", "")
-        evidence = [{"source_id": regulation, "excerpt": risk.get("saudi_legal_note", "")}] if regulation else []
-        policy_result = enforce_evidence(None, evidence)
-        risk["_policy"] = policy_result
-        enforced_risks.append(risk)
-
-    data["risks"] = enforced_risks
-    return _attach_server_version(data)
-
-
-# ── Tool 5: list_legal_domains ────────────────────────────────────────────────
-
-@mcp.tool()
-def list_legal_domains() -> dict:
-    """Lists legal domains and regulation sources with their provenance mix.
-
-    `verified_count` is intentionally gone.  It measured a human-review gate
-    that is not a release condition.  The distribution below reports what each
-    source actually has: a document link, a portal link only, or no link.
-    """
     levels = {
         PROVENANCE_UNLINKED: 0,
         PROVENANCE_LINKED_PORTAL: 0,
@@ -317,8 +423,6 @@ def list_legal_domains() -> dict:
                 PROVENANCE_ARTICLE_LEVEL: article_levels,
                 PROVENANCE_FETCHED_OFFICIAL: fetched_levels,
             }
-            # A source is classified by its dominant evidence, not by its
-            # best three articles.  Labor is fetched_official, not article_level.
             dominant = (
                 PROVENANCE_ARTICLE_LEVEL
                 if article_levels > fetched_levels
@@ -344,7 +448,6 @@ def list_legal_domains() -> dict:
             "document_link_type": (document or {}).get("link_type"),
         }
 
-    catalog = load_catalog()
     corpus_files: dict[str, dict] = {}
     for stems in CORPUS_FILES.values():
         for stem in stems:
@@ -353,14 +456,22 @@ def list_legal_domains() -> dict:
             file_stats = corpus_file_stats(stem)
             if file_stats:
                 corpus_files[stem] = file_stats
+
+    dom_cov = (
+        {domain: domain_coverage(domain)}
+        if domain is not None
+        else all_domains_coverage(VALID_DOMAINS)
+    )
     return _attach_server_version({
+        "detail": "full",
+        "domain": domain,
         "skills": sorted(VALID_DOMAINS),
         "regulations": sorted(VALID_REGULATIONS),
         "skill_count": len(VALID_DOMAINS),
         "regulation_count": len(VALID_REGULATIONS),
         "catalog_schema_version": catalog.get("schema_version"),
-        "catalog_counts": catalog_summary_counts(),
-        "domain_coverage": all_domains_coverage(VALID_DOMAINS),
+        "catalog_counts": counts,
+        "domain_coverage": dom_cov,
         "catalog_note": (
             "الأعداد المعتمدة في catalog_counts تفصل الصكوك السعودية الحرفية عن الملخصات "
             "وعن القواعد الرياضية والمراجع والفهارس الداخلية — لا يُعرض مجموع خام كعدد أنظمة."
@@ -372,10 +483,6 @@ def list_legal_domains() -> dict:
             source_id: stats_by_source[source_id]
             for source_id in sorted(corpus_sources)
         },
-        # Per-file breakdown to avoid the ambiguous pdpl=81 single number:
-        # pdpl is 43, pdpl-exec-regulations is 38.  Retrieval still merges
-        # both files under source_id=pdpl (see CORPUS_FILES); only the stats
-        # are split here for honest display.
         "corpus_files": corpus_files,
         "article_level_articles": sum(
             int(stats_by_source.get(source_id, {}).get("article_url_count") or 0)
@@ -387,166 +494,122 @@ def list_legal_domains() -> dict:
             "fetched_official = نص رسمي مسحوب بتارِيخ؛ "
             "article_level = مادة مجزّأة ورابط يفتحها."
         ),
-        "disclaimer": "هذه معلومات قانونية عامة وليست استشارة قانونية.",
+        "disclaimer": _DISCLAIMER,
     })
 
 
-# ── Tool 6: get_source_status ─────────────────────────────────────────────────
+# ── Tool 7: search_contract_risks ────────────────────────────────────────────
 
 @mcp.tool()
-def get_source_status(source_id: str) -> dict:
-    """Returns unified source status separating statutory text status (verbatim
-    official corpus + fetch date + operative status) from human legal-review
-    status (`verification_status`), plus any freshness warnings.
+def search_contract_risks(
+    query: Optional[str] = None,
+    contract_type: Optional[str] = None,
+    risk_level: Optional[str] = None,
+    category: Optional[str] = None,
+) -> dict:
+    """Searches structured Saudi contract risk patterns with evidence checks.
+
+    Supports optional bilingual (`query`) normalized/stemmed search across clause
+    text, risk reason, Saudi legal note, category, revision, and regulation,
+    plus exact filters. Each returned risk carries `_policy` from `enforce_evidence`.
 
     Args:
-        source_id: A key from VALID_REGULATIONS (e.g. "labor-law", "pdpl").
+        query: Optional Arabic or English search query.
+        contract_type: Optional contract type filter (e.g. "SaaS Agreement").
+        risk_level: Optional filter: critical, high, medium, or low.
+        category: Optional clause category filter.
     """
+    data = find_risks(
+        contract_type=contract_type,
+        risk_level=risk_level,
+        category=category,
+        query=query,
+    )
+    enforced_risks = []
+    for risk in data.get("risks", []):
+        regulation = risk.get("related_regulation", "")
+        evidence = (
+            [{"source_id": regulation, "excerpt": risk.get("saudi_legal_note", "")}]
+            if regulation
+            else []
+        )
+        risk["_policy"] = enforce_evidence(None, evidence)
+        enforced_risks.append(risk)
+    data["risks"] = enforced_risks
+    return _attach_server_version(data)
+
+
+# ── Non-MCP internal helpers (kept for local scripts / backwards imports) ─────
+
+def get_source_status_dict(source_id: str) -> dict:
+    """Internal helper mirroring the removed `get_source_status` MCP tool."""
     if source_id not in VALID_REGULATIONS:
         return _attach_server_version({
             "error": f"Unknown source_id '{source_id}'.",
             "valid_options": sorted(VALID_REGULATIONS),
         })
-
-    from saudi_legal_mcp.tools.catalog import allows_verbatim_quotes, source_authority_type
-    from saudi_legal_mcp.tools.corpus import corpus_stats, has_corpus, source_effective_status
-    from saudi_legal_mcp.tools.provenance import (
-        TEXT_ORIGIN_HAND_WRITTEN,
-        TEXT_ORIGIN_OFFICIAL,
-        build_trust_signals,
-        review_status_label_ar,
-    )
-
-    manifest = read_manifest(source_id)
-    verification_status = (
-        manifest.get("verification_status", "unverified") if manifest else "unverified"
-    )
-    review_due_at_str = manifest.get("review_due_at") if manifest else None
-
-    corpus_backed = has_corpus(source_id) and allows_verbatim_quotes(source_id)
-    auth_type = source_authority_type(source_id)
-    stats = corpus_stats(source_id) if corpus_backed else {}
-    inst_info = source_effective_status(source_id) if corpus_backed else {
-        "instrument_status": "in_force",
-        "not_yet_effective": False,
-        "effective_on_iso": None,
-    }
-    _eff_iso_raw = inst_info.get("effective_on_iso")
-    effective_on_iso_val: Optional[str] = (
-        str(_eff_iso_raw) if _eff_iso_raw is not None else None
-    )
-    _inst_status_raw = inst_info.get("instrument_status")
-    instrument_status_val: Optional[str] = (
-        str(_inst_status_raw) if _inst_status_raw is not None else None
-    )
-    fetched_at = stats.get("fetched_at") if corpus_backed else None
-    fetched_date = (str(fetched_at)[:10] if fetched_at else None) or None
-    text_origin = TEXT_ORIGIN_OFFICIAL if corpus_backed else TEXT_ORIGIN_HAND_WRITTEN
-
-    if corpus_backed and inst_info.get("not_yet_effective"):
-        statutory_code = "not_yet_effective"
-        eff_iso = inst_info.get("effective_on_iso") or "تاريخ لاحق"
-        statutory_label = f"⏳ نص رسمي منشور — لم يدخل حيّز النفاذ بعد (النفاذ: {eff_iso})"
-    elif corpus_backed:
-        statutory_code = "official_operative"
-        op_cnt = stats.get("operative_count", 0)
-        tot_cnt = stats.get("article_count", 0)
-        statutory_label = f"✅ نص رسمي نافذ — مسحوب حرفياً ({op_cnt}/{tot_cnt} مادة نافذة)"
-    elif auth_type in ("private_rulebook", "institutional_rules"):
-        statutory_code = "private_rulebook"
-        statutory_label = "📘 لائحة رياضية/خاصة — ملخص إرشادي وليس نظاماً سعودياً"
-    else:
-        statutory_code = "summary_only"
-        statutory_label = "📝 ملخص إرشادي مكتوب يدوياً — ليس نصاً رسمياً حرفياً"
-
-    review_label = review_status_label_ar(verification_status)
-    trust = build_trust_signals(
-        statutory_status_code=statutory_code,
-        statutory_status_label_ar=statutory_label,
-        text_origin=text_origin,
-        verification_status=verification_status,
-        fetched_at=fetched_at,
-        effective_on_iso=effective_on_iso_val,
-        instrument_status=instrument_status_val,
-        source_id=source_id,
-    )
-
-    if manifest is None:
-        return _attach_server_version(SourceStatusResponse(
-            source_id=source_id,
-            verification_status="unverified",
-            verification_status_explanation=human_status("unverified"),
-            warning="Manifest not yet generated. Run scripts/generate_manifests.py.",
-            text_origin=text_origin,
-            instrument_status=instrument_status_val,
-            fetched_at=fetched_at,
-            fetched_date=fetched_date,
-            statutory_status_label_ar=statutory_label,
-            review_status_label_ar=review_label,
-            trust_signals=trust,
-        ).to_dict())
-
-    # Build warning — plain Arabic only, never raw internal terms
-    # (v0.4.9: 'field_tested' must not appear in user-facing text)
-    warning_parts = []
-    date_note = f" (تاريخ السحب: {fetched_date})" if fetched_date else ""
-
-    if corpus_backed:
-        if verification_status == "field_tested":
-            warning_parts.append(
-                f"المصدر '{source_id}' نصه مسحوب حرفياً من المصدر الرسمي{date_note} "
-                "وجُرِّب تقنياً، لكنه لم يُراجع من محامٍ مرخّص بعد — حالة النص "
-                "النظامية مستقلة عن المراجعة القانونية البشرية."
-            )
-        elif verification_status != "verified":
-            warning_parts.append(
-                f"المصدر '{source_id}' نصه مسحوب حرفياً من المصدر الرسمي{date_note}، "
-                "لكنه لم يُراجع من محامٍ مرخّص بعد — حالة النص النظامية مستقلة "
-                "عن المراجعة القانونية البشرية، ويُوصى بالتحقق من عدم صدور تعديلات لاحقة."
-            )
-    else:
-        if verification_status == "field_tested":
-            warning_parts.append(
-                f"المصدر '{source_id}' جُرِّب تقنياً ونجح في الاختبارات الآلية، "
-                "لكنه لم يُراجع من محامٍ مرخّص بعد — استخدمه للتوجيه العام فقط."
-            )
-        elif verification_status != "verified":
-            warning_parts.append(
-                f"المصدر '{source_id}' لم يُراجع بعد — لا تستخدمه في إجابة جازمة."
-            )
-
-    # Only check freshness if review_due_at is explicitly set (not None)
-    # Never raise exception on None — all current sources have review_due_at=null
-    if review_due_at_str is not None:
-        try:
-            review_due = datetime.fromisoformat(review_due_at_str.replace("Z", "+00:00"))
-            days_until_due = (review_due - datetime.now(timezone.utc)).days
-            if days_until_due <= REVIEW_DUE_WARNING_DAYS:
-                warning_parts.append(
-                    f"موعد المراجعة ({review_due_at_str}) "
-                    f"يقترب خلال {max(days_until_due, 0)} يوماً."
-                )
-        except (ValueError, TypeError):
-            warning_parts.append(f"قيمة review_due_at غير صالحة: {review_due_at_str!r}")
-
+    fields = build_source_status_fields(source_id)
     return _attach_server_version(SourceStatusResponse(
         source_id=source_id,
-        verification_status=verification_status,
-        verification_status_explanation=human_status(verification_status),
-        warning=" | ".join(warning_parts) if warning_parts else None,
-        text_origin=text_origin,
-        instrument_status=instrument_status_val,
-        fetched_at=fetched_at,
-        fetched_date=fetched_date,
-        statutory_status_label_ar=statutory_label,
-        review_status_label_ar=review_label,
-        trust_signals=trust,
+        verification_status=fields["verification_status"],
+        verification_status_explanation=fields["verification_status_explanation"],
+        warning=fields["warning"],
+        text_origin=fields["text_origin"],
+        instrument_status=fields["instrument_status"],
+        fetched_at=fields["fetched_at"],
+        fetched_date=fields["fetched_date"],
+        statutory_status_label_ar=fields["statutory_status_label_ar"],
+        review_status_label_ar=fields["review_status_label_ar"],
+        trust_signals=fields["trust_signals"],
     ).to_dict())
 
 
-# ── Tool 7: report_source_issue ───────────────────────────────────────────────
+get_source_status = get_source_status_dict
 
-@mcp.tool()
+
+def get_legal_context(contract_type: str) -> dict:
+    """Internal non-MCP convenience helper (removed from MCP tool surface)."""
+    skill_map = {
+        "Employment Contract": "labor-law-analysis",
+        "Lease Agreement": "real-estate-contracts",
+        "Construction Contract": "commercial-dispute",
+        "Supply Agreement": "commercial-dispute",
+        "NDA": "compliance-check",
+        "SaaS Agreement": "compliance-check",
+        "Cloud Storage Agreement": "compliance-check",
+        "Professional Services Agreement": "contract-review",
+        "Commercial Agency Agreement": "commercial-dispute",
+        "Shareholder Agreement": "contract-review",
+        "Franchise Agreement": "commercial-dispute",
+    }
+    source_map = {
+        "labor-law-analysis": "labor-law",
+        "real-estate-contracts": "real-estate-arbitration-reac",
+        "commercial-dispute": "commercial-courts",
+        "compliance-check": "pdpl",
+        "contract-review": "civil-transactions-law",
+    }
+    skill_domain = skill_map.get(contract_type)
+    if skill_domain is None:
+        return _attach_server_version({
+            "error": f"Unknown contract_type '{contract_type}'.",
+            "valid_types": sorted(skill_map),
+        })
+    return _attach_server_version({
+        "contract_type": contract_type,
+        "skill": read_skill(skill_domain, include_content=False, max_chars=6000),
+        "regulation": read_source(source_map[skill_domain], include_content=False, max_chars=6000),
+        "risks": find_risks(contract_type=contract_type),
+        "context_note": (
+            "Skill and regulation each capped at 6000 chars. "
+            "Use include_content=True on individual tools for full text."
+        ),
+        "disclaimer": _DISCLAIMER,
+    })
+
+
+# ── Conditional Tool 8: report_source_issue (opt-in via ENABLE_LOCAL_REPORTS) ─
+
 def report_source_issue(
     source_id: str,
     issue_type: str,
@@ -554,15 +617,14 @@ def report_source_issue(
 ) -> dict:
     """Creates a local JSON report about a missing, outdated, or inaccurate source.
 
-    Does NOT modify any source file automatically. Requires ENABLE_LOCAL_REPORTS=true
-    environment variable to write anything — disabled by default.
+    Registered on MCP ONLY when `ENABLE_LOCAL_REPORTS=true`. Never modifies
+    source files automatically.
 
     Args:
-        source_id:  A key from VALID_REGULATIONS.
-        issue_type: One of: outdated, missing_article, incorrect_citation, broken_url
-        notes:      Description of the issue. Include the specific article or URL if known.
+        source_id: A key from `list_legal_domains`.
+        issue_type: One of: outdated, missing_article, incorrect_citation, broken_url.
+        notes: Description of the issue (include article or URL if known).
     """
-    # ── Validation always runs first, regardless of ENABLE_LOCAL_REPORTS ─────
     if source_id not in VALID_REGULATIONS:
         raise ValueError(
             f"unknown source_id '{source_id}'. "
@@ -576,7 +638,6 @@ def report_source_issue(
     if not notes or not notes.strip():
         raise ValueError("notes must not be empty.")
 
-    # ── Only after validation: check if writing is enabled ───────────────────
     if not ENABLE_LOCAL_REPORTS:
         return _attach_server_version(ReportIssueResponse(
             report_id="N/A",
@@ -584,7 +645,6 @@ def report_source_issue(
             path=None,
         ).to_dict())
 
-    # Write the report
     report_id = str(uuid.uuid4())[:8]
     report = {
         "report_id": report_id,
@@ -593,7 +653,6 @@ def report_source_issue(
         "notes": notes.strip(),
         "reported_at": datetime.now(timezone.utc).isoformat(),
     }
-
     ISSUE_REPORTS_DIR.mkdir(parents=True, exist_ok=True)
     report_path = ISSUE_REPORTS_DIR / f"{report_id}.json"
     report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -605,131 +664,11 @@ def report_source_issue(
     ).to_dict())
 
 
-# ── Tool 8: find_legal_provision (v0.4.6 — was dead code, now registered) ─────
-
-@mcp.tool()
-def search_legal_provision(
-    query: str,
-    source_id: str,
-    max_sections: int = 3,
-    max_chars_per_section: int = 1500,
-    require_in_force: bool = True,
-) -> dict:
-    """PRIMARY TOOL: Searches the Saudi legal corpus for verbatim provisions.
-
-    Corpus-first: for corpus-backed sources the verbatim operative articles
-    are searched first. A hit returns `quotes[]` with
-    `text_origin: official_verbatim`, the article number, the document
-    (and article link where BOE exposes one), `fetched_at`, `status_banner`,
-    and `answer_markdown`. When an instrument has a future `effective_on_iso`
-    (not yet in force), `require_in_force=True` (the default) fails closed
-    with `insufficient_evidence: true` and `quotes: []` so deferred 2027 laws
-    are never returned as current law unless the caller explicitly passes
-    `require_in_force=False` (which returns published text explicitly flagged
-    `not_yet_effective: true` and `is_operative: false`). When no local corpus
-    exists, the hand-written summary is searched and explicitly marked
-    `hand_written_summary`.
-
-    The legacy confidence gate (0.7) still applies to SUMMARY sections only —
-    it is a relative keyword score, not a probability.  Verbatim articles are
-    never discarded for scoring below 0.7.
-
-    The response includes:
-      - status_banner: upfront Arabic status header (operative / not yet effective / amended / canceled / summary / rulebook)
-      - quotes: official verbatim articles (the only place for legal quotes)
-      - matched_sections: the same quotes (or summary sections) with citations
-      - related_instruments / temporal_routing: paired statute/exec-reg links and dual-regime cutoffs
-      - provenance / provenance_level / fetched_at / as_of
-      - answer_markdown: ready-to-paste status banner + quote + link + date + disclaimer
-      - excluded_low_confidence_count: summary sections dropped by the gate
-      - insufficient_evidence: true when nothing usable was found
-      - placeholder_warning: set when summary sections contain [يحتاج تحقق]
-
-    v0.8.6 ARTICLE NUMBER EVIDENCE RULE: cite only articles actually returned
-    in `quotes[]` / `matched_sections`; never mention an article number that
-    was not returned by a tool. When `insufficient_evidence` is true, abstain
-    and relay the status banner instead of answering from memory.
-
-    DRAFTING RULES (verified delivery channel): (1) tag facts NOT present
-    in any tool output as 'معلومة عامة خارج قاعدة المعرفة الموثَّقة';
-    (2) never state uncited numbers/dates/legal conditions — omit or tag
-    'غير موثَّق'; (3) relay citation_note verbatim when no direct link;
-    (4) on insufficient_evidence prefer abstention, never pad with your
-    own knowledge. Never present hand_written_summary as the official text.
-
-    Args:
-        query:      Search query (Arabic or English).
-        source_id:  A key from VALID_REGULATIONS (e.g. "labor-law", "pdpl").
-        max_sections: Maximum sections to return (default 3).
-        max_chars_per_section: Cap on returned summary body length (default 1500).
-        require_in_force: If True (default), refuse instruments whose effective_on_iso is in the future; set False explicitly to retrieve published deferred texts flagged not_yet_effective.
-    """
-    return _attach_server_version(search_provisions(
-        query=query,
-        source_id=source_id,
-        max_sections=max_sections,
-        max_chars_per_section=max_chars_per_section,
-        apply_confidence_gate=True,
-        prefer_corpus=True,
-        require_in_force=require_in_force,
-    ))
+if ENABLE_LOCAL_REPORTS:
+    mcp.tool()(report_source_issue)
 
 
-# ── Tool 9: build_legal_brief (v0.4.6 — was dead code, now registered) ────────
-
-@mcp.tool()
-def get_legal_brief(
-    scenario: str,
-    domain: str,
-    contract_type: Optional[str] = None,
-    source_id: Optional[str] = None,
-) -> dict:
-    """Assembles a structured legal brief from skill + provisions + risks.
-
-    Orchestrator tool: retrieves the domain skill, searches the regulation
-    source for matching provisions, and pulls known contract risks — then
-    assembles them into a single capped brief (max 4000 chars).
-
-    When the verbatim corpus answers, the brief carries the official quote
-    (`text_origin: official_verbatim`) and its document link, not a summary row.
-
-    Evidence policy:
-      - insufficient_evidence: true when no usable evidence is found
-      - placeholder_dominated: when ALL retrieved sections are placeholder
-        text, the brief is withheld (insufficient_evidence: true)
-      - placeholder_warning: attached when partial placeholder text exists
-
-    v0.8.6 briefing-control fields (independent JSON fields — never consume
-    the 4000-char brief cap and never drop any quote):
-      - abstention_reason: e.g. "out_of_scope_no_legal_relevance" — abstain
-        and ask for clarification instead of answering from memory.
-      - clarification_needed / clarifying_questions: procedural questions
-        tied ONLY to articles present in `quotes[]`. Ask them before final
-        advice. ARTICLE NUMBER EVIDENCE RULE: never mention any article
-        number that is not present in `quotes[]` or not returned by a tool.
-
-    DRAFTING RULES (verified delivery channel): (1) tag facts NOT present
-    in any tool output as 'معلومة عامة خارج قاعدة المعرفة الموثَّقة';
-    (2) never state uncited numbers/dates/legal conditions — omit or tag
-    'غير موثَّق'; (3) relay citation_note verbatim when no direct link;
-    (4) on insufficient_evidence prefer abstention, never pad with your
-    own knowledge.
-
-    Args:
-        scenario:      Free-text legal scenario (Arabic or English).
-        domain:        A key from VALID_DOMAINS (e.g. "labor-law-analysis").
-        contract_type: Optional contract type for risk lookup (e.g. "SaaS Agreement").
-        source_id:     Optional regulation key from VALID_REGULATIONS.
-    """
-    return _attach_server_version(build_legal_brief(
-        scenario=scenario,
-        domain=domain,
-        contract_type=contract_type,
-        source_id=source_id,
-    ))
-
-
-# ── Entrypoint ────────────────────────────────────────────────────────────────────────────────
+# ── Entrypoint ────────────────────────────────────────────────────────────────
 
 def main() -> None:
     """Entry point for the `saudi-legal-mcp` console script (pyproject.toml)."""

@@ -41,16 +41,15 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = REPO_ROOT / "saudi_legal_mcp" / "data"
 
 EXPECTED_TOOL_NAMES = {
+    "search_legal_provision",
+    "get_legal_article",
+    "get_legal_brief",
     "get_legal_skill",
     "get_regulation_source",
-    "get_legal_context",
-    "search_contract_risks",
     "list_legal_domains",
-    "get_source_status",
-    "report_source_issue",
-    "search_legal_provision",
-    "get_legal_brief",
+    "search_contract_risks",
 }
+EXPECTED_OPT_IN_TOOL_NAMES = EXPECTED_TOOL_NAMES | {"report_source_issue"}
 
 
 class _StdioServer:
@@ -332,33 +331,80 @@ def test_real_stdio_arabic_clean_jsonrpc_version_and_cold_warm_cache(tmp_path):
             "params": {"name": "list_legal_domains", "arguments": {}},
         })
 
-        # The four remaining tools wrapped in v0.8.4 also carry server_version
-        # over a real stdio process.
-        context, _ = cold.call_tool(
-            4, "get_legal_context", {"contract_type": "Employment Contract"}
+        # Cross-law search_legal_provision(source_id=None) + bilingual risks search.
+        cross_payload, _ = cold.call_tool(
+            4,
+            "search_legal_provision",
+            {"query": "مكافأة نهاية الخدمة عند انتهاء علاقة العمل"},
         )
-        risks, _ = cold.call_tool(
-            5, "search_contract_risks", {"contract_type": "NDA"}
+        assert cross_payload.get("server_version") == __version__
+        assert cross_payload.get("retrieval_scope") == "global_verbatim_corpus"
+        assert any(q.get("id") == "labor-law/art-84" for q in cross_payload.get("quotes") or [])
+        _assert_user_facing_text_clean(cross_payload, "cross_law search")
+
+        risks_en, _ = cold.call_tool(
+            5, "search_contract_risks", {"query": "arbitration"}
         )
-        report, _ = cold.call_tool(
-            6,
-            "report_source_issue",
-            {"source_id": "labor-law", "issue_type": "outdated", "notes": "e2e"},
+        risks_ar, _ = cold.call_tool(
+            6, "search_contract_risks", {"query": "تحكيم"}
         )
-        assert report.get("written") is False, report
-        assert not issues_dir.exists(), "report_source_issue wrote while disabled"
+        assert risks_en.get("total_found", 0) > 0
+        assert risks_ar.get("total_found", 0) > 0
         for name, payload in (
-            ("get_legal_context", context),
-            ("search_contract_risks", risks),
-            ("report_source_issue", report),
+            ("search_contract_risks_en", risks_en),
+            ("search_contract_risks_ar", risks_ar),
         ):
             assert payload.get("server_version") == __version__, name
+            assert all("_policy" in r for r in payload.get("risks") or [])
+
+        # Direct O(1) get_legal_article coverage over real stdio.
+        art_cases = [
+            (7, {"source_id": "labor-law", "articles": "84"}, "labor-law/art-84", False),
+            (8, {"source_id": "companies-law", "articles": ["4", "156"]}, "companies-law/art-156", False),
+            (9, {"source_id": "labor-exec-reg", "articles": "16 مكرر 1"}, "labor-exec-reg/art-16-مكرر-1", False),
+            (10, {"source_id": "pleadings-exec-reg", "articles": "1/163"}, "pleadings-exec-reg/art-1/163", False),
+        ]
+        for req_id, args, expect_id, expect_insuff in art_cases:
+            art_payload, _ = cold.call_tool(req_id, "get_legal_article", args)
+            assert art_payload.get("server_version") == __version__, args
+            assert art_payload.get("insufficient_evidence") is expect_insuff, args
+            assert any(q.get("id") == expect_id for q in art_payload.get("quotes") or []), (args, art_payload)
+            _assert_user_facing_text_clean(art_payload, f"get_legal_article({args['source_id']})")
+
+        canc_payload, _ = cold.call_tool(
+            11, "get_legal_article", {"source_id": "commercial-courts", "articles": "38"}
+        )
+        assert canc_payload.get("insufficient_evidence") is True
+        assert canc_payload.get("quotes") == []
+        assert [n.get("article_id") for n in canc_payload.get("canceled_notices") or []] == ["commercial-courts/art-38"]
+
+        stale_payload, _ = cold.call_tool(
+            12, "get_legal_article", {"source_id": "labor-law", "articles": "53"}
+        )
+        assert stale_payload.get("insufficient_evidence") is True
+        assert stale_payload.get("quotes") == []
+        assert any(n.get("article_id") == "labor-law/art-53" for n in stale_payload.get("amendment_notices") or [])
+
+        def_payload, _ = cold.call_tool(
+            13,
+            "get_legal_article",
+            {"source_id": "designs-law", "articles": "20", "as_of": "2026-12-15", "require_in_force": True},
+        )
+        assert def_payload.get("insufficient_evidence") is True
+        assert def_payload.get("not_yet_effective") is True
+        assert def_payload.get("quotes") == []
+
+        miss_payload, _ = cold.call_tool(
+            14, "get_legal_article", {"source_id": "companies-law", "articles": "999"}
+        )
+        assert miss_payload.get("insufficient_evidence") is True
+        assert miss_payload.get("not_found_articles") == ["999"]
 
         # Field-test core tool: get_legal_brief over real stdio on a compressed
         # multi-question shipment prompt must preserve both governing articles
         # and keep user-facing text free of raw internal status identifiers.
         brief_payload, _ = cold.call_tool(
-            7,
+            15,
             "get_legal_brief",
             {
                 "scenario": (
@@ -385,19 +431,22 @@ def test_real_stdio_arabic_clean_jsonrpc_version_and_cold_warm_cache(tmp_path):
         assert "المحكمة" in brief_text or "التعويض" in brief_text
         _assert_user_facing_text_clean(brief_payload, "get_legal_brief")
 
-        # Source-status warnings for both a field_tested and an unverified
-        # source must also stay free of raw internal status identifiers.
+        # get_regulation_source now merges status/warnings for both field_tested
+        # and unverified sources without leaking raw internal status identifiers.
         for req_id, sid in (
-            (8, "commercial-courts"),
-            (9, "commercial-courts-exec-reg"),
+            (16, "commercial-courts"),
+            (17, "commercial-courts-exec-reg"),
         ):
-            status_payload, _ = cold.call_tool(
-                req_id, "get_source_status", {"source_id": sid}
+            reg_payload, _ = cold.call_tool(
+                req_id, "get_regulation_source", {"regulation": sid}
             )
-            assert status_payload.get("server_version") == __version__, sid
-            assert status_payload.get("warning"), sid
-            _assert_user_facing_text_clean(status_payload, f"get_source_status({sid})")
+            assert reg_payload.get("server_version") == __version__, sid
+            assert reg_payload.get("warning"), sid
+            assert reg_payload.get("fetched_date"), sid
+            assert "review_due_at" in reg_payload, sid
+            _assert_user_facing_text_clean(reg_payload, f"get_regulation_source({sid})")
 
+        # Read pipelined compact list_legal_domains + verify full detail mode.
         domains_msg = warm.read_message()
         assert domains_msg.get("id") == domains_req_id, domains_msg
         assert "error" not in domains_msg, domains_msg
@@ -407,13 +456,21 @@ def test_real_stdio_arabic_clean_jsonrpc_version_and_cold_warm_cache(tmp_path):
         assert domains_content and domains_content[0].get("type") == "text"
         domains = json.loads(domains_content[0]["text"])
         assert domains.get("server_version") == __version__
+        assert domains.get("detail") == "compact"
         assert domains.get("regulation_count") == len(VALID_REGULATIONS)
+        assert "sources" in domains and "provenance_by_source" not in domains
+
+        domains_full, _ = warm.call_tool(
+            4, "list_legal_domains", {"detail": "full"}
+        )
+        assert domains_full.get("detail") == "full"
+        assert "provenance_by_source" in domains_full
         _assert_no_internal_jargon(
-            str(domains.get("provenance_note") or ""),
+            str(domains_full.get("provenance_note") or ""),
             "list_legal_domains.provenance_note",
         )
         _assert_no_internal_jargon(
-            str(domains.get("disclaimer") or ""), "list_legal_domains.disclaimer"
+            str(domains_full.get("disclaimer") or ""), "list_legal_domains.disclaimer"
         )
 
         # Clean shutdown: no leftover or non-JSON stdout bytes.
@@ -449,3 +506,42 @@ def test_real_stdio_arabic_clean_jsonrpc_version_and_cold_warm_cache(tmp_path):
                         stream.close()
                 except OSError:
                     pass
+
+
+def test_real_stdio_opt_in_local_reports_registers_eight_tools(tmp_path):
+    cache_dir = tmp_path / "fts-cache-optin"
+    issues_dir = tmp_path / "issues-optin"
+    env = _spawn_env(cache_dir, issues_dir)
+    env["ENABLE_LOCAL_REPORTS"] = "true"
+
+    srv = _StdioServer(env)
+    try:
+        srv.request(
+            1,
+            "initialize",
+            {
+                "protocolVersion": "2024-11-05",
+                "capabilities": {},
+                "clientInfo": {"name": "pytest-stdio-optin", "version": __version__},
+            },
+        )
+        srv.notify("notifications/initialized")
+        tools_msg, _ = srv.request(2, "tools/list", {})
+        tool_names = {t["name"] for t in tools_msg["result"]["tools"]}
+        assert tool_names == EXPECTED_OPT_IN_TOOL_NAMES, (
+            tool_names ^ EXPECTED_OPT_IN_TOOL_NAMES
+        )
+        returncode, leftover, stderr_text = srv.close()
+        assert leftover == b""
+        assert returncode == 0, stderr_text[-1000:]
+    finally:
+        proc = srv.proc
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait(timeout=5)
+        for stream in (proc.stdin, proc.stdout, proc.stderr):
+            try:
+                if stream is not None:
+                    stream.close()
+            except OSError:
+                pass

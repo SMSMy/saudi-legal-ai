@@ -161,24 +161,24 @@ def test_server_instructions_and_tool_docstrings_are_client_neutral():
     instr = server.mcp.instructions or ""
     assert "openclaw" not in instr.lower()
     assert "search_legal_provision" in instr
+    assert "get_legal_article" in instr
     assert "get_legal_skill" in instr
     assert "list_legal_domains" in instr
     assert len(instr) < 2000
 
     tool_names = (
+        "search_legal_provision",
+        "get_legal_article",
+        "get_legal_brief",
         "get_legal_skill",
         "get_regulation_source",
-        "get_legal_context",
-        "search_contract_risks",
         "list_legal_domains",
-        "get_source_status",
-        "report_source_issue",
-        "search_legal_provision",
-        "get_legal_brief",
+        "search_contract_risks",
     )
     for name in tool_names:
         doc = getattr(server, name).__doc__ or ""
         assert "openclaw" not in doc.lower(), f"OpenClaw leak in {name}.__doc__"
+        assert len(doc) < 1600, f"docstring bloated in {name}.__doc__: {len(doc)} chars"
 
 
 def test_get_regulation_source_docstring_is_concise_without_53_item_list():
@@ -292,13 +292,14 @@ def test_reasoning_py_is_slim_and_modularized():
     assert len(lines) < 600, f"reasoning.py grew back too large: {len(lines)} lines"
 
     tools_dir = REPO_ROOT / "saudi_legal_mcp" / "tools"
-    for sub in ("_summary_search.py", "_notices.py", "_brief.py"):
+    for sub in ("_summary_search.py", "_notices.py", "_brief.py", "_article_lookup.py"):
         assert (tools_dir / sub).is_file(), f"Missing modular submodule: {sub}"
 
     import saudi_legal_mcp.tools.reasoning as rmod
 
     expected_exports = (
         "search_legal_provision",
+        "get_legal_article",
         "find_legal_provision",
         "build_legal_brief",
         "normalize_phrase",

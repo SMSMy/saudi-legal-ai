@@ -25,6 +25,7 @@ from dataclasses import asdict
 from typing import Optional
 
 from saudi_legal_mcp.tools import get_repo_path
+from saudi_legal_mcp.tools._article_lookup import get_legal_article
 from saudi_legal_mcp.tools._brief import _BRIEF_MAX_CHARS, assemble_legal_brief
 from saudi_legal_mcp.tools._global_search import search_global_provision
 from saudi_legal_mcp.tools._notices import (
@@ -550,6 +551,7 @@ def build_legal_brief(
     source_id: Optional[str] = None,
     *,
     as_of: Optional[str] = None,
+    require_in_force: Optional[bool] = None,
 ) -> dict:
     """Orchestrate a brief from skill + provisions + risks."""
     return assemble_legal_brief(
@@ -558,6 +560,15 @@ def build_legal_brief(
         contract_type=contract_type,
         source_id=source_id,
         as_of=as_of,
+        require_in_force=require_in_force,
         search_fn=search_legal_provision,
         score_section_fn=_score_section,
     )
+
+
+__all__ = [
+    "get_legal_article",
+    "search_legal_provision",
+    "find_legal_provision",
+    "build_legal_brief",
+]

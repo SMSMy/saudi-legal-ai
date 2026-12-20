@@ -60,10 +60,15 @@ def test_loaded_version_is_visible_in_instructions_docstrings_and_responses():
         "provision": server.search_legal_provision(
             "المادة 16 من نظام المحاكم التجارية", "commercial-courts"
         ),
+        "article": server.get_legal_article("commercial-courts", "16"),
         "status": server.get_source_status("commercial-courts"),
         "regulation": server.get_regulation_source("commercial-courts"),
         "skill": server.get_legal_skill("commercial-dispute"),
     }
+    assert responses["regulation"].get("warning")
+    assert responses["regulation"].get("fetched_date")
+    assert "review_due_at" in responses["regulation"]
+    assert responses["regulation"].get("statutory_status_label_ar")
     for name, resp in responses.items():
         assert resp.get("server_version") == __version__, name
 
