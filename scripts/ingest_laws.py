@@ -1577,6 +1577,15 @@ def validate_arabic_integrity(
                 raise ValueError(
                     f"Arabic integrity check failed: unbalanced brackets in article {art_id} ({field_name}): {val[:140]!r}"
                 )
+            if (
+                field_name == "text"
+                and art.get("text_status", "operative") == "operative"
+                and art.get("status") != "canceled"
+                and val.rstrip().endswith(":")
+            ):
+                raise ValueError(
+                    f"Arabic integrity check failed: operative article {art_id} appears truncated (ends with ':')."
+                )
             for anchor in _REVERSED_ARABIC_ANCHORS:
                 if anchor in val:
                     raise ValueError(
@@ -1688,9 +1697,12 @@ def parse_hrsd_statute_pdf(
         page = doc[pno]
         page_height = page.rect.height
         page_dict = page.get_text("dict")
-        for block in page_dict.get("blocks", []):
-            if block.get("type") != 0:
-                continue
+        text_blocks = [b for b in page_dict.get("blocks", []) if b.get("type") == 0]
+        # Sort blocks by vertical top (y0) so floating PDF title/decree boxes
+        # exported out of order (e.g. Page 5 header after Art 2) never truncate
+        # article bodies.  Line order inside each block stays native.
+        text_blocks.sort(key=lambda b: round(float(b["bbox"][1]), 1))
+        for block in text_blocks:
             for line in block.get("lines", []):
                 spans = line.get("spans", [])
                 if not spans:
@@ -1709,7 +1721,10 @@ def parse_hrsd_statute_pdf(
                 txt = clean_text(raw_nfkc)
                 if not txt:
                     continue
-                if y0 >= page_height - 55 and re.fullmatch(r"[0-9٠-٩]{1,3}", txt):
+                if y0 >= page_height - 70 and (
+                    re.fullmatch(r"[0-9٠-٩]{1,3}", txt)
+                    or "www." in txt.lower()
+                ):
                     continue
                 if max_sz <= 9.0:
                     continue
@@ -1804,16 +1819,21 @@ def parse_hrsd_statute_pdf(
 
     for kind, val, tat in norm_items:
         if kind == "chapter":
-            flush()
+            if "والله الموفق" in val:
+                flush()
+                chapter_open = False
+                continue
             if val.startswith(("الباب", "الفصل", "الفرع", "القسم")):
+                flush()
                 current_chapter = val
                 chapter_open = True
             elif re.match(
                 r"^(?:أولاً|أولا|ثانياً|ثانيا|ثالثاً|ثالثا|رابعاً|رابعا|خامساً|خامسا)\s*:",
                 val,
             ):
-                chapter_open = False
-            elif chapter_open and current_chapter:
+                if current is None:
+                    chapter_open = False
+            elif chapter_open and current is None and current_chapter:
                 current_chapter = f"{current_chapter} {val}"
             continue
         if kind == "article":
@@ -2427,12 +2447,29 @@ def main() -> int:
             if existing_path.exists():
                 try:
                     existing_data = json.loads(existing_path.read_text(encoding="utf-8"))
-                    if isinstance(existing_data, dict) and isinstance(
-                        existing_data.get("articles"), list
+                    if (
+                        isinstance(existing_data, dict)
+                        and existing_data.get("change_detection_profile") != "hrsd_pdf_statute"
+                        and isinstance(existing_data.get("articles"), list)
                     ):
                         ref_articles = existing_data["articles"]
                 except (json.JSONDecodeError, OSError):
                     ref_articles = None
+            if ref_articles is None:
+                versions_dir = out_dir / "versions" / source_key
+                if versions_dir.is_dir():
+                    for vp in sorted(versions_dir.glob("*.json"), reverse=True):
+                        try:
+                            vdata = json.loads(vp.read_text(encoding="utf-8"))
+                        except (json.JSONDecodeError, OSError):
+                            continue
+                        if (
+                            isinstance(vdata, dict)
+                            and vdata.get("change_detection_profile") != "hrsd_pdf_statute"
+                            and isinstance(vdata.get("articles"), list)
+                        ):
+                            ref_articles = vdata["articles"]
+                            break
             corpus = parse_hrsd_statute_pdf(
                 html_bytes, source, source_key, reference_articles=ref_articles
             )

@@ -335,3 +335,12 @@ def test_human_status_mapping():
     assert "field_tested" not in ft
     assert "محامٍ" in ft
     assert human_status("not_applicable") != human_status("unverified")
+
+
+def test_source_status_labels_use_valid_utf8_emoji_no_mojibake():
+    fifa = read_source("fifa-rstp")
+    zatca = read_source("zatca-e-invoicing")
+    assert "\U0001F4D8" in fifa["statutory_status_label_ar"]
+    assert "\U0001F4DD" in zatca["statutory_status_label_ar"]
+    assert "ðŸ" not in fifa["statutory_status_label_ar"]
+    assert "ðŸ" not in zatca["statutory_status_label_ar"]

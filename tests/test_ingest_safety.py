@@ -145,3 +145,36 @@ def test_validate_arabic_integrity_passes_clean_text_and_rejects_defects():
     altered = dict(clean_art, text="نص مختلف كلياً عن المرجع الأصلي ولا يشبهه أبداً.")
     with pytest.raises(ValueError, match="similarity"):
         validate_arabic_integrity([altered], reference_articles=[clean_art])
+
+    # Truncated operative article ending with ':'
+    with pytest.raises(ValueError, match="truncated"):
+        validate_arabic_integrity([dict(clean_art, text="تعد الخدمة مستمرة في الحالات الآتية:")])
+
+
+def test_labor_law_art2_is_complete_and_cross_checked_against_boe():
+    from pathlib import Path
+
+    labor_path = Path(__file__).resolve().parent.parent / "saudi_legal_mcp" / "data" / "corpus" / "labor-law.json"
+    data = json.loads(labor_path.read_text(encoding="utf-8"))
+    by_num = {str(a["article"]): a for a in data["articles"]}
+    art2 = by_num["2"]
+    text = art2["text"]
+    assert not text.rstrip().endswith(":")
+    for term in (
+        "الخدمة المستمرة",
+        "الإسناد",
+        "الاستقالة",
+        "الأجر الأساسي",
+        "الأجر الفعلي",
+        "الأجر",
+        "المنشأة",
+        "الشهر",
+        "اللائحة",
+    ):
+        assert term in text, f"missing definition term in labor-law Art 2: {term}"
+    assert "الصادر بالمرسوم الملكي" not in text
+
+    integrity = data["safety"]["arabic_integrity"]
+    assert integrity["unchanged_compared"] == 139
+    assert integrity["unchanged_avg_similarity"] >= 0.99
+    assert integrity["unchanged_min_similarity"] >= 0.96
