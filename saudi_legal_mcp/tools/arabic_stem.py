@@ -18,6 +18,7 @@ Invariants:
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 
 _DIACRITICS_TATWEEL_RE = re.compile(r"[\u064B-\u0652\u0670\u0640]")
 _FOLD_TABLE = str.maketrans({
@@ -255,6 +256,7 @@ def _strip_verb_prefix(
     return word
 
 
+@lru_cache(maxsize=8192)
 def _light_stem_clean(raw_token: str) -> str:
     """Internal stemmer core operating on one non-empty token."""
     raw = (raw_token or "").strip()
@@ -295,6 +297,7 @@ def light_stem_arabic(token: str) -> str:
     return _light_stem_clean(token)
 
 
+@lru_cache(maxsize=8192)
 def proclitic_stem_variants(token: str) -> tuple[str, ...]:
     """Return `(stem,)` plus an optional proclitic-stripped stem variant.
 

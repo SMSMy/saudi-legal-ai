@@ -306,26 +306,28 @@ def _build_pool_idf_stats(
     )
 
 
+@lru_cache(maxsize=4096)
+def _compile_single_term(term: str) -> _CompiledTerm:
+    exact: set[str] = set()
+    prefixes: set[str] = set()
+    for variant in _expand_query_term_cached(term):
+        stripped = _strip_safe_prefix(variant)
+        for cand in ((variant, stripped) if stripped != variant else (variant,)):
+            if not cand:
+                continue
+            exact.add(cand)
+            if len(cand) >= 4:
+                prefixes.add(cand)
+                if cand.endswith("ه"):
+                    cand_t = cand[:-1] + "ت"
+                    exact.add(cand_t)
+                    prefixes.add(cand_t)
+    return (frozenset(exact), tuple(prefixes))
+
+
 def _compile_query_terms(query_terms: list[str]) -> list[_CompiledTerm]:
     """Precompile expanded exact query terms once per query."""
-    compiled: list[_CompiledTerm] = []
-    for term in query_terms:
-        exact: set[str] = set()
-        prefixes: set[str] = set()
-        for variant in expand_query_term(term):
-            stripped = _strip_safe_prefix(variant)
-            for cand in ((variant, stripped) if stripped != variant else (variant,)):
-                if not cand:
-                    continue
-                exact.add(cand)
-                if len(cand) >= 4:
-                    prefixes.add(cand)
-                    if cand.endswith("ه"):
-                        cand_t = cand[:-1] + "ت"
-                        exact.add(cand_t)
-                        prefixes.add(cand_t)
-        compiled.append((frozenset(exact), tuple(prefixes)))
-    return compiled
+    return [_compile_single_term(term) for term in query_terms]
 
 
 _SHORT_PROCLITIC_EXCLUDES: frozenset[str] = frozenset({
@@ -348,6 +350,7 @@ def _safe_4char_proclitic_stem(base: str) -> Optional[str]:
     return None
 
 
+@lru_cache(maxsize=4096)
 def _compile_stem_variants(term: str) -> frozenset[str]:
     """Compile symmetric stem variants (plus expanded semantic-bridge stems)."""
     stems: set[str] = set()
@@ -598,11 +601,12 @@ def _has_personal_status_collocation(norm_body: str) -> bool:
     return False
 
 
-def expand_query_term(term: str) -> list[str]:
-    """Expand one query term into normalized FTS5 exact lookup variants."""
+@lru_cache(maxsize=4096)
+def _expand_query_term_cached(term: str) -> tuple[str, ...]:
+    """Expand one query term into cached, sorted FTS5 exact lookup variants."""
     norm = normalize_arabic((term or "").lower())
     if not norm:
-        return []
+        return ()
     bases = {norm, _strip_safe_prefix(norm)}
 
     for base in list(bases):
@@ -655,7 +659,12 @@ def expand_query_term(term: str) -> list[str]:
             if stripped_stem and len(stripped_stem) >= 3:
                 variants.add(stripped_stem)
 
-    return sorted(v for v in variants if len(v) >= 2)
+    return tuple(sorted(v for v in variants if len(v) >= 2))
+
+
+def expand_query_term(term: str) -> list[str]:
+    """Expand one query term into normalized FTS5 exact lookup variants."""
+    return list(_expand_query_term_cached(term))
 
 
 def _fts_quote(token: str) -> str:
@@ -789,15 +798,17 @@ def _named_parent_statute_ids(
     pool_rows: list[dict],
     *,
     allow_regulations: bool = False,
+    titles_by_law: Optional[dict[str, str]] = None,
 ) -> frozenset[str]:
     """Return corpus `law` ids explicitly named by title in `query`."""
-    titles_by_law: dict[str, str] = {}
-    for article in pool_rows:
-        corpus = article.get("_corpus") or {}
-        law_id = str(corpus.get("law") or "").strip()
-        if not law_id or law_id in titles_by_law:
-            continue
-        titles_by_law[law_id] = str(corpus.get("title_ar") or "").strip()
+    if titles_by_law is None:
+        titles_by_law = {}
+        for article in pool_rows:
+            corpus = article.get("_corpus") or {}
+            law_id = str(corpus.get("law") or "").strip()
+            if not law_id or law_id in titles_by_law:
+                continue
+            titles_by_law[law_id] = str(corpus.get("title_ar") or "").strip()
     if len(titles_by_law) < 2:
         return frozenset()
     word_norms = _query_word_norms(query)
@@ -892,6 +903,7 @@ def _compute_py_okapi_bm25(
     avg_stem_len: float,
     chapter_exact_tokens: frozenset[str] = frozenset(),
     chapter_stem_tokens: frozenset[str] = frozenset(),
+    matched_indices: Optional[list[int]] = None,
 ) -> float:
     """Positive Okapi BM25 over both exact and stem channels (never negative).
 
@@ -901,9 +913,12 @@ def _compute_py_okapi_bm25(
     score = 0.0
     ex_denom_base = _BM25_K1 * (1.0 - _BM25_B + _BM25_B * (exact_doc_len / max(avg_exact_len, 1.0)))
     st_denom_base = _BM25_K1 * (1.0 - _BM25_B + _BM25_B * (stem_doc_len / max(avg_stem_len, 1.0)))
-    for ((exact_set, prefixes), stem_vars), idf in zip(dual_terms, rsj_idfs):
+    indices = matched_indices if matched_indices is not None else range(len(dual_terms))
+    for ti in indices:
+        idf = rsj_idfs[ti]
         if idf <= 0.0:
             continue
+        (exact_set, prefixes), stem_vars = dual_terms[ti]
         tf_ex = max((exact_tf.get(v, 0) for v in exact_set), default=0)
         in_chap_ex = bool(chapter_exact_tokens and (exact_set & chapter_exact_tokens))
         if tf_ex == 0 and prefixes:
@@ -947,6 +962,7 @@ class _BaseFTSIndex:
         self._tf_stem_cache: dict[str, dict[int, tuple[Counter[str], int]]] = {}
         self._chapter_tok_cache: dict[str, dict[int, tuple[frozenset[str], frozenset[str]]]] = {}
         self._named_laws_cache: dict[int, dict[str, frozenset[str]]] = {}
+        self._titles_by_law_cache: dict[int, dict[str, str]] = {}
 
     def _create_meta_and_pool_tables(self) -> None:
         self.conn.execute(
@@ -1137,6 +1153,20 @@ class _BaseFTSIndex:
         self._scope_keys_cache[key] = cached
         return cached
 
+    def _titles_by_law(self, pool_rows: list[dict]) -> dict[str, str]:
+        key = id(pool_rows)
+        cached = self._titles_by_law_cache.get(key)
+        if cached is None:
+            cached = {}
+            for article in pool_rows:
+                corpus = article.get("_corpus") or {}
+                law_id = str(corpus.get("law") or "").strip()
+                if not law_id or law_id in cached:
+                    continue
+                cached[law_id] = str(corpus.get("title_ar") or "").strip()
+            self._titles_by_law_cache[key] = cached
+        return cached
+
     def _query_pool(
         self,
         *,
@@ -1160,11 +1190,12 @@ class _BaseFTSIndex:
         """Rank articles via dual-channel FTS5 + IDF-First scoring + OOV-resilient gate."""
         if not pool_rows:
             return []
+        titles_by_law = self._titles_by_law(pool_rows)
         if is_global:
             scoring_query = query
             scope_keys: Optional[frozenset[str]] = frozenset()
             named_law_ids = _named_parent_statute_ids(
-                query, pool_rows, allow_regulations=True
+                query, pool_rows, allow_regulations=True, titles_by_law=titles_by_law
             )
         else:
             scoring_query = strip_law_name_mentions(
@@ -1172,7 +1203,7 @@ class _BaseFTSIndex:
             )
             scope_keys = self._scope_keys_for_rows(pool_rows)
             named_law_ids = _named_parent_statute_ids(
-                query, pool_rows, allow_regulations=False
+                query, pool_rows, allow_regulations=False, titles_by_law=titles_by_law
             )
 
         base_query_terms = tokenize_query(scoring_query)
@@ -1183,7 +1214,6 @@ class _BaseFTSIndex:
             )
         )
         dual_terms = _compile_dual_query_terms(query_terms) if query_terms else []
-        stats = self._pool_idf_stats(table_name, pool_norm_bodies, pool_stem_bodies)
 
         area_guard_terms = _practice_area_guard_terms(base_query_terms)
         # Global cross-law search must fail closed immediately on unsupported
@@ -1212,6 +1242,8 @@ class _BaseFTSIndex:
         explicit = explicit_numbers or set()
 
         sql_bm25_by_idx: dict[int, float] = {}
+        match_failed = False
+        raw_fts_count = 0
         match_expr = build_dual_fts_match_query(query_terms) if query_terms else ""
         if match_expr:
             try:
@@ -1231,6 +1263,7 @@ class _BaseFTSIndex:
                         f"FROM {table_name} WHERE {table_name} MATCH ?",
                         (match_expr,),
                     ).fetchall()
+                raw_fts_count = len(rows)
                 for row_idx, rank in rows:
                     ri = int(row_idx)
                     if allowed_idx_set is not None and ri not in allowed_idx_set:
@@ -1238,6 +1271,7 @@ class _BaseFTSIndex:
                     sql_bm25_by_idx[ri] = max(0.0, -float(rank))
             except sqlite3.OperationalError:
                 sql_bm25_by_idx = {}
+                match_failed = True
 
         candidate_indices: set[int] = set(sql_bm25_by_idx.keys())
 
@@ -1246,9 +1280,12 @@ class _BaseFTSIndex:
                 for idx in pool_by_number.get(num, ()):
                     candidate_indices.add(idx)
 
-        # Fallback scan when FTS5 returned 0 hits (or domain-filtered global hits
-        # got crowded out of top 250 global matches).
-        if dual_terms and not candidate_indices:
+        # Fallback scan only when FTS5 failed or global top-250 crowded out a domain filter.
+        if (
+            dual_terms
+            and not candidate_indices
+            and (match_failed or (is_global and allowed_idx_set is not None and raw_fts_count >= 250))
+        ):
             scan_indices: Iterable[int] = (
                 allowed_idx_set if allowed_idx_set is not None else range(len(pool_norm_bodies))
             )
@@ -1262,6 +1299,11 @@ class _BaseFTSIndex:
                     for ct, sv in dual_terms
                 ):
                     candidate_indices.add(idx)
+
+        if not candidate_indices:
+            return []
+
+        stats = self._pool_idf_stats(table_name, pool_norm_bodies, pool_stem_bodies)
 
         def _article_sort_key(number_str: object) -> tuple[int, str]:
             try:
@@ -1338,11 +1380,13 @@ class _BaseFTSIndex:
             base_score = 0
             substantive_hits = 0
             idf_matched = 0.0
-            for (ct, sv), idf, non_sub in zip(dual_terms, term_idfs, is_non_sub):
+            matched_indices: list[int] = []
+            for ti, ((ct, sv), idf, non_sub) in enumerate(zip(dual_terms, term_idfs, is_non_sub)):
                 hit_exact = _term_hits_exact(doc_idx, ct)
                 hit_stem = bool(sv & doc_stems) if not hit_exact else False
                 if hit_exact or hit_stem:
                     base_score += 1
+                    matched_indices.append(ti)
                     if not non_sub:
                         substantive_hits += 1
                     idf_matched += idf if hit_exact else (0.78 * idf)
@@ -1351,6 +1395,20 @@ class _BaseFTSIndex:
             raw_coverage = (base_score / n_terms) if n_terms else 1.0
             is_hinted = bool(not is_global and number and number in hints)
             is_explicit = bool(not is_global and number and number in explicit)
+
+            # Fast O(1) pure-count/IDF acceptance guards before BM25 and bigrams.
+            if n_terms >= 2 and not is_explicit and substantive_hits == 0:
+                continue
+            if n_sub_terms >= 3 and not is_explicit and substantive_hits < 2:
+                continue
+            if n_sub_terms < 3 and n_in_vocab_sub >= 2 and not is_explicit and substantive_hits < 2:
+                continue
+            if n_terms >= 3 and not is_explicit and base_score <= 1:
+                continue
+            if is_global and idf_coverage < 0.45:
+                continue
+            if is_hinted and base_score <= 0 and not is_explicit:
+                continue
 
             sql_mag = sql_bm25_by_idx.get(idx, 0.0)
             if dual_terms and (base_score > 0 or is_explicit):
@@ -1369,6 +1427,7 @@ class _BaseFTSIndex:
                     avg_stem_len=stats.avg_stem_len,
                     chapter_exact_tokens=chap_ex,
                     chapter_stem_tokens=chap_st,
+                    matched_indices=matched_indices,
                 )
                 bm25_mag = py_mag if sql_mag <= 1.5 else (0.45 * sql_mag + 0.55 * py_mag)
             else:

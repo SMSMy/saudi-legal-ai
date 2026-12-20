@@ -293,7 +293,15 @@ def test_reasoning_py_is_slim_and_modularized():
     assert len(lines) < 600, f"reasoning.py grew back too large: {len(lines)} lines"
 
     tools_dir = REPO_ROOT / "saudi_legal_mcp" / "tools"
-    for sub in ("_summary_search.py", "_notices.py", "_brief.py", "_article_lookup.py"):
+    for sub in (
+        "_summary_search.py",
+        "_notices.py",
+        "_brief.py",
+        "_query_parser.py",
+        "_clarify.py",
+        "_brief_renderer.py",
+        "_article_lookup.py",
+    ):
         assert (tools_dir / sub).is_file(), f"Missing modular submodule: {sub}"
 
     import saudi_legal_mcp.tools.reasoning as rmod

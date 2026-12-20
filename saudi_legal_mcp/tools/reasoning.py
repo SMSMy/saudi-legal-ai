@@ -544,6 +544,9 @@ def find_legal_provision(
     )
 
 
+_DEFAULT_SEARCH_LEGAL_PROVISION = search_legal_provision
+
+
 def build_legal_brief(
     scenario: str,
     domain: str,
@@ -563,6 +566,8 @@ def build_legal_brief(
         require_in_force=require_in_force,
         search_fn=search_legal_provision,
         score_section_fn=_score_section,
+        quote_matched_sections_fn=_quote_matched_sections,
+        _allow_cached_corpus_reuse=(search_legal_provision is _DEFAULT_SEARCH_LEGAL_PROVISION),
     )
 
 
