@@ -144,7 +144,7 @@ def test_list_legal_domains_reports_provenance_distribution_not_verified_count()
         "whistleblower-protection",
     ]
     coverage = result["corpus_coverage"]
-    assert coverage["labor-law"]["article_count"] == 245
+    assert coverage["labor-law"]["article_count"] == 249
     assert coverage["labor-exec-reg"]["article_count"] == 45
     assert coverage["labor-inspection-reg"]["article_count"] == 24
     assert coverage["gosi-law"]["article_count"] == 63
@@ -194,7 +194,7 @@ def test_list_legal_domains_reports_provenance_distribution_not_verified_count()
     files = result["corpus_files"]
     assert files["pdpl"]["article_count"] == 43
     assert files["pdpl-exec-regulations"]["article_count"] == 38
-    assert files["labor-law"]["article_count"] == 245
+    assert files["labor-law"]["article_count"] == 249
     assert files["labor-exec-reg"]["article_count"] == 45
     assert files["labor-inspection-reg"]["article_count"] == 24
     assert files["gosi-law"]["article_count"] == 63
@@ -238,16 +238,17 @@ def test_list_legal_domains_reports_provenance_distribution_not_verified_count()
     assert files["pleadings-exec-reg"]["article_count"] == 639
     assert files["judicial-costs-law"]["article_count"] == 23
     assert files["judicial-costs-exec-reg"]["article_count"] == 17
-    # Honest document-level provenance: article_level count is exactly the 3
-    # BOE Viewer links in labor-law (Arts 233-235) + 1 in vat-law (Art 49).
-    assert result["article_level_articles"] == 4
+    # Honest document-level provenance: article_level count is the sole
+    # remaining BOE Viewer link in vat-law (Art 49) after labor-law moved
+    # to the official consolidated HRSD PDF.
+    assert result["article_level_articles"] == 1
 
     labor = result["provenance_by_source"]["labor-law"]
     assert labor["dominant_provenance_level"] == "fetched_official"
     assert labor["provenance_levels"]["article_level"] == coverage["labor-law"]["article_url_count"]
     assert labor["provenance_levels"]["fetched_official"] > labor["provenance_levels"]["article_level"]
     assert "provenance_level" not in labor
-    assert result["article_level_articles"] == 4
+    assert result["article_level_articles"] == 1
 
 
 def test_server_search_tool_returns_verbatim_corpus_quote():
@@ -262,7 +263,7 @@ def test_server_search_tool_returns_verbatim_corpus_quote():
     assert article_84
     assert article_84[0]["text_origin"] == "official_verbatim"
     assert article_84[0]["fetched_at"]
-    assert "laws.boe.gov.sa" in result["answer_markdown"]
+    assert "hrsd.gov.sa" in result["answer_markdown"]
 
 
 def test_instructions_carry_drafting_rules_contract():

@@ -43,7 +43,7 @@ SYNONYM_GROUPS: tuple[frozenset[str], ...] = (
     frozenset({"سعي", "عموله"}),
     frozenset({"دعوي", "دعاوي", "قضيه", "قضايا"}),
     frozenset({"نهايه", "انتهاء", "انتهت"}),
-    frozenset({"راتب", "اجر"}),
+    frozenset({"راتب", "رواتب", "اجر", "اجور"}),
     frozenset({"تاجير", "ايجار"}),
     frozenset({"سماع", "تسمع"}),
     # v0.8.3 — jurisdiction verb/noun form («اختصاص» vs «تختص» in Commercial
@@ -102,6 +102,12 @@ QUERY_TERM_EXPANSIONS: dict[str, frozenset[str]] = {
     "ورقه": frozenset({"مكتوب", "محرر"}),
     "موقعه": frozenset({"مكتوب", "محرر", "موثق"}),
     "توثيق": frozenset({"مكتوب", "محرر", "موثق"}),
+    # v0.9.0 Slice 4 — general statutory vs colloquial equivalences exposed
+    # after consolidating Labor Law (HRSD M/44 PDF):
+    "اقصي": frozenset({"يزيد", "تزيد"}),
+    "انذار": frozenset({"اشعار"}),
+    "فصل": frozenset({"فسخ", "انهاء"}),
+    "تاخر": frozenset({"متاخر", "متاخره"}),
 }
 
 # v0.8.0 quality pass — contextual legal-intent expansions (query-side only).
@@ -199,6 +205,19 @@ CONTEXTUAL_QUERY_EXPANSION_RULES: tuple[
         frozenset({"سماع", "تسمع", "تقادم"}),
         frozenset({"عدم", "مده"}),
         ("مضي", "سنوات", "نشوء"),
+    ),
+    (
+        # Colloquial «راحة سنوية» -> statutory «إجازة» without touching daily/weekly rest.
+        frozenset({"راحه"}),
+        frozenset({"سنوي", "سنويه", "سنويا"}),
+        ("اجازه",),
+    ),
+    (
+        # Probation period/cap wording («فترة التجربة» / «الحد الأقصى للتجربة»)
+        # -> statutory «مدة» / «مدتها» without expanding «فترة» globally.
+        frozenset({"تجربه"}),
+        frozenset({"فتره", "حد", "اقصي"}),
+        ("مده", "مدتها"),
     ),
 )
 

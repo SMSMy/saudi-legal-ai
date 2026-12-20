@@ -21,44 +21,55 @@ from saudi_legal_mcp.tools.reasoning import (
 )
 
 
-# ── 1. text_status tagging + negative quoting (53/75) ───────────────────────
+# ── 1. consolidated labor-law (53/75) + remaining BOE stale isolation ───────
 
-def test_labor_53_tagged_and_stale():
+def test_labor_53_consolidated_operative_m44():
     a = get_article("labor-law", "53")
     assert a is not None
-    assert a.get("status") == "amended"
-    assert a.get("text_status") == "base_not_operative"
-    assert "تسعين يوم" in a.get("text", "")
-    assert a.get("amendment_history")
+    assert a.get("status") == "in_force"
+    assert a.get("text_status") == "operative"
+    assert "مائة وثمانين" in a.get("text", "")
+    assert "تسعين يوم" not in a.get("text", "")
 
 
-def test_labor_75_tagged_and_stale():
+def test_labor_75_consolidated_operative_m44():
     a = get_article("labor-law", "75")
     assert a is not None
-    assert a.get("status") == "amended"
-    assert a.get("text_status") == "base_not_operative"
-    assert a.get("amendment_history")
+    assert a.get("status") == "in_force"
+    assert a.get("text_status") == "operative"
+    assert "ثلاثين" in a.get("text", "") and "ستين" in a.get("text", "")
 
 
-def test_stale_53_75_never_quoted_as_operative():
-    """The old 90-day / 30-15 texts must never appear as operative quotes."""
-    for query in (
-        "ما الحد الأقصى لفترة التجربة في نظام العمل",
-        "كم مدة إشعار إنهاء عقد العمل غير محدد المدة",
+def test_consolidated_53_75_quoted_and_remaining_boe_stale_never_quoted():
+    """Consolidated Labor Arts 53/75 quote verbatim as operative; remaining
+    BOE base_not_operative rows (vat-law Art 2, gosi-law-1421 Art 38) never do."""
+    r53 = search_legal_provision("ما الحد الأقصى لفترة التجربة في نظام العمل", "labor-law")
+    assert r53["retrieval_scope"] == "verbatim_corpus"
+    assert any(q.get("article") == "53" and "مائة وثمانين" in (q.get("text") or "") for q in r53.get("quotes", []))
+
+    r75 = search_legal_provision("كم مدة إشعار إنهاء عقد العمل غير محدد المدة", "labor-law")
+    assert r75["retrieval_scope"] == "verbatim_corpus"
+    assert any(q.get("article") == "75" for q in r75.get("quotes", []))
+
+    for sid, query, stale_num in (
+        ("vat-law", "نص المادة 2 من نظام ضريبة القيمة المضافة", "2"),
+        ("gosi-law-1421", "نص المادة 38 من نظام التأمينات الاجتماعية 1421", "38"),
     ):
-        result = search_legal_provision(query, "labor-law")
+        result = search_legal_provision(query, sid)
         for quote in result.get("quotes", []):
-            assert quote.get("article") not in ("53", "75"), (
-                f"stale article {quote.get('article')} quoted as operative"
+            assert quote.get("article") != stale_num, (
+                f"stale article {sid}/{stale_num} quoted as operative"
             )
             assert quote.get("text_status") != "base_not_operative"
-        # Direct hinted search must also exclude them.
-        hinted = search_articles(query, "labor-law", limit=3, article_hints=["53", "75"])
-        assert [a.get("article") for a in hinted if a.get("article") in ("53", "75")] == []
+        hinted = search_articles(query, sid, limit=3, article_hints=[stale_num])
+        assert [a.get("article") for a in hinted if a.get("article") == stale_num] == []
 
 
 def test_all_amended_rows_are_tagged_base_not_operative():
-    for source_id in ("labor-law", "pdpl"):
+    for source_id in (
+        "labor-law", "pdpl", "vat-law", "gosi-law-1421",
+        "commercial-agency-law", "e-transactions-law", "saned-law",
+    ):
         for article in iter_articles(source_id):
             if article.get("status") == "amended":
                 assert article.get("text_status") == "base_not_operative", (
@@ -146,35 +157,29 @@ def test_build_legal_brief_commercial_gives_five_years_or_abstains():
 
 
 def test_stale_wins_falls_back_to_summary_with_notice():
-    """Plan §1.4/§2.3: stale 53 outscores every quotable row → the corpus
-    cannot answer.  Fall back to the summary (the record) with an amendment
-    notice — never weak operative excerpts, never the old text as operative."""
+    """Remaining BOE non-consolidated law (vat-law Art 2): stale outscores
+    every quotable row → summary fallback with amendment notice, quotes == []."""
     result = search_legal_provision(
-        "ما الحد الأقصى لفترة التجربة في نظام العمل؟", "labor-law"
+        "نص المادة 2 من نظام ضريبة القيمة المضافة", "vat-law"
     )
     assert result.get("retrieval_scope") == "summary_after_stale_fallback"
     notices = result.get("amendment_notices", [])
-    assert [n.get("article") for n in notices] and "53" in [n.get("article") for n in notices]
+    assert [n.get("article") for n in notices] and "2" in [n.get("article") for n in notices]
     assert [q.get("article") for q in result.get("quotes", [])] == []
-    bodies = " ".join(s.get("body", "") for s in result.get("matched_sections", []))
-    assert "180" in bodies  # the record (م/44 rule) is shown
-    # The old number may still appear inside the explanatory record/notice —
-    # what must never happen is quoting it as an operative official text
-    # (asserted above via quotes == [] and scope != verbatim_corpus).
 
 
-def test_notice_query_falls_back_with_notice_75():
+def test_notice_query_falls_back_with_notice_gosi_38():
     result = search_legal_provision(
-        "ما مدة إشعار إنهاء العقد غير محدد المدة إذا كان الأجر شهريًا؟",
-        "labor-law",
+        "نص المادة 38 من نظام التأمينات الاجتماعية 1421",
+        "gosi-law-1421",
     )
     assert result.get("retrieval_scope") == "summary_after_stale_fallback"
-    assert "75" in [n.get("article") for n in result.get("amendment_notices", [])]
+    assert "38" in [n.get("article") for n in result.get("amendment_notices", [])]
     assert [q.get("article") for q in result.get("quotes", [])] == []
 
 
 def test_tie_keeps_corpus_without_notices():
-    """EOSB: stale 54 ties operative best (3=3) → corpus kept, 84 quoted."""
+    """EOSB: operative 84 quoted directly without amendment notices."""
     result = search_legal_provision("كيف تحسب مكافأة نهاية الخدمة؟", "labor-law")
     assert result.get("retrieval_scope") == "verbatim_corpus"
     assert "84" in [q.get("article") for q in result.get("quotes", [])]
@@ -183,18 +188,15 @@ def test_tie_keeps_corpus_without_notices():
 
 def test_brief_carries_amendment_notice_not_stale_quote():
     result = build_legal_brief(
-        scenario="ما الحد الأقصى لفترة التجربة في نظام العمل؟",
+        scenario="معاش التقاعد المادة 38",
         domain="labor-law-analysis",
-        source_id="labor-law",
+        source_id="gosi-law-1421",
     )
     assert result.get("insufficient_evidence") is False
-    assert "53" in [n.get("article") for n in result.get("amendment_notices", [])]
+    assert "38" in [n.get("article") for n in result.get("amendment_notices", [])]
     brief = result.get("brief") or ""
     assert "تنبيه تعديل" in brief
-    # No operative quote anywhere in the fallback brief (the old number may
-    # still appear inside the explanatory record/notice — never as a quote).
     assert "اقتباس رسمي حرفي" not in brief
-    assert "180" in brief
 
 
 def test_skill_alone_does_not_cancel_statutory_insufficient():

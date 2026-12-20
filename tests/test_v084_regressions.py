@@ -152,24 +152,26 @@ def test_labor_summary_sections_3_4_6_are_consistent_and_todo_free():
     assert "30 days by the worker and 60 days by the employer" in sec6
     assert "المادة 75 بتعديل م/44" in sec6
 
-    # Stale fallback summary must now be internally consistent (180, not 90).
+    # Consolidated HRSD M/44 labor-law now quotes operative 180-day / 30-60 day text directly.
     probation = search_legal_provision(
         "ما الحد الأقصى لفترة التجربة في نظام العمل؟", "labor-law"
     )
-    assert probation["quotes"] == []
-    bodies = " ".join(s.get("body", "") for s in probation.get("matched_sections", []))
-    assert "180" in bodies and "180 days" in bodies
-    assert "90 days" not in bodies
+    assert probation["retrieval_scope"] == "verbatim_corpus"
+    art53_quotes = [q for q in probation["quotes"] if q.get("article") == "53"]
+    assert art53_quotes and "مائة وثمانين" in (art53_quotes[0].get("text") or "")
+    assert "تسعين" not in (art53_quotes[0].get("text") or "")
 
     notice = search_legal_provision(
         "ما مدة إشعار إنهاء العقد غير محدد المدة إذا كان الأجر شهريًا؟",
         "labor-law",
     )
-    assert notice["quotes"] == []
-    notice_bodies = " ".join(
-        s.get("body", "") for s in notice.get("matched_sections", [])
+    assert notice["retrieval_scope"] == "verbatim_corpus"
+    assert any(
+        q.get("article") == "75"
+        and "ثلاثين" in (q.get("text") or "")
+        and "ستين" in (q.get("text") or "")
+        for q in notice["quotes"]
     )
-    assert "30 days by the worker and 60 days by the employer" in notice_bodies
 
 
 def test_remaining_tools_attach_server_version(monkeypatch):

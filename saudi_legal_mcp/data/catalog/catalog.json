@@ -17,25 +17,29 @@
       "summary_file": "sources/labor-law.md",
       "title_ar": "نظام العمل",
       "title_en": "Saudi Labor Law",
-      "decree": "م/51 بتاريخ 1426/08/23هـ وتعديلاته",
-      "publisher": "هيئة الخبراء بمجلس الوزراء",
+      "decree": "م/51 بتاريخ 1426/08/23هـ وتعديلاته حتى م/44 بتاريخ 1446/02/08هـ",
+      "publisher": "وزارة الموارد البشرية والتنمية الاجتماعية / هيئة الخبراء بمجلس الوزراء",
       "jurisdiction": "SA",
       "authority_type": "saudi_law",
       "content_status": "official_verbatim_local",
       "quote_policy": "allow_verbatim",
-      "link_type": "direct_article_url",
+      "link_type": "law_document_url",
       "monitoring_strength": "portal_only",
       "known_gap": false,
       "layers": {
         "canonical_text": {
-          "source": "boe",
-          "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/08381293-6388-48e2-8ad2-a9a700f2aa94/1"
+          "source": "hrsd",
+          "url": "https://www.hrsd.gov.sa/sites/default/files/2025-11/labor-law.pdf"
         },
         "gazette": {
           "source": "uqn",
           "url": null
         },
         "cross_links": [
+          {
+            "source": "boe",
+            "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/08381293-6388-48e2-8ad2-a9a700f2aa94/1"
+          },
           {
             "source": "moj",
             "url": "https://laws.moj.gov.sa/ar"

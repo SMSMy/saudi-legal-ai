@@ -69,13 +69,13 @@ ALLOWED_HOSTS = {
 
 SOURCES: dict[str, dict[str, Any]] = {
     "labor-law": {
-        "url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/08381293-6388-48e2-8ad2-a9a700f2aa94/1",
-        "kind": "boe",
+        "url": "https://www.hrsd.gov.sa/sites/default/files/2025-11/labor-law.pdf",
+        "kind": "hrsd_statute_pdf",
         "title_ar": "نظام العمل",
-        "instrument": "المرسوم الملكي م/51 بتاريخ 23/8/1426هـ وتعديلاته",
-        "publisher": "هيئة الخبراء بمجلس الوزراء",
-        "min_articles": 200,
-        "max_articles": 270,
+        "instrument": "المرسوم الملكي م/51 بتاريخ 23/8/1426هـ وتعديلاته حتى م/44 بتاريخ 8/2/1446هـ (النسخة الموحّدة الرسمية — وزارة الموارد البشرية، نوفمبر 2025)",
+        "publisher": "وزارة الموارد البشرية والتنمية الاجتماعية / هيئة الخبراء بمجلس الوزراء",
+        "min_articles": 240,
+        "max_articles": 260,
     },
     "commercial-courts": {
         "url": "https://laws-gateway.moj.gov.sa/apis/legislations/v1/statute/get-Statute-gateway-Detail?Serial=5-3nY9odCRxj7FPBTXJG0Q",
@@ -1491,6 +1491,416 @@ def _tighten_paren_spaces(text: str) -> str:
     return text
 
 
+def _bracket_imbalance(text: str) -> int:
+    """Count unbalanced square brackets (negative depth events + unclosed opens)."""
+    depth = 0
+    neg = 0
+    for ch in text:
+        if ch == "[":
+            depth += 1
+        elif ch == "]":
+            depth -= 1
+            if depth < 0:
+                neg += 1
+                depth = 0
+    return neg + depth
+
+
+_REVERSED_ARABIC_ANCHORS = (
+    "ةداملا",
+    "ةدالما",
+    "لماعلا",
+    "ماظنلا",
+    "لمعلا",
+    "موسرلما",
+    "ىكللما",
+    "بحاص",
+)
+_PRESENTATION_FORM_RE = re.compile(r"[\uFB50-\uFDFF\uFE70-\uFEFF]")
+
+
+def _normalize_for_integrity_compare(text: str) -> str:
+    s = unicodedata.normalize("NFKC", text)
+    s = re.sub(r"[\u064B-\u065F\u0670\u0640]", "", s)
+    s = re.sub(r"[أإآٱ]", "ا", s)
+    s = s.replace("ة", "ه").replace("ى", "ي")
+    s = re.sub(r"[^\w\s]", " ", s)
+    return _WS_RE.sub(" ", s).strip()
+
+
+def validate_arabic_integrity(
+    articles: list[dict],
+    reference_articles: Optional[list[dict]] = None,
+    *,
+    min_unchanged_similarity: float = 0.98,
+) -> dict[str, Any]:
+    """Mandatory Arabic Integrity Gate for extracted PDF statutes.
+
+    Rejects (raises ValueError) immediately if ANY article contains:
+      - Unnormalized Arabic Presentation Forms (FB50-FDFF / FE70-FEFF)
+      - Unbalanced parentheses `()` or square brackets `[]`
+      - Reversed Arabic anchor tokens or Arabic words (>=3 chars) starting with `ة`
+      - Surviving HTML tags
+
+    When `reference_articles` is supplied, compares unchanged `in_force`
+    reference articles against matching extracted articles (after Arabic
+    normalization, using SequenceMatcher with autojunk=False) and rejects if:
+      - No unchanged reference article is comparable
+      - Average similarity < min_unchanged_similarity (default 0.98)
+      - Any single unchanged article scores < 0.95
+      - More than 5% of unchanged articles score < min_unchanged_similarity
+    """
+    from difflib import SequenceMatcher  # noqa: PLC0415
+
+    if not articles:
+        raise ValueError("Arabic integrity check failed: empty articles list.")
+
+    for art in articles:
+        art_id = str(art.get("article") or art.get("id") or "?")
+        for field_name in ("article_label", "text"):
+            val = str(art.get(field_name) or "")
+            if not val:
+                continue
+            if _TAG_RE.search(val):
+                raise ValueError(
+                    f"Arabic integrity check failed: HTML tag in article {art_id} ({field_name})."
+                )
+            if _PRESENTATION_FORM_RE.search(val):
+                raise ValueError(
+                    f"Arabic integrity check failed: presentation form glyph in article {art_id} ({field_name})."
+                )
+            if _paren_imbalance(val) != 0:
+                raise ValueError(
+                    f"Arabic integrity check failed: unbalanced parentheses in article {art_id} ({field_name}): {val[:140]!r}"
+                )
+            if _bracket_imbalance(val) != 0:
+                raise ValueError(
+                    f"Arabic integrity check failed: unbalanced brackets in article {art_id} ({field_name}): {val[:140]!r}"
+                )
+            for anchor in _REVERSED_ARABIC_ANCHORS:
+                if anchor in val:
+                    raise ValueError(
+                        f"Arabic integrity check failed: reversed Arabic token {anchor!r} in article {art_id} ({field_name})."
+                    )
+            words = re.findall(r"[\u0621-\u064A]{3,}", val)
+            bad_ta = next((w for w in words if w.startswith("ة")), None)
+            if bad_ta is not None:
+                raise ValueError(
+                    f"Arabic integrity check failed: reversed word {bad_ta!r} starting with 'ة' in article {art_id} ({field_name})."
+                )
+
+    unchanged_compared = 0
+    avg_sim: Optional[float] = None
+    min_sim: Optional[float] = None
+    if reference_articles is not None:
+        new_by_num = {str(a.get("article")): a for a in articles}
+        sims: list[tuple[str, float]] = []
+        for old_a in reference_articles:
+            if old_a.get("status") != "in_force":
+                continue
+            num = str(old_a.get("article"))
+            new_a = new_by_num.get(num)
+            if new_a is None:
+                raise ValueError(
+                    f"Arabic integrity check failed: unchanged reference article {num} missing from extracted corpus."
+                )
+            old_norm = _normalize_for_integrity_compare(str(old_a.get("text") or ""))
+            new_norm = _normalize_for_integrity_compare(str(new_a.get("text") or ""))
+            ratio = SequenceMatcher(None, old_norm, new_norm, autojunk=False).ratio()
+            sims.append((num, ratio))
+
+        if not sims:
+            raise ValueError(
+                "Arabic integrity check failed: zero unchanged reference articles comparable."
+            )
+        unchanged_compared = len(sims)
+        avg_sim = sum(r for _, r in sims) / unchanged_compared
+        min_num, min_val = min(sims, key=lambda x: x[1])
+        min_sim = min_val
+        below_thresh = [(n, round(r, 4)) for n, r in sims if r < min_unchanged_similarity]
+        if min_val < 0.95:
+            raise ValueError(
+                f"Arabic integrity check failed: article {min_num} similarity {min_val:.4f} < 0.95 floor."
+            )
+        if avg_sim < min_unchanged_similarity:
+            raise ValueError(
+                f"Arabic integrity check failed: average similarity {avg_sim:.5f} < {min_unchanged_similarity:.2f}."
+            )
+        if len(below_thresh) > max(1, int(unchanged_compared * 0.05)):
+            raise ValueError(
+                f"Arabic integrity check failed: {len(below_thresh)}/{unchanged_compared} unchanged articles below "
+                f"{min_unchanged_similarity:.2f}: {below_thresh[:10]}"
+            )
+
+    return {
+        "passed": True,
+        "checked_articles": len(articles),
+        "unchanged_compared": unchanged_compared,
+        "unchanged_avg_similarity": round(avg_sim, 5) if avg_sim is not None else None,
+        "unchanged_min_similarity": round(min_sim, 5) if min_sim is not None else None,
+        "unbalanced_parens": 0,
+        "unbalanced_brackets": 0,
+        "presentation_forms": 0,
+        "reversed_arabic_hits": 0,
+    }
+
+
+def _parse_hrsd_statute_heading(heading: str) -> Optional[str]:
+    h_clean = clean_text(heading).rstrip(" :،-.")
+    m_mkr = re.search(r"(?:\s*[-–—]\s*|\s+)مكرر(?:\s*\(?\s*([0-9٠-٩]{1,2})\s*\)?)?$", h_clean)
+    if m_mkr:
+        base_part = h_clean[:m_mkr.start()].strip(" -–—:،.")
+        base_num = parse_arabic_article_number(base_part)
+        if base_num is not None:
+            sub = (m_mkr.group(1) or "").translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789"))
+            return f"{base_num} مكرر {sub}" if sub else f"{base_num} مكرر"
+    num = parse_arabic_article_number(h_clean)
+    return str(num) if num is not None else None
+
+
+def parse_hrsd_statute_pdf(
+    pdf_bytes: bytes,
+    source: dict,
+    source_key: str,
+    *,
+    reference_articles: Optional[list[dict]] = None,
+) -> dict:
+    """Parse an official HRSD consolidated statute PDF (e.g. 2025-11/labor-law.pdf).
+
+    Layout convention verified against HRSD 2025-11 Labor Law (68 pages):
+      - Native PyMuPDF block/line order is exact logical Arabic reading order.
+      - Bottom-of-page 7.92pt footnotes use a visually reversed glyph stream,
+        and 8.4pt digits are superscript markers. BOTH (size <= 9.0) are
+        stripped unconditionally and NEVER enter `text` or `amendment_history`.
+      - Headings >= 15.0pt are chapter/section context.
+      - Headings 13.0 <= max_sz < 15.0 starting with `المادة` are article headers.
+      - Body spans > 9.0pt preserve tatweel-continued words across justified lines.
+      - Mandatory `validate_arabic_integrity` runs before returning.
+    """
+    try:
+        import pymupdf  # noqa: PLC0415
+    except ImportError as exc:  # pragma: no cover - optional ingest dep
+        raise SystemExit("pymupdf is required for HRSD PDF ingestion: pip install pymupdf") from exc
+
+    doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
+    items: list[tuple[str, str, bool]] = []
+    for pno in range(len(doc)):
+        page = doc[pno]
+        page_height = page.rect.height
+        page_dict = page.get_text("dict")
+        for block in page_dict.get("blocks", []):
+            if block.get("type") != 0:
+                continue
+            for line in block.get("lines", []):
+                spans = line.get("spans", [])
+                if not spans:
+                    continue
+                y0 = float(line["bbox"][1])
+                raw_joined = "".join(str(s.get("text") or "") for s in spans)
+                raw_nfkc = unicodedata.normalize("NFKC", raw_joined)
+                sizes = [
+                    float(s.get("size") or 0.0)
+                    for s in spans
+                    if str(s.get("text") or "").strip()
+                ]
+                if not sizes:
+                    continue
+                max_sz = max(sizes)
+                txt = clean_text(raw_nfkc)
+                if not txt:
+                    continue
+                if y0 >= page_height - 55 and re.fullmatch(r"[0-9٠-٩]{1,3}", txt):
+                    continue
+                if max_sz <= 9.0:
+                    continue
+                if max_sz >= 15.0:
+                    head_parts = [
+                        clean_text(unicodedata.normalize("NFKC", str(s.get("text") or "")))
+                        for s in spans
+                        if not (
+                            float(s.get("size") or 0.0) <= 9.2
+                            and re.fullmatch(
+                                r"[0-9٠-٩]{1,3}",
+                                clean_text(unicodedata.normalize("NFKC", str(s.get("text") or ""))),
+                            )
+                        )
+                    ]
+                    head_txt = clean_text(" ".join(p for p in head_parts if p))
+                    if head_txt:
+                        items.append(("chapter", head_txt, False))
+                elif 13.0 <= max_sz < 15.0 and txt.startswith("المادة"):
+                    head_parts = [
+                        clean_text(unicodedata.normalize("NFKC", str(s.get("text") or "")))
+                        for s in spans
+                        if not (
+                            float(s.get("size") or 0.0) <= 9.2
+                            and re.fullmatch(
+                                r"[0-9٠-٩]{1,3}",
+                                clean_text(unicodedata.normalize("NFKC", str(s.get("text") or ""))),
+                            )
+                        )
+                    ]
+                    head_txt = clean_text(" ".join(p for p in head_parts if p))
+                    if head_txt:
+                        items.append(("article", head_txt, False))
+                else:
+                    body_parts = [
+                        unicodedata.normalize("NFKC", str(s.get("text") or ""))
+                        for s in spans
+                        if float(s.get("size") or 0.0) > 9.0
+                    ]
+                    joined_body = "".join(body_parts)
+                    tatweel_cont = joined_body.lstrip().startswith("\u0640")
+                    btxt = clean_text(joined_body)
+                    if btxt:
+                        items.append(("body", btxt, tatweel_cont))
+
+    norm_strs = _normalize_pdf_parens([it[1] for it in items])
+    norm_items = [
+        (kind, norm_val, tat)
+        for (kind, _, tat), norm_val in zip(items, norm_strs)
+    ]
+
+    entries: list[dict] = []
+    current: Optional[dict] = None
+    current_chapter: Optional[str] = None
+    chapter_open = False
+    seen_numbers: set[str] = set()
+    empty_in_force = 0
+
+    def flush() -> None:
+        nonlocal current, empty_in_force
+        if current is None:
+            return
+        text = _tighten_paren_spaces(clean_text(" ".join(current.pop("_body"))))
+        text = re.sub(r"(\d+)\s+\.(?=\s)", r"\1.", text)
+        norm_short = re.sub(r"[\u064B-\u0652\u0670().\s]", "", text)
+        norm_head60 = re.sub(r"[\u064B-\u0652\u0670]", "", text[:60])
+        is_canceled = (
+            len(norm_short) <= 25
+            and norm_short in ("ملغاة", "ملغاه", "ملغى", "ملغي", "محذوفة", "محذوفه")
+        ) or ("ألغيت هذه المادة" in norm_head60)
+        if is_canceled:
+            current["status"] = "canceled"
+            current["text_status"] = "canceled"
+            current["quote_policy"] = "historical_only"
+        else:
+            if not text:
+                empty_in_force += 1
+            current["status"] = "added" if "مكرر" in current["article"] else "in_force"
+            current["text_status"] = "operative"
+            current["quote_policy"] = "allow_verbatim"
+
+        text_sha = sha256_text(text)
+        slug_num = current["article"].replace(" ", "-")
+        current["text"] = text
+        current["sha256"] = text_sha
+        current["consolidated_text"] = None
+        current["consolidation_status"] = "not_required"
+        current["id"] = f"{source_key}/art-{slug_num}"
+        current["article_key"] = f"{source_key}:hrsd-statute-{slug_num}:{text_sha[:8]}"
+        entries.append(current)
+        current = None
+
+    for kind, val, tat in norm_items:
+        if kind == "chapter":
+            flush()
+            if val.startswith(("الباب", "الفصل", "الفرع", "القسم")):
+                current_chapter = val
+                chapter_open = True
+            elif re.match(
+                r"^(?:أولاً|أولا|ثانياً|ثانيا|ثالثاً|ثالثا|رابعاً|رابعا|خامساً|خامسا)\s*:",
+                val,
+            ):
+                chapter_open = False
+            elif chapter_open and current_chapter:
+                current_chapter = f"{current_chapter} {val}"
+            continue
+        if kind == "article":
+            flush()
+            chapter_open = False
+            art_num = _parse_hrsd_statute_heading(val)
+            if art_num is None:
+                raise ValueError(f"Unparseable HRSD statute article heading: {val!r}")
+            if art_num in seen_numbers:
+                raise ValueError(f"Duplicate HRSD statute article number: {art_num!r}")
+            seen_numbers.add(art_num)
+            current = {
+                "article": art_num,
+                "article_label": val.rstrip(" :"),
+                "text_origin": "official_verbatim",
+                "chapter": current_chapter,
+                "instrument": source["instrument"],
+                "amendment_history": None,
+                "amendment_note": None,
+                "amendment_instruments": [],
+                "article_url": None,
+                "document_url": source["url"],
+                "fetched_at": None,
+                "fetched_by": "local",
+                "_body": [],
+            }
+            continue
+        if current is not None:
+            if tat and current["_body"]:
+                current["_body"][-1] = current["_body"][-1] + val
+            else:
+                current["_body"].append(val)
+
+    flush()
+
+    if len(entries) < source["min_articles"] or len(entries) > source["max_articles"]:
+        raise ValueError(
+            f"HRSD statute PDF article count {len(entries)} outside expected range "
+            f"[{source['min_articles']}, {source['max_articles']}] for {source_key}."
+        )
+    if empty_in_force:
+        raise ValueError(f"{empty_in_force} in-force HRSD statute articles have empty text.")
+
+    integrity = validate_arabic_integrity(entries, reference_articles=reference_articles)
+
+    fetched_at = datetime.now(timezone.utc).isoformat()
+    for art in entries:
+        art["fetched_at"] = fetched_at
+
+    law_meta: dict[str, Any] = {
+        "title_ar": source["title_ar"],
+        "law_status_ar": "ساري",
+        "law_status": "in_force",
+        "issuance_tools": [{"label": source["instrument"], "viewer_url": None}],
+        "pdf_total_pages": len(doc),
+    }
+    return {
+        "schema_version": "1.0",
+        "law": source_key,
+        "title_ar": source["title_ar"],
+        "instrument": source["instrument"],
+        "publisher": source["publisher"],
+        "document_url": source["url"],
+        "change_detection_profile": "hrsd_pdf_statute",
+        "law_metadata": law_meta,
+        "supersedes_law_clause": extract_superseding_clause(entries),
+        "fetched_at": fetched_at,
+        "fetched_by": "local",
+        "source_sha256": hashlib.sha256(pdf_bytes).hexdigest(),
+        "content_sha256": corpus_content_sha256(
+            entries,
+            law_status=law_meta["law_status"],
+            issuance_tools=law_meta["issuance_tools"],
+        ),
+        "provenance_level": "fetched_official",
+        "article_count": len(entries),
+        "articles": entries,
+        "safety": {
+            "parser": "hrsd_statute_pdf_v1",
+            "empty_in_force_articles": empty_in_force,
+            "html_tags_in_text": False,
+            "article_count_ok": True,
+            "arabic_integrity": integrity,
+        },
+    }
+
+
 def parse_hrsd_pdf(pdf_bytes: bytes, source: dict, source_key: str) -> dict:
     """Parse an official HRSD consolidated implementing-regulation PDF
     (e.g. Labor Law Implementing Regulations, Decision 115921 / 1446H).
@@ -2011,6 +2421,21 @@ def main() -> int:
             corpus = parse_boe(html_bytes, source, source_key)
         elif source["kind"] == "moj":
             corpus = parse_moj(html_bytes, source, source_key)
+        elif source["kind"] == "hrsd_statute_pdf":
+            ref_articles: Optional[list[dict]] = None
+            existing_path = out_dir / f"{source_key}.json"
+            if existing_path.exists():
+                try:
+                    existing_data = json.loads(existing_path.read_text(encoding="utf-8"))
+                    if isinstance(existing_data, dict) and isinstance(
+                        existing_data.get("articles"), list
+                    ):
+                        ref_articles = existing_data["articles"]
+                except (json.JSONDecodeError, OSError):
+                    ref_articles = None
+            corpus = parse_hrsd_statute_pdf(
+                html_bytes, source, source_key, reference_articles=ref_articles
+            )
         elif source["kind"] == "hrsd_pdf":
             corpus = parse_hrsd_pdf(html_bytes, source, source_key)
         elif source["kind"] == "sdaia_pdf":

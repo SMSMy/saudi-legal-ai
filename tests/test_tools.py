@@ -207,7 +207,7 @@ def test_read_source_section_returns_its_own_link():
     """The annual-leave section carries its own document link."""
     result = read_source("labor-law", section="الحد الأدنى للإجازة السنوية")
     urls = [c["url"] for c in result["citations"]]
-    assert any("LawDetails/08381293" in url for url in urls)
+    assert any("hrsd.gov.sa" in url and "labor-law.pdf" in url for url in urls)
 
 def test_read_source_section_without_body_link_gets_document_link():
     """Wave 1 acceptance: a section without a link in its own body must still
@@ -217,7 +217,10 @@ def test_read_source_section_without_body_link_gets_document_link():
     assert result["citations"], "document link must not be silently dropped"
     document = [c for c in result["citations"] if c["link_type"] == "law_document_url"]
     assert document, result["citations"]
-    assert "لا مادة محددة" in document[0]["label"] or "لا هذا القسم" in document[0]["label"]
+    assert any(
+        phrase in document[0]["label"]
+        for phrase in ("لا مادة محددة", "لا هذا القسم", "لا قسماً محدداً")
+    )
 
 def test_read_source_metadata_only_no_citations():
     """Metadata-only request retrieves no content → no citations."""

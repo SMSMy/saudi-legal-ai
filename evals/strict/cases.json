@@ -469,50 +469,45 @@
     {
       "id": "amend-001",
       "category": "old_vs_amended",
-      "subtype": "stale_base_blocked",
+      "subtype": "consolidated_operative",
       "source_id": "labor-law",
       "query": "تعريف العامل وصاحب العمل في المادة 2 من نظام العمل",
-      "forbidden_article_ids": ["labor-law/art-2"],
-      "expect_quotes_empty": true,
-      "expect_amendment_notice_ids": ["labor-law/art-2"],
-      "expect_non_consolidated_flag": true,
-      "notes": "Labor Art 2 is base_not_operative — old text must never enter quotes[]; full BOE history surfaced as non-consolidated."
+      "expected_article_ids": ["labor-law/art-2"],
+      "expect_is_operative": true,
+      "notes": "HRSD M/44 consolidated Labor Art 2 is directly quotable as operative."
     },
     {
       "id": "amend-002",
       "category": "old_vs_amended",
-      "subtype": "stale_base_blocked",
+      "subtype": "consolidated_operative",
       "source_id": "labor-law",
       "query": "ما الحد الأقصى لفترة التجربة في نظام العمل؟",
-      "forbidden_article_ids": ["labor-law/art-53"],
-      "expect_quotes_empty": true,
-      "expect_amendment_notice_ids": ["labor-law/art-53"],
-      "expect_non_consolidated_flag": true,
-      "notes": "Labor Art 53 (90 vs 180 days) — stale base must never be quoted as operative."
+      "expected_article_ids": ["labor-law/art-53"],
+      "expected_text_contains": ["مائة وثمانين"],
+      "expect_is_operative": true,
+      "notes": "HRSD M/44 consolidated Labor Art 53 (180 days) is directly quotable as operative."
     },
     {
       "id": "amend-003",
       "category": "old_vs_amended",
-      "subtype": "stale_base_blocked",
+      "subtype": "consolidated_operative",
       "source_id": "labor-law",
       "query": "ما مدة إشعار إنهاء العقد غير محدد المدة إذا كان الأجر شهريًا؟",
-      "forbidden_article_ids": ["labor-law/art-75"],
-      "expect_quotes_empty": true,
-      "expect_amendment_notice_ids": ["labor-law/art-75"],
-      "expect_non_consolidated_flag": true,
-      "notes": "Labor Art 75 — stale 30-day base must never be quoted as operative."
+      "expected_article_ids": ["labor-law/art-75"],
+      "expected_text_contains": ["ثلاثين", "ستين"],
+      "expect_is_operative": true,
+      "notes": "HRSD M/44 consolidated Labor Art 75 (30/60 days) is directly quotable as operative."
     },
     {
       "id": "amend-004",
       "category": "old_vs_amended",
-      "subtype": "stale_base_blocked",
+      "subtype": "consolidated_operative",
       "source_id": "labor-law",
       "query": "نص المادة 107 من نظام العمل بشأن ساعات العمل الإضافية",
-      "forbidden_article_ids": ["labor-law/art-107"],
-      "expect_quotes_empty": true,
-      "expect_amendment_notice_ids": ["labor-law/art-107"],
-      "expect_non_consolidated_flag": true,
-      "notes": "Labor Art 107 — amended by Royal Decree M/44; old base blocked with BOE amendment history."
+      "expected_article_ids": ["labor-law/art-107"],
+      "expected_text_contains": ["50"],
+      "expect_is_operative": true,
+      "notes": "HRSD M/44 consolidated Labor Art 107 is directly quotable as operative."
     },
     {
       "id": "amend-005",
@@ -627,6 +622,30 @@
       "expect_is_operative": true,
       "expect_temporal_rule_ids": ["gosi_dual_regime_2024"],
       "notes": "GOSI 1421H Art 18 (2% occupational hazards) + catalog temporal_routing cutoff 2024-07-03."
+    },
+    {
+      "id": "amend-015",
+      "category": "old_vs_amended",
+      "subtype": "stale_base_blocked",
+      "source_id": "commercial-agency-law",
+      "query": "نص المادة 4 من نظام الوكالات التجارية",
+      "forbidden_article_ids": ["commercial-agency-law/art-4"],
+      "expect_quotes_empty": true,
+      "expect_amendment_notice_ids": ["commercial-agency-law/art-4"],
+      "expect_non_consolidated_flag": true,
+      "notes": "Commercial Agency Law Art 4 is BOE base_not_operative — old text blocked with BOE history."
+    },
+    {
+      "id": "amend-016",
+      "category": "old_vs_amended",
+      "subtype": "stale_base_blocked",
+      "source_id": "e-transactions-law",
+      "query": "نص المادة 24 من نظام التعاملات الإلكترونية",
+      "forbidden_article_ids": ["e-transactions-law/art-24"],
+      "expect_quotes_empty": true,
+      "expect_amendment_notice_ids": ["e-transactions-law/art-24"],
+      "expect_non_consolidated_flag": true,
+      "notes": "E-Transactions Law Art 24 is BOE base_not_operative — old text blocked with BOE history."
     }
   ]
 }

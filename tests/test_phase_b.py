@@ -22,8 +22,8 @@ from saudi_legal_mcp.tools.corpus import (
 from saudi_legal_mcp.tools.reasoning import search_legal_provision
 
 
-def _law(num: str) -> dict:
-    a = get_article("labor-law", num)
+def _law(stem: str, num: str) -> dict:
+    a = get_article(stem, num)
     assert a is not None
     return a
 
@@ -34,6 +34,17 @@ def _ops(article: dict) -> list[dict]:
     return ops
 
 
+_BOE_STALE_STEMS = (
+    "vat-law",
+    "gosi-law-1421",
+    "commercial-agency-law",
+    "e-transactions-law",
+    "saned-law",
+    "trademarks-law",
+    "patents-law-1425",
+)
+
+
 def test_amendments_schema_and_fields():
     required = {
         "op_id", "scope", "target", "op", "insert_after", "quoted_text",
@@ -41,7 +52,7 @@ def test_amendments_schema_and_fields():
         "effective_on_hijri", "effective_on_iso", "effective_order",
         "parse_status",
     }
-    for stem in ("labor-law", "pdpl"):
+    for stem in ("labor-law", "pdpl", *_BOE_STALE_STEMS):
         corpus = load_corpus_file(stem)
         assert corpus, stem
         for article in corpus.get("articles", []):
@@ -54,61 +65,69 @@ def test_amendments_schema_and_fields():
 
 
 def test_ops_ordered_by_effective_date():
-    for num in ("53", "75", "74"):
-        ops = _ops(_law(num))
+    for stem, num in (("gosi-law-1421", "38"), ("gosi-law-1421", "62"), ("e-transactions-law", "24")):
+        ops = _ops(_law(stem, num))
         keys = [(o.get("effective_on_iso") or "9999", o.get("effective_order", 0)) for o in ops]
-        assert keys == sorted(keys), f"art-{num}: ops not in effective order"
+        assert keys == sorted(keys), f"{stem}/art-{num}: ops not in effective order"
 
 
-def test_53_two_validated_article_replaces_with_correct_dates():
-    ops = _ops(_law("53"))
+def test_etx_24_validated_article_replace_with_correct_date():
+    ops = _ops(_law("e-transactions-law", "24"))
     assert [(o["scope"], o["op"], o["parse_status"]) for o in ops] == [
         ("article", "replace", "validated"),
-        ("article", "replace", "validated"),
     ]
-    assert ops[0]["instrument"] == "م/46" and ops[0]["effective_on_iso"] == "2015-03-26"
-    assert ops[1]["instrument"] == "م/44" and ops[1]["effective_on_iso"] == "2025-02-19"
+    assert ops[0]["instrument"] == "م/57" and ops[0]["effective_on_iso"] == "2015-05-20"
 
 
-def test_53_consolidated_candidate_temporary():
-    a = _law("53")
-    assert a["consolidation_status"] == "needs_review"
-    assert a["consolidation_method"] == "consolidated_from_instruments"
-    text = a["consolidated_text"]
-    assert text and "مائة وثمانين" in text  # temporary golden content
-    assert text.strip() != (a["text"] or "").strip()
-    assert a["consolidation_sha256"] == hashlib.sha256(text.encode("utf-8")).hexdigest()
+def test_labor_53_75_official_consolidated_operative_text():
+    """Slice 4 upgrade: labor-law is now ingested directly from HRSD's official
+    consolidated PDF through Royal Decree M/44, so Arts 53 & 75 are operative
+    verbatim without requiring Phase B composition."""
+    a53 = _law("labor-law", "53")
+    assert a53["status"] == "in_force"
+    assert a53["text_status"] == "operative"
+    assert a53["quote_policy"] == "allow_verbatim"
+    assert a53["consolidation_status"] == "not_required"
+    assert a53["consolidated_text"] is None
+    assert "مائة وثمانين" in a53["text"]
+    assert "hrsd.gov.sa" in (a53.get("document_url") or "")
+
+    a75 = _law("labor-law", "75")
+    assert a75["status"] == "in_force"
+    assert a75["text_status"] == "operative"
+    assert "ثلاثين" in a75["text"] and "ستين" in a75["text"]
 
 
-def test_75_consolidated_candidate_temporary():
-    a = _law("75")
-    assert a["consolidation_status"] == "needs_review"
-    text = a["consolidated_text"]
-    assert text and "ستين" in text and "ثلاثين" in text  # temporary golden content
-    assert a["consolidation_sha256"] == hashlib.sha256(text.encode("utf-8")).hexdigest()
+def test_etx_24_and_saned_7_consolidated_candidates_needs_review():
+    a24 = _law("e-transactions-law", "24")
+    assert a24["consolidation_status"] == "needs_review"
+    assert a24["consolidation_method"] == "consolidated_from_instruments"
+    text24 = a24["consolidated_text"]
+    assert text24 and "مع عدم الإخلال بأي عقوبة" in text24
+    assert a24["consolidation_sha256"] == hashlib.sha256(text24.encode("utf-8")).hexdigest()
+
+    a7 = _law("saned-law", "7")
+    assert a7["consolidation_status"] == "needs_review"
+    text7 = a7["consolidated_text"]
+    assert text7 and "2%" in text7
+    assert a7["consolidation_sha256"] == hashlib.sha256(text7.encode("utf-8")).hexdigest()
 
 
-def test_107_paragraph_replace_withheld_explicitly():
-    a = _law("107")
+def test_gosi_38_paragraph_replace_withheld_explicitly():
+    a = _law("gosi-law-1421", "38")
     ops = _ops(a)
     assert any(
-        o["scope"] == "paragraph" and o["op"] == "replace" and o["target"] == "1"
-        and o["parse_status"] == "validated"
+        o["scope"] == "paragraph" and o["op"] == "replace" and o["parse_status"] == "validated"
         for o in ops
-    ), [ (o["scope"], o["op"], o.get("target")) for o in ops ]
+    ), [(o["scope"], o["op"], o.get("target")) for o in ops]
     assert a["consolidation_status"] == "needs_review"
     assert a["consolidated_text"] is None
-    assert "الفقرة" in (a["consolidation_note"] or "")
 
 
-def test_74_mixed_ops_withheld_with_mkr_targets():
-    a = _law("74")
+def test_gosi_62_mixed_ops_withheld():
+    a = _law("gosi-law-1421", "62")
     ops = _ops(a)
-    para4 = [o for o in ops if o.get("target") == "4" and o["scope"] == "paragraph"]
-    assert para4 and para4[0]["instrument"] == "م/134"
-    assert para4[0]["effective_on_iso"] == "2019-07-30"
-    mkrs = sorted(o.get("target") for o in ops if "مكرر" in str(o.get("target")))
-    assert mkrs == ["3 مكرر", "7 مكرر"]
+    assert len(ops) >= 2
     assert a["consolidation_status"] == "needs_review"
     assert a["consolidated_text"] is None
 
@@ -129,7 +148,7 @@ def test_pdpl4_official_consolidated_operative_text():
 
 
 def test_no_verified_status_in_v1():
-    for stem in ("labor-law", "pdpl"):
+    for stem in ("labor-law", "pdpl", *_BOE_STALE_STEMS):
         corpus = load_corpus_file(stem)
         for article in corpus.get("articles", []):
             assert article.get("consolidation_status") in (
@@ -146,20 +165,17 @@ def test_in_force_rows_need_no_consolidation():
     assert a["consolidated_text"] is None
 
 
-def test_restructure_rows_refuse_explicitly():
-    for num in ("12", "13", "14"):
-        a = _law(num)
-        assert a["consolidation_status"] in ("needs_review", "failed")
-        assert a["consolidated_text"] is None
-        assert any(o.get("target") == "restructure" for o in _ops(a)), num
-
-
-def test_cancel_rows_withheld_not_composed():
-    # BOE popup-repeal cancel op (labor-law Art. 150) is withheld, never composed.
-    a150 = _law("150")
-    assert any(o.get("op") == "cancel" for o in _ops(a150))
-    assert a150["consolidation_status"] == "needs_review"
-    assert a150["consolidated_text"] is None
+def test_cancel_rows_marked_canceled_not_composed():
+    # HRSD consolidated labor-law natively marks Art. 150, 197, 203 as canceled.
+    labor_corpus = load_corpus_file("labor-law")
+    assert labor_corpus is not None
+    labor_by_num = {str(x.get("article")): x for x in labor_corpus["articles"]}
+    for num in ("150", "197", "203"):
+        art = labor_by_num[num]
+        assert art["status"] == "canceled"
+        assert art["text_status"] == "canceled"
+        assert art["consolidation_status"] == "not_required"
+        assert art["consolidated_text"] is None
 
     # SDAIA consolidated PDPL natively marks Art. 32 as canceled / non-operative.
     corpus = load_corpus_file("pdpl")
@@ -171,33 +187,34 @@ def test_cancel_rows_withheld_not_composed():
 
 
 def test_quotes_carry_ops_but_never_composed_text():
-    for num in ("53", "75", "107", "74"):
-        rec = article_record(_law(num))
+    for stem, num in (
+        ("e-transactions-law", "24"),
+        ("saned-law", "7"),
+        ("gosi-law-1421", "38"),
+        ("vat-law", "2"),
+    ):
+        rec = article_record(_law(stem, num))
         assert rec["is_operative"] is False
-        assert rec["amendments"], num
+        assert rec["amendments"], (stem, num)
         assert "consolidated_text" not in rec
         assert rec["consolidation_status"] == "needs_review"
 
 
 def test_stale_still_never_quoted_with_model_present():
-    result = search_legal_provision("ما الحد الأقصى لفترة التجربة؟", "labor-law")
+    result = search_legal_provision("نص المادة 2 من نظام ضريبة القيمة المضافة", "vat-law")
     assert [q.get("article") for q in result.get("quotes", [])] == []
-    assert "53" in [n.get("article") for n in result.get("amendment_notices", [])]
+    assert "2" in [n.get("article") for n in result.get("amendment_notices", [])]
 
 
-def test_typo_display_fix_never_touches_text_or_sha():
-    a = _law("234")
-    assert a.get("display_text") and a.get("display_note")
-    assert "شهرًا" in a["display_text"]
-    assert "شهاً" not in a["display_text"]
-    assert a["display_text"] != a["text"]
-    assert (
-        hashlib.sha256(a["text"].encode("utf-8")).hexdigest() == a["sha256"]
-    )
+def test_labor_234_consolidated_clean_spelling():
+    a = _law("labor-law", "234")
+    assert "شهراً" in a["text"]
+    assert "شهاً" not in a["text"]
+    assert hashlib.sha256(a["text"].encode("utf-8")).hexdigest() == a["sha256"]
 
 
 def test_effective_not_before_issued_where_both_known():
-    for stem in ("labor-law", "pdpl"):
+    for stem in ("labor-law", "pdpl", *_BOE_STALE_STEMS):
         corpus = load_corpus_file(stem)
         for article in corpus.get("articles", []):
             for op in article.get("amendments", []):
@@ -210,9 +227,9 @@ def test_effective_not_before_issued_where_both_known():
 
 
 def test_notice_cites_structured_latest_operation():
-    result = search_legal_provision("ما الحد الأقصى لفترة التجربة؟", "labor-law")
+    result = search_legal_provision("نص المادة 24 من نظام التعاملات الإلكترونية", "e-transactions-law")
     notices = result.get("amendment_notices", [])
-    n53 = next(n for n in notices if n.get("article") == "53")
-    assert n53.get("operation") == "استبدال كامل للمادة"
-    assert n53.get("instrument") == "م/44"
-    assert n53.get("effective_on_iso") == "2025-02-19"
+    n24 = next(n for n in notices if n.get("article") == "24")
+    assert n24.get("operation") == "استبدال كامل للمادة"
+    assert n24.get("instrument") == "م/57"
+    assert n24.get("effective_on_iso") == "2015-05-20"

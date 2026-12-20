@@ -133,11 +133,11 @@ def test_brief_preserves_deferred_and_amended_gates():
         assert q.get("source_id") not in deferred_ids
         assert not q.get("not_yet_effective")
 
-    # Amended base_not_operative article (Labor Law Art 53) must never be bypassed by paired enrichment.
+    # Amended base_not_operative article (GOSI 1421 Art 38) must never be bypassed by paired enrichment.
     r_am = get_legal_brief(
-        "فترة التجربة في عقد العمل 180 يوما المادة 53",
+        "معاش التقاعد المادة 38",
         domain="labor-law-analysis",
-        source_id="labor-law",
+        source_id="gosi-law-1421",
     )
     assert r_am["quotes"] == []
     assert r_am["status_banner"]["code"] == "amended_base_not_operative"

@@ -86,19 +86,11 @@ def test_brief_cases_dataset_is_grounded_and_has_frozen_slices():
                 f"(text_status={article_status[art_id]!r})"
             )
 
-    # legal-colloquial-003 cannot quote stale dismissal articles 75/76/77/80
-    # (all base_not_operative in BOE); they are forbidden instead of governing.
+    # legal-colloquial-003 now quotes HRSD M/44 consolidated operative Art 80.
     by_id = {c["id"]: c for c in cases}
     colloquial_003 = by_id["legal-colloquial-003"]
-    assert colloquial_003["governing_article_ids"] == []
-    assert set(colloquial_003["forbidden_quote_ids"]) == {
-        "labor-law/art-75",
-        "labor-law/art-76",
-        "labor-law/art-77",
-        "labor-law/art-80",
-    }
-    for forbidden in colloquial_003["forbidden_quote_ids"]:
-        assert article_status[forbidden] == "base_not_operative"
+    assert colloquial_003["governing_article_ids"] == ["labor-law/art-80"]
+    assert article_status["labor-law/art-80"] == "operative"
 
 
 def test_brief_eval_hard_gates_and_baseline_pass():
@@ -114,8 +106,8 @@ def test_brief_eval_hard_gates_and_baseline_pass():
     assert metrics["slice_b_requirement_failure_count"] == 0
     assert metrics["slice_c_requirement_failure_count"] == 0
     assert metrics["governing_article_miss_count"] == 0
-    assert metrics["governing_article_checked_count"] == 11
-    assert metrics["governing_article_hit_count"] == 11
+    assert metrics["governing_article_checked_count"] == 12
+    assert metrics["governing_article_hit_count"] == 12
     assert metrics["governing_article_rate"] == 1.0
     assert report["counts"]["slice_b_passed"] == 6
 
@@ -189,9 +181,9 @@ def test_brief_eval_falsification_governing_miss_fails_gate():
     metrics = report["metrics"]
     assert metrics["brief_oos_leak_count"] == 0
     assert metrics["false_abstention_count"] == 0
-    assert metrics["governing_article_checked_count"] == 11
+    assert metrics["governing_article_checked_count"] == 12
     assert metrics["governing_article_hit_count"] == 0
-    assert metrics["governing_article_miss_count"] == 11
+    assert metrics["governing_article_miss_count"] == 12
 
     hard_failures, _ = ber.check_gates(report)
     assert any("governing_article_miss_count" in f for f in hard_failures)
@@ -211,8 +203,13 @@ def test_brief_eval_falsification_governing_miss_fails_gate():
     assert any("governing_article_rate dropped" in w for w in warnings)
 
 
-def test_brief_eval_falsification_slice_b_forbidden_quote_fails_gate():
-    cases = list(ber.load_brief_cases())
+def test_brief_eval_falsification_slice_b_forbidden_quote_fails_gate(monkeypatch):
+    cases = [dict(c) for c in ber.load_brief_cases()]
+    for c in cases:
+        if c.get("id") == "legal-colloquial-003":
+            c["governing_article_ids"] = []
+            c["forbidden_quote_ids"] = ["labor-law/art-75"]
+    monkeypatch.setattr(ber, "load_brief_cases", lambda *a, **kw: cases)
     by_query = {c["query"]: c for c in cases}
 
     def leaky_colloquial_003(scenario, domain, source_id=None, **kwargs):

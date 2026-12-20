@@ -93,13 +93,13 @@ def test_corpus_stats_separate_in_force_amended_added_canceled():
     )
 
     labor = corpus_stats("labor-law")
-    assert labor["article_count"] == 245
-    assert labor["active_count"] == 245
-    assert labor["in_force_count"] == 139
-    assert labor["amended_count"] == 100
-    assert labor["added_count"] == 6
-    assert labor["canceled_count"] == 0
-    assert labor["operative_count"] == 145  # 139 in_force + 6 added (100 amended are base_not_operative)
+    assert labor["article_count"] == 249
+    assert labor["active_count"] == 211
+    assert labor["in_force_count"] == 207
+    assert labor["amended_count"] == 0
+    assert labor["added_count"] == 4
+    assert labor["canceled_count"] == 38
+    assert labor["operative_count"] == 211  # HRSD M/44 consolidated: 207 in_force + 4 added
 
 
 def test_corpus_freshness_never_claims_synced_without_content_check():

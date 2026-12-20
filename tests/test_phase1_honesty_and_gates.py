@@ -54,6 +54,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
     "stem,expected_profile,expected_total,expected_operative,expected_canceled",
     [
         ("pdpl", "sdaia_pdf_statute", 43, 42, 1),
+        ("labor-law", "hrsd_pdf_statute", 249, 211, 38),
         ("commercial-courts", "moj_gateway_json", 96, 76, 20),
         ("pleadings-law", "moj_gateway_json", 243, 168, 75),
         ("arbitration-law", "moj_gateway_json", 58, 58, 0),
@@ -103,7 +104,7 @@ def test_pdpl_sdaia_consolidated_articles_are_directly_quotable():
         assert phrase in pdpl_quotes[0]["text"] or num in ("12", "15", "29")
 
 
-def test_repo_wide_base_not_operative_dropped_to_121_and_zero_verified():
+def test_repo_wide_base_not_operative_dropped_to_21_and_zero_verified():
     total_bno = 0
     for path in sorted(corpus_dir().glob("*.json")):
         data = load_corpus_file(path.stem)
@@ -112,53 +113,58 @@ def test_repo_wide_base_not_operative_dropped_to_121_and_zero_verified():
             assert art.get("consolidation_status") != "verified", (path.stem, art.get("article"))
             if art.get("text_status") == "base_not_operative":
                 total_bno += 1
-    assert total_bno == 121
+    assert total_bno == 21
 
 
-# ── B. Full BOE Amendment History Transparency (Remaining 121 rows) ──────────
+# ── B. Full BOE Amendment History Transparency (Remaining 21 rows) ───────────
 
-def test_labor_art_2_surfaces_full_non_truncated_amendment_history_never_in_quotes():
-    raw_art2 = get_article("labor-law", "2")
-    assert raw_art2 is not None
-    full_hist = (raw_art2.get("amendment_history") or "").strip()
-    assert len(full_hist) > 600, "test premise: Labor Art. 2 history exceeds 600 chars"
+def test_gosi_1421_art_38_surfaces_full_non_truncated_amendment_history_never_in_quotes():
+    raw_art38 = get_article("gosi-law-1421", "38")
+    assert raw_art38 is not None
+    full_hist = (raw_art38.get("amendment_history") or "").strip()
+    assert len(full_hist) > 600, "test premise: GOSI 1421 Art. 38 history exceeds 600 chars"
 
-    res = search_legal_provision("المادة 2", "labor-law")
+    res = search_legal_provision("المادة 38", "gosi-law-1421")
     assert res["retrieval_scope"] == "summary_after_stale_fallback"
     assert res["quotes"] == []
 
     notices = res.get("amendment_notices") or []
-    n2 = next((n for n in notices if n.get("article") == "2"), None)
-    assert n2 is not None, notices
-    assert n2["is_consolidated"] is False
-    assert n2["amendment_text_label"] == "سجل تعديل رسمي (هيئة الخبراء) — ليس نصًا موحّدًا"
-    assert n2["official_amendment_history"] == full_hist
-    assert len(n2["official_amendment_history"]) > 600
-    assert "laws.boe.gov.sa" in (n2.get("source_document_url") or "")
+    n38 = next((n for n in notices if n.get("article") == "38"), None)
+    assert n38 is not None, notices
+    assert n38["is_consolidated"] is False
+    assert n38["amendment_text_label"] == "سجل تعديل رسمي (هيئة الخبراء) — ليس نصًا موحّدًا"
+    assert n38["official_amendment_history"] == full_hist
+    assert len(n38["official_amendment_history"]) > 600
+    assert "laws.boe.gov.sa" in (n38.get("source_document_url") or "")
 
     md = res.get("answer_markdown") or ""
     assert "سجل التعديل الرسمي (ليس نصًا موحّدًا)" in md
     # v0.8.6: full raw BOE history stays in `official_amendment_history`
     # (JSON only); answer_markdown renders only the latest amendment so older
     # superseded texts never confuse readers.
-    assert n2["latest_history_excerpt"] in md
+    assert n38["latest_history_excerpt"] in md
     assert full_hist[:120] not in md
-    assert full_hist[-80:] in md
     # Amendment section must appear BEFORE the final disclaimer.
     assert md.find("سجل التعديل الرسمي (ليس نصًا موحّدًا)") < md.rfind("**إخلاء المسؤولية:**")
 
 
-@pytest.mark.parametrize("art_num,expected_phrase", [("53", "مائة وثمانين"), ("75", "ستين")])
+@pytest.mark.parametrize(
+    "source_id,art_num,expected_phrase",
+    [
+        ("e-transactions-law", "24", "مع عدم الإخلال بأي عقوبة"),
+        ("saned-law", "7", "2%"),
+    ],
+)
 def test_quoted_amendment_candidate_lives_only_in_amendment_notices_never_in_quotes(
-    art_num: str, expected_phrase: str
+    source_id: str, art_num: str, expected_phrase: str
 ):
-    raw = get_article("labor-law", art_num)
+    raw = get_article(source_id, art_num)
     assert raw is not None
     rec = article_record(raw)
     assert "consolidated_text" not in rec
     assert rec["is_operative"] is False
 
-    res = search_legal_provision(f"المادة {art_num}", "labor-law")
+    res = search_legal_provision(f"المادة {art_num}", source_id)
     assert res["retrieval_scope"] == "summary_after_stale_fallback"
     assert res["quotes"] == []
     n = next(x for x in res["amendment_notices"] if x["article"] == art_num)
@@ -168,11 +174,16 @@ def test_quoted_amendment_candidate_lives_only_in_amendment_notices_never_in_quo
     assert expected_phrase in (res.get("answer_markdown") or "")
 
 
-@pytest.mark.parametrize("art_num", ["74", "107"])
-def test_withheld_paragraph_and_mixed_ops_have_no_candidate_but_expose_full_history(art_num: str):
-    raw = get_article("labor-law", art_num)
+@pytest.mark.parametrize(
+    "source_id,art_num",
+    [("gosi-law-1421", "38"), ("vat-law", "2")],
+)
+def test_withheld_paragraph_and_mixed_ops_have_no_candidate_but_expose_full_history(
+    source_id: str, art_num: str
+):
+    raw = get_article(source_id, art_num)
     assert raw is not None
-    res = search_legal_provision(f"المادة {art_num}", "labor-law")
+    res = search_legal_provision(f"المادة {art_num}", source_id)
     assert res["retrieval_scope"] == "summary_after_stale_fallback"
     assert res["quotes"] == []
     n = next(x for x in res["amendment_notices"] if x["article"] == art_num)
@@ -181,13 +192,16 @@ def test_withheld_paragraph_and_mixed_ops_have_no_candidate_but_expose_full_hist
     assert n["official_amendment_history"] == (raw.get("amendment_history") or "").strip()
 
 
-@pytest.mark.parametrize("stale_num", ["53", "2"])
+@pytest.mark.parametrize(
+    "source_id,operative_num,stale_num",
+    [("gosi-law-1421", "1", "38"), ("vat-law", "1", "2")],
+)
 def test_mixed_operative_and_stale_explicit_query_keeps_operative_quote_and_attaches_notice(
-    stale_num: str,
+    source_id: str, operative_num: str, stale_num: str
 ):
-    res = search_legal_provision(f"المادة 84 والمادة {stale_num}", "labor-law")
+    res = search_legal_provision(f"المادة {operative_num} والمادة {stale_num}", source_id)
     assert res["retrieval_scope"] == "verbatim_corpus"
-    assert any(q["article"] == "84" for q in res["quotes"])
+    assert any(q["article"] == operative_num for q in res["quotes"])
     assert all(q["article"] != stale_num for q in res["quotes"])
     assert any(n["article"] == stale_num for n in (res.get("amendment_notices") or []))
     md = res.get("answer_markdown") or ""
@@ -433,7 +447,7 @@ def test_status_banner_covers_all_seven_codes_and_sits_on_line_1():
     cases = [
         ("official_operative", lambda: search_legal_provision("مكافأة نهاية الخدمة", "labor-law")),
         ("not_yet_effective", lambda: search_legal_provision("ما مدة حماية شهادة التصميم؟", "designs-law", as_of="2026-12-15")),
-        ("amended_base_not_operative", lambda: search_legal_provision("المادة 53", "labor-law")),
+        ("amended_base_not_operative", lambda: search_legal_provision("المادة 2", "vat-law")),
         ("canceled_article", lambda: search_legal_provision("المادة 38", "commercial-courts")),
         ("private_rulebook", lambda: search_legal_provision("الاحتراف أوضاع اللاعبين", "sports-law-saff")),
         ("summary_only", lambda: search_legal_provision("المرحلة الأولى الإصدار والحفظ الفوترة الإلكترونية", "zatca-e-invoicing")),

@@ -172,16 +172,16 @@ def test_phase_c_dual_and_plural_arabic_article_references():
     assert res_dual_op["retrieval_scope"] == "verbatim_corpus"
     assert {"14", "15"} <= {q["article"] for q in res_dual_op["quotes"]}
 
-    # Dual operative query on MOJ consolidated Arts 6 & 9 returns both verbatim;
-    # dual stale query on BOE labor-law Arts 53 & 75 triggers stale fallback.
-    res_dual_consolidated = search_legal_provision("المادتان 6 و9", "real-estate-registration-law")
-    assert res_dual_consolidated["retrieval_scope"] == "verbatim_corpus"
-    assert {"6", "9"} <= {q["article"] for q in res_dual_consolidated["quotes"]}
+    # Dual operative query on consolidated labor-law Arts 53 & 75 returns both verbatim;
+    # dual stale query on BOE vat-law Arts 2 & 49 triggers stale fallback.
+    res_dual_labor = search_legal_provision("المادتان 53 و75", "labor-law")
+    assert res_dual_labor["retrieval_scope"] == "verbatim_corpus"
+    assert {"53", "75"} <= {q["article"] for q in res_dual_labor["quotes"]}
 
-    res_dual_stale = search_legal_provision("المادتان 53 و75", "labor-law")
+    res_dual_stale = search_legal_provision("المادتان 2 و49", "vat-law")
     assert res_dual_stale["retrieval_scope"] == "summary_after_stale_fallback"
     assert res_dual_stale["quotes"] == []
-    assert {"53", "75"} <= {n["article"] for n in (res_dual_stale.get("amendment_notices") or [])}
+    assert {"2", "49"} <= {n["article"] for n in (res_dual_stale.get("amendment_notices") or [])}
 
     res_train = search_legal_provision("تدريب الطلاب والخريجين في المنشآت", "labor-exec-reg")
     assert res_train["retrieval_scope"] == "verbatim_corpus"

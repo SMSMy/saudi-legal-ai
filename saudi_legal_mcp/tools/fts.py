@@ -115,7 +115,12 @@ _SYNONYM_KEYS: frozenset[str] = (
     frozenset(w for g in SYNONYM_GROUPS for w in g)
     | frozenset(QUERY_TERM_EXPANSIONS.keys())
 )
-_PRONOUN_SUFFIXES = ("ها", "هم", "هن", "كم", "نا", "ه", "ك")
+_PRONOUN_SUFFIXES = ("ها", "هم", "هن", "كم", "نا", "ني", "ه", "ك")
+_NI_NOMINAL_GUARDS: frozenset[str] = frozenset({
+    "مدني", "مهني", "وطني", "زمني", "بدني", "تقني",
+    "ذهني", "سني", "ضمني", "علني", "فني", "معني", "مبني",
+    "عيني", "ديني", "يمني",
+})
 _DEFINITIONS_HEAD_MARKERS = (
     "يقصد بالالفاظ",
     "يقصد بالتعريفات",
@@ -517,6 +522,10 @@ def _context_term_variants(term: str) -> set[str]:
     for base in list(variants):
         if len(base) >= 4:
             for suf in _PRONOUN_SUFFIXES:
+                if suf == "ني" and (
+                    base.endswith("وني") or base in _NI_NOMINAL_GUARDS
+                ):
+                    continue
                 if base.endswith(suf) and len(base) - len(suf) >= 3:
                     stem = base[: -len(suf)]
                     variants.add(stem)

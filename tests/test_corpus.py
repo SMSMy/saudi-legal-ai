@@ -46,7 +46,7 @@ def test_labor_article_84_is_verbatim():
     assert article["text_origin"] == TEXT_ORIGIN_OFFICIAL
     assert "نصف شهر" in article["text"]
     assert "أجر شهر" in article["text"]
-    assert article["document_url"].startswith("https://laws.boe.gov.sa/")
+    assert article["document_url"].startswith("https://www.hrsd.gov.sa/")
     assert corpus["fetched_by"] == "local"
     assert corpus["fetched_at"]
 
@@ -118,7 +118,7 @@ def test_search_end_of_service_returns_article_84_quote_not_summary_row():
 
     answer = result["answer_markdown"]
     assert "نصف شهر" in answer
-    assert "laws.boe.gov.sa" in answer
+    assert "hrsd.gov.sa" in answer
     assert "استشارة قانونية" in answer
     assert "اقتباس حرفي" in answer
 
@@ -148,45 +148,41 @@ def test_no_amendment_instruction_is_stored_as_article_text():
         article = get_article("labor-law", number)
         assert article is not None
         assert phrase in article["text"]
-        # The original instruction must remain in amendment_history.
-        assert article.get("amendment_history"), number
-        history = re.sub(r"[\u064B-\u0652\u0670]", "", article["amendment_history"])
-        assert (
-            "أضيفت هذه المادة" in history
-            or "إضافة مادة" in history
-        ), number
+        assert article["text_status"] == "operative"
 
 
 def test_every_amended_or_added_article_has_an_instrument():
-    corpus = _load("labor-law")
-    missing = [
-        a["article"] for a in corpus["articles"]
-        if a.get("status") in ("amended", "added")
-        and not a.get("amendment_instruments")
-    ]
-    assert missing == []
+    # Consolidated labor-law has zero base_not_operative rows.
+    labor = _load("labor-law")
+    assert [
+        a["article"] for a in labor["articles"]
+        if a.get("text_status") == "base_not_operative"
+    ] == []
 
-    missing_history = [
-        a["article"] for a in corpus["articles"]
-        if a.get("status") in ("amended", "added")
-        and not a.get("amendment_history")
-    ]
-    assert missing_history == []
+    # Remaining BOE non-consolidated corpora keep structured instrument history.
+    for stem in ("vat-law", "gosi-law-1421", "commercial-agency-law", "e-transactions-law"):
+        corpus = _load(stem)
+        missing_history = [
+            (stem, a["article"]) for a in corpus["articles"]
+            if a.get("status") == "amended"
+            and not a.get("amendment_history")
+        ]
+        assert missing_history == []
 
-    malformed = []
-    for article in corpus["articles"]:
-        for item in article.get("amendment_instruments", []):
-            if " " in item["instrument"] or not re.match(
-                r"^\d{4}/\d{1,2}/\d{1,2}$", item["date"]
-            ):
-                malformed.append((article["article"], item))
-    assert malformed == []
+        malformed = []
+        for article in corpus["articles"]:
+            for item in article.get("amendment_instruments", []):
+                if " " in item["instrument"] or not re.match(
+                    r"^\d{4}/\d{1,2}/\d{1,2}$", item["date"]
+                ):
+                    malformed.append((stem, article["article"], item))
+        assert malformed == []
 
 
 def test_article_with_viewer_link_is_article_level():
-    article = get_article("labor-law", "234")
+    article = get_article("vat-law", "49")
     assert article is not None
-    assert article.get("article_url"), "test premise: article 234 has a Viewer link"
+    assert article.get("article_url"), "test premise: vat-law article 49 has a Viewer link"
     from saudi_legal_mcp.tools.corpus import article_record
     record = article_record(article)
     assert record["provenance_level"] == "article_level"
@@ -197,7 +193,7 @@ def test_summary_is_marked_hand_written_and_never_quoted_as_official():
     # Phase 2 single-source-of-truth: corpus-backed labor-law suppresses the
     # stale hand-written summary on default read_source() and redirects to
     # search_legal_provision.
-    default_view = read_source("labor-law", section="مكافأة نهاية الخدمة")
+    default_view = read_source("labor-law", section="نطاقات")
     assert default_view["text_origin"] == "corpus_metadata_generated"
     assert default_view["legacy_summary_suppressed"] is True
     assert default_view["preferred_tool"] == "search_legal_provision"

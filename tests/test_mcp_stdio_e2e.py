@@ -378,12 +378,19 @@ def test_real_stdio_arabic_clean_jsonrpc_version_and_cold_warm_cache(tmp_path):
         assert canc_payload.get("quotes") == []
         assert [n.get("article_id") for n in canc_payload.get("canceled_notices") or []] == ["commercial-courts/art-38"]
 
-        stale_payload, _ = cold.call_tool(
+        l53_payload, _ = cold.call_tool(
             12, "get_legal_article", {"source_id": "labor-law", "articles": "53"}
+        )
+        assert l53_payload.get("insufficient_evidence") is False
+        assert [q.get("id") for q in l53_payload.get("quotes") or []] == ["labor-law/art-53"]
+        assert "مائة وثمانين" in (l53_payload["quotes"][0].get("text") or "")
+
+        stale_payload, _ = cold.call_tool(
+            16, "get_legal_article", {"source_id": "vat-law", "articles": "2"}
         )
         assert stale_payload.get("insufficient_evidence") is True
         assert stale_payload.get("quotes") == []
-        assert any(n.get("article_id") == "labor-law/art-53" for n in stale_payload.get("amendment_notices") or [])
+        assert any(n.get("article_id") == "vat-law/art-2" for n in stale_payload.get("amendment_notices") or [])
 
         def_payload, _ = cold.call_tool(
             13,

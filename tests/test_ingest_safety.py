@@ -10,7 +10,7 @@ import pytest
 
 pytest.importorskip("bs4")
 
-from scripts.ingest_laws import parse_boe, write_corpus  # noqa: E402
+from scripts.ingest_laws import parse_boe, validate_arabic_integrity, write_corpus  # noqa: E402
 
 
 SOURCE = {
@@ -67,7 +67,7 @@ def test_boe_guid_checker_extracts_folder_guids():
     assert guids == {"08381293-6388-48e2-8ad2-a9a700f2aa94"}
 
     tracked = tracked_guids()
-    assert "corpus/labor-law.json" in tracked
+    assert "corpus/companies-law.json" in tracked
     assert "registry/labor_law" in tracked
 
 
@@ -107,3 +107,41 @@ def test_previous_corpus_version_is_preserved_on_change(tmp_path):
     write_corpus("test-law", third, tmp_path)
     versions = list((tmp_path / "versions" / "test-law").glob("*.json"))
     assert len(versions) == 1
+
+
+def test_validate_arabic_integrity_passes_clean_text_and_rejects_defects():
+    clean_art = {
+        "article": "1",
+        "article_label": "المادة الأولى",
+        "text": "إذا كان العامل خاضعاً للتجربة وجب النص على ذلك صراحة (مائة وثمانين) يوماً [فقرة 1].",
+        "status": "in_force",
+    }
+    summary = validate_arabic_integrity([clean_art], reference_articles=[clean_art])
+    assert summary["passed"] is True
+    assert summary["unchanged_compared"] == 1
+    assert summary["unchanged_avg_similarity"] == 1.0
+
+    # Reversed anchor word
+    with pytest.raises(ValueError, match="reversed Arabic token"):
+        validate_arabic_integrity([dict(clean_art, text="نص ةداملا المعكوس")])
+
+    # Reversed word starting with ta marbuta
+    with pytest.raises(ValueError, match="starting with 'ة'"):
+        validate_arabic_integrity([dict(clean_art, text="هذا ةملك معكوسة")])
+
+    # Unbalanced parentheses
+    with pytest.raises(ValueError, match="unbalanced parentheses"):
+        validate_arabic_integrity([dict(clean_art, text="نص نظامي (غير مغلق")])
+
+    # Unbalanced square brackets
+    with pytest.raises(ValueError, match="unbalanced brackets"):
+        validate_arabic_integrity([dict(clean_art, text="نص نظامي [غير مغلق")])
+
+    # Unnormalized Arabic presentation form
+    with pytest.raises(ValueError, match="presentation form"):
+        validate_arabic_integrity([dict(clean_art, text="نص نظامي \ufe8d\ufb50")])
+
+    # Unchanged reference similarity below 0.98 / 0.95
+    altered = dict(clean_art, text="نص مختلف كلياً عن المرجع الأصلي ولا يشبهه أبداً.")
+    with pytest.raises(ValueError, match="similarity"):
+        validate_arabic_integrity([altered], reference_articles=[clean_art])

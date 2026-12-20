@@ -178,14 +178,10 @@
       "source_id": null,
       "query": "صاحب العمل فصلني بدون إنذار",
       "expect_abstain": false,
-      "governing_article_ids": [],
-      "forbidden_quote_ids": [
-        "labor-law/art-75",
-        "labor-law/art-76",
-        "labor-law/art-77",
+      "governing_article_ids": [
         "labor-law/art-80"
       ],
-      "notes": "Dismissal-without-notice articles 75/76/77/78/80 are base_not_operative in the BOE corpus (amended by م/46 and م/44) and must NEVER appear in quotes[]. Slice B here locks non-abstention with operative quotes while forbidding the stale base rows."
+      "notes": "Dismissal without notice/indemnity (Labor Law Art 80) is now official consolidated operative text under HRSD 2025-11 PDF through M/44."
     },
     {
       "id": "legal-colloquial-004",

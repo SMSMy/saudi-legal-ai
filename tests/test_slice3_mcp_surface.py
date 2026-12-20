@@ -76,13 +76,19 @@ def test_get_legal_article_isolation_caps_and_speed():
     assert canc["retrieval_scope"] == "canceled_article_notice"
     assert [n["article_id"] for n in canc["canceled_notices"]] == ["commercial-courts/art-38"]
 
+    # Consolidated HRSD M/44 labor-law Art 53 is directly quotable as operative.
+    l53 = get_legal_article("labor-law", "53")
+    assert l53["insufficient_evidence"] is False
+    assert [q["id"] for q in l53["quotes"]] == ["labor-law/art-53"]
+    assert "مائة وثمانين" in l53["quotes"][0]["text"]
+
     # Amended base_not_operative fails closed and isolates into amendment_notices[].
-    stale = get_legal_article("labor-law", "53")
+    stale = get_legal_article("vat-law", "2")
     assert stale["insufficient_evidence"] is True
     assert stale["quotes"] == []
     assert stale["retrieval_scope"] == "direct_article_amended_not_operative"
     assert stale["status_banner"]["code"] == "amended_base_not_operative"
-    assert any(n["article_id"] == "labor-law/art-53" for n in stale["amendment_notices"])
+    assert any(n["article_id"] == "vat-law/art-2" for n in stale["amendment_notices"])
 
     # Deferred law with require_in_force=True fails closed; False exposes flagged text.
     deferred_blocked = get_legal_article(

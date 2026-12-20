@@ -134,7 +134,8 @@ def test_corpus_source_suppresses_legacy_summary_section_and_extracts_overview_s
     overview_sec = server.get_regulation_source("labor-law", section="الفهرس الهيكلي")
     assert overview_sec["legacy_summary_suppressed"] is False
     assert overview_sec["content"] is not None
-    assert "الباب الأول" in overview_sec["content"]
+    assert "الفصل الأول التعريفات" in overview_sec["content"]
+    assert "الباب الثالث" in overview_sec["content"]
     assert "يحتاج تحقق" not in overview_sec["content"]
 
 

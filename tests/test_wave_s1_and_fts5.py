@@ -153,10 +153,10 @@ def test_fts5_direct_article_number_routing_numeric_and_arabic_words():
 def test_explicit_stale_article_request_never_hijacks_compound_number():
     """Falsification regression: asking directly for a stale amended article
     by digits or Arabic words must enter summary_after_stale_fallback with
-    amendment_notices and offline_self_contained=False — never return 153/175."""
+    amendment_notices and offline_self_contained=False."""
     for source_id, art_num, queries in (
-        ("labor-law", "53", ("المادة 53", "المادة الثالثة والخمسون")),
-        ("labor-law", "75", ("المادة 75", "المادة الخامسة والسبعون")),
+        ("vat-law", "2", ("المادة 2", "المادة الثانية")),
+        ("gosi-law-1421", "38", ("المادة 38", "المادة الثامنة والثلاثون")),
     ):
         for q in queries:
             res = search_legal_provision(q, source_id)
@@ -210,13 +210,19 @@ def test_fts5_excludes_canceled_and_stale_from_operative_index():
     bk_nums = {a["article"] for a in bk_idx.operative_rows}
     assert {"46", "147"} <= bk_nums
 
-    # BOE stale labor-law Arts 53 & 75 are excluded from operative_rows and isolated in stale_rows.
+    # Consolidated HRSD M/44 labor-law Arts 53 & 75 are now operative in operative_rows.
     lb_idx = _fts_index_for("labor-law")
     lb_op_nums = {a["article"] for a in lb_idx.operative_rows}
-    assert "53" not in lb_op_nums
-    assert "75" not in lb_op_nums
-    lb_stale_nums = {a["article"] for a in lb_idx.stale_rows}
-    assert {"53", "75"} <= lb_stale_nums
+    assert {"53", "75"} <= lb_op_nums
+    assert lb_idx.stale_rows == []
+
+    # BOE stale gosi-law-1421 Arts 10 & 38 remain isolated in stale_rows.
+    gosi_idx = _fts_index_for("gosi-law-1421")
+    gosi_op_nums = {a["article"] for a in gosi_idx.operative_rows}
+    assert "10" not in gosi_op_nums
+    assert "38" not in gosi_op_nums
+    gosi_stale_nums = {a["article"] for a in gosi_idx.stale_rows}
+    assert {"10", "38"} <= gosi_stale_nums
 
 
 def test_fts5_handles_hostile_query_punctuation_without_operational_error():
@@ -255,8 +261,8 @@ def test_browser_optional_guidance_for_verbatim_summary_stale_and_insufficient()
     assert "ملخص" in smode["if_no_browser"]
     assert any("zatca.gov.sa" in u["url"] for u in smode["if_browser_available"]["verify_official_urls"])
 
-    # Stale fallback (labor Art. 53): NOT self-contained offline; warns offline agent not to quote old text.
-    stale = search_legal_provision("ما الحد الأقصى لفترة التجربة في نظام العمل؟", "labor-law")
+    # Stale fallback (vat-law Art. 2): NOT self-contained offline; warns offline agent not to quote old text.
+    stale = search_legal_provision("نص المادة 2 من نظام ضريبة القيمة المضافة", "vat-law")
     st_mode = stale["agent_retrieval_mode"]
     assert stale["retrieval_scope"] == "summary_after_stale_fallback"
     assert st_mode["offline_self_contained"] is False

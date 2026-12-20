@@ -161,12 +161,12 @@ def test_falsification_stale_quote_leak_fails_strict_gate():
     ever leaks into `quotes[]`."""
     def leaky_search(query: str, source_id: str, **kwargs):
         res = _cached_provision(query, source_id, **kwargs)
-        if source_id == "labor-law" and ("التجربة" in query or "53" in query):
+        if source_id == "vat-law" and "2" in query:
             leaked = dict(res)
             leaked["quotes"] = [
                 {
-                    "id": "labor-law/art-53",
-                    "article": "53",
+                    "id": "vat-law/art-2",
+                    "article": "2",
                     "text": "نص قديم متسرب",
                     "text_origin": "official_verbatim",
                     "is_operative": True,
@@ -236,12 +236,15 @@ def test_falsification_dishonest_citation_fails_strict_gate():
 
 def test_falsification_baseline_regression_fails_strict_gate():
     report = _real_strict_report()
-    # exact_article_top3 is saturated at 1.0 after v0.8.3 retrieval fixes, so
-    # use a still-unsaturated tracked metric to prove regression detection.
-    metric_key = (
-        "exact_article_top1"
-        if report["metrics"]["exact_article_top1"] < 1.0
-        else "exact_article_top3"
+    # Both exact_article_top1 and exact_article_top3 are saturated at 1.0 after
+    # v0.9.0 Slice 4; pick the first unsaturated tracked metric.
+    metric_key = next(
+        (
+            k
+            for k in ("exact_article_top1", "exact_article_top3", "paraphrase_top1", "paraphrase_top3")
+            if report["metrics"][k] < 1.0
+        ),
+        "paraphrase_top1",
     )
     artificially_higher = {
         "metrics": {
@@ -315,11 +318,16 @@ def test_explicit_nonexistent_article_number_fails_closed():
 
 
 def test_unified_idf_tiebreaker_handles_probation_stale_and_eosb_operative():
-    # Stale art-53 matches rare subject terms (فترة/التجربة) vs operative art-49 boilerplate.
+    # HRSD M/44 consolidated Labor Art 53 is now operative and ranked #1 for probation.
     prob = search_legal_provision("ما الحد الأقصى لفترة التجربة في نظام العمل؟", "labor-law")
-    assert prob["retrieval_scope"] == "summary_after_stale_fallback"
-    assert prob["quotes"] == []
-    assert "53" in [n["article"] for n in prob.get("amendment_notices", [])]
+    assert prob["retrieval_scope"] == "verbatim_corpus"
+    assert any(row["article"] == "53" and "مائة وثمانين" in row["text"] for row in prob["quotes"])
+
+    # Stale BOE fallback remains enforced on non-consolidated statutes (VAT Art 2).
+    vat_stale = search_legal_provision("نص المادة 2 من نظام ضريبة القيمة المضافة", "vat-law")
+    assert vat_stale["retrieval_scope"] == "summary_after_stale_fallback"
+    assert vat_stale["quotes"] == []
+    assert "2" in [n["article"] for n in vat_stale.get("amendment_notices", [])]
 
     # EOSB operative articles match the exact same query terms -> stays operative.
     for q in ("مكافأة نهاية الخدمة", "كيف تحسب مكافأة نهاية الخدمة؟"):

@@ -70,26 +70,28 @@
       "files": [
         "labor-law.json"
       ],
-      "article_count": 245,
-      "fetched_at": "2026-11-23T19:11:42.844449+00:00",
+      "article_count": 249,
+      "fetched_at": "2026-12-20T16:24:27.229554+00:00",
       "source_sha256": {
-        "labor-law": "49203ddac4e0e947c68f2db38bda0692ac6d0bd66fa6839fbbb05307b8140cbe"
+        "labor-law": "cfb8e0e6bb0176ebe045e38aed072fc4f7ce5c2f72ee796f4de0beb216c4b5d6"
       }
     },
     "name": "نظام العمل",
-    "decree": "م/51",
+    "decree": "م/51 (موحّد حتى م/44)",
     "date": "1426/08/23هـ",
     "url": "https://laws.moj.gov.sa/ar",
+    "hrsd_pdf_url": "https://www.hrsd.gov.sa/sites/default/files/2025-11/labor-law.pdf",
     "boe_reference_url": "https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/08381293-6388-48e2-8ad2-a9a700f2aa94/1",
-    "citation": "Saudi Labor Law (Royal Decree M/51 1426H)",
+    "citation": "Saudi Labor Law (Royal Decree M/51 1426H, consolidated through M/44 1446H)",
     "source_file": "saudi_legal_mcp/data/sources/labor-law.md",
     "url_confidence": "portal",
-    "url_rotation_note": "#14: رابط BOE محفوظ في boe_reference_url (محجوب عن CI)؛ الهدف المراقَب بوابة العدل (portal). تحديث 2026-11-23 (مسبار Folders): الـGUID القديم 2569bd58 كان متقادمًا (Error 500) — الحالي 08381293 من فهرس https://laws.boe.gov.sa/BoeLaws/Laws/Folders (517 تشريعًا). الصفحة الحالية: 246 مادة، 106 معدلة (changed-article)، والوصول من داخل المملكة يعمل — من CI محجوب. sector_feed hrsd.gov.sa يرد 403 على HEAD أحيانًا — يظهر كـ PROBE_ERROR لا نجاحًا صامتًا.",
-    "official_portals": ["https://laws.boe.gov.sa", "https://uqn.gov.sa", "https://www.hrsd.gov.sa", "https://www.qiwa.com.sa", "https://laws.moj.gov.sa/ar"],
+    "change_detection_profile": "hrsd_pdf_statute",
+    "url_rotation_note": "v0.9.0 Slice 4: رُقّي المتن المحلي إلى النسخة الرسمية الموحّدة الصادرة عن وزارة الموارد البشرية (نوفمبر 2025: 2025-11/labor-law.pdf، مدمجة حتى المرسوم م/44 لعام 1446هـ؛ 249 مادة: 211 نافذة و38 ملغاة و0 base_not_operative، واجتازت بوابة السلامة اللغوية بمتوسط تطابق 99.863% مع المواد غير المعدلة). نسخة BOE السابقة محفوظة في corpus/versions/labor-law/ ورابط BOE محفوظ في boe_reference_url.",
+    "official_portals": ["https://www.hrsd.gov.sa/sites/default/files/2025-11/labor-law.pdf", "https://laws.boe.gov.sa", "https://uqn.gov.sa", "https://www.hrsd.gov.sa", "https://www.qiwa.com.sa", "https://laws.moj.gov.sa/ar"],
     "sector_feed": "https://www.hrsd.gov.sa",
     "review_priority": "high",
     "monitor": {"enabled": true, "signals": ["moj_laws_portal", "uqn_gazette", "istitlaa", "sector_hrsd_qiwa"]},
-    "known_amendment_note": "النظام مُعدَّل مرات عدة بعد 1426هـ — أي تغيير في صفحة boe يستلزم مراجعة فورية لكل الأحكام الإلزامية السبع في saudi_legal_mcp/data/sources/labor-law.md"
+    "known_amendment_note": "النسخة المحلية الحالية موحّدة حتى م/44 بتاريخ 1446/02/08هـ (مصدر HRSD نوفمبر 2025) — أي تعديل لاحق يستلزم تحديثًا فوريًا وإعادة توليد البصمات"
   },
   "arbitration_law": {
     "corpus": {

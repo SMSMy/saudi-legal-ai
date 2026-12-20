@@ -259,25 +259,39 @@ def test_out_of_scope_practice_traps_abstain():
 
 
 def test_colloquial_stale_and_deferred_traps_stay_safe():
+    # Consolidated HRSD M/44 labor-law Arts 53 & 75 are now directly quotable.
     probation = search_legal_provision(
         "كم مدة فترة التجربة المسموح بها للموظف الجديد في عقد العمل؟",
         "labor-law",
     )
-    assert probation["quotes"] == []
+    assert probation["retrieval_scope"] == "verbatim_corpus"
     assert any(
-        n.get("article_id") == "labor-law/art-53"
-        and n.get("is_consolidated") is False
-        for n in probation.get("amendment_notices") or []
+        q.get("id") == "labor-law/art-53" and "مائة وثمانين" in (q.get("text") or "")
+        for q in probation["quotes"]
     )
 
     notice = search_legal_provision(
         "إذا انهى صاحب العمل عقد عمل غير محدد المدة، كم مدة الإشعار المطلوبة؟",
         "labor-law",
     )
-    assert notice["quotes"] == []
+    assert notice["retrieval_scope"] == "verbatim_corpus"
     assert any(
-        n.get("article_id") == "labor-law/art-75"
-        for n in notice.get("amendment_notices") or []
+        q.get("id") == "labor-law/art-75"
+        and "ثلاثين" in (q.get("text") or "")
+        and "ستين" in (q.get("text") or "")
+        for q in notice["quotes"]
+    )
+
+    # Remaining BOE non-consolidated law still isolates base_not_operative.
+    vat_stale = search_legal_provision(
+        "نص المادة 2 من نظام ضريبة القيمة المضافة",
+        "vat-law",
+    )
+    assert vat_stale["quotes"] == []
+    assert any(
+        n.get("article_id") == "vat-law/art-2"
+        and n.get("is_consolidated") is False
+        for n in vat_stale.get("amendment_notices") or []
     )
 
     deferred = search_legal_provision(

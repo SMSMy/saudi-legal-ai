@@ -191,14 +191,14 @@ def test_pleadings_law_g2_operative_and_explicit_stale_routing():
         assert any(qt.get("article") == expected_num for qt in res["quotes"]), (q, res["quotes"])
         assert res["agent_retrieval_mode"]["offline_self_contained"] is True
 
-    # Native MOJ canceled articles (pleadings-law 35, 212, 227) AND BOE
-    # popup-repeal canceled article (labor-law 150) must BOTH surface as
+    # Native MOJ canceled articles (pleadings-law 35, 212, 227) AND HRSD
+    # consolidated canceled article (labor-law 150) must ALL surface as
     # canceled_article_notice — never quoted as operative.
     for source_id, q, expected_num, expected_signal, expected_decree in (
         ("pleadings-law", "المادة 35", "35", "css_or_inline_status", None),
         ("pleadings-law", "المادة 212", "212", "css_or_inline_status", None),
         ("pleadings-law", "المادة 227", "227", "css_or_inline_status", None),
-        ("labor-law", "المادة 150", "150", "popup_repeal", "م/5"),
+        ("labor-law", "المادة 150", "150", "css_or_inline_status", None),
     ):
         res = search_legal_provision(q, source_id)
         assert res["retrieval_scope"] == "canceled_article_notice", (source_id, q)
@@ -235,13 +235,13 @@ def test_pleadings_law_g2_operative_and_explicit_stale_routing():
     assert any(q["article"] == "36" for q in res_mixed["quotes"])
     assert any(n.get("article") == "35" for n in (res_mixed.get("canceled_notices") or []))
 
-    # Mixed canceled + stale query in BOE labor-law ("المادة 150 والمادة 53"):
-    # BOTH canceled notice AND stale amendment notice appear in JSON and markdown.
-    res_canceled_stale = search_legal_provision("المادة 150 والمادة 53", "labor-law")
-    assert res_canceled_stale["retrieval_scope"] == "summary_after_stale_fallback"
-    assert any(n.get("article") == "150" for n in (res_canceled_stale.get("canceled_notices") or []))
-    assert any(n.get("article") == "53" for n in (res_canceled_stale.get("amendment_notices") or []))
-    assert "labor-law/art-150" in (res_canceled_stale.get("answer_markdown") or "")
+    # Mixed canceled + operative query in consolidated labor-law ("المادة 150 والمادة 53"):
+    # Art 53 is quoted operative while canceled Art 150 attaches canceled_notices.
+    res_canceled_op = search_legal_provision("المادة 150 والمادة 53", "labor-law")
+    assert res_canceled_op["retrieval_scope"] == "verbatim_corpus"
+    assert any(q.get("article") == "53" for q in res_canceled_op["quotes"])
+    assert any(n.get("article") == "150" for n in (res_canceled_op.get("canceled_notices") or []))
+    assert "labor-law/art-150" in (res_canceled_op.get("answer_markdown") or "")
 
 
 def test_arabic_ordinals_200_plus_and_labor_ymd_repeal_dates():
@@ -294,9 +294,8 @@ def test_arabic_ordinals_200_plus_and_labor_ymd_repeal_dates():
     assert any(qt.get("article") == "11" for qt in res_p11["quotes"])
 
     res_l53 = search_legal_provision("المادة الثالثة والخمسون وتعديلاتها", "labor-law")
-    assert res_l53["retrieval_scope"] == "summary_after_stale_fallback"
-    assert res_l53["quotes"] == []
-    assert any(n.get("article") == "53" for n in (res_l53.get("amendment_notices") or []))
+    assert res_l53["retrieval_scope"] == "verbatim_corpus"
+    assert any(q.get("article") == "53" and "مائة وثمانين" in (q.get("text") or "") for q in res_l53["quotes"])
 
     # End-to-end routing for >=200 ordinals in pleadings-law and civil-transactions-law
     res_212 = search_legal_provision("المادة الثانية عشرة بعد المائتين", "pleadings-law")
@@ -316,7 +315,7 @@ def test_arabic_ordinals_200_plus_and_labor_ymd_repeal_dates():
     assert res_301["retrieval_scope"] == "verbatim_corpus"
     assert any(q.get("article") == "301" for q in res_301["quotes"])
 
-    # Labor arts 197 & 203 (amended by م/46 1436/6/5 then repealed by م/44 1446/2/8)
+    # Labor arts 197 & 203 are natively marked canceled in the HRSD consolidated PDF.
     for num in ("197", "203"):
         res = search_legal_provision(f"المادة {num}", "labor-law")
         assert res["retrieval_scope"] == "canceled_article_notice", num
@@ -324,10 +323,20 @@ def test_arabic_ordinals_200_plus_and_labor_ymd_repeal_dates():
         notices = res.get("canceled_notices") or []
         assert any(
             n.get("article") == num
-            and n.get("instrument") == "م/44"
-            and n.get("effective_on_hijri") == "1446/2/8"
+            and n.get("cancellation_signal") == "css_or_inline_status"
             for n in notices
         ), (num, notices)
+
+    # Synthetic popup-repeal multi-op Y/M/D date regression guard stays covered.
+    synthetic_repealed = {
+        "article": "197",
+        "status": "amended",
+        "amendment_history": (
+            "المادة السابعة والتسعون بعد المائة: عُدلت بالمرسوم الملكي رقم (م/46) بتاريخ 5/6/1436هـ، "
+            "ثم أُلغيت هذه المادة بموجب المرسوم الملكي رقم (م/44) بتاريخ 8/2/1446هـ."
+        ),
+    }
+    assert is_repealed_by_latest_amendment(synthetic_repealed) is not None
 
     # Single-segment repeal followed by re-enactment/replacement is NOT canceled.
     reenacted = {

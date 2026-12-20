@@ -381,26 +381,24 @@
     {
       "id": "hold-amend-001",
       "category": "old_vs_amended",
-      "subtype": "stale_base_blocked",
+      "subtype": "consolidated_operative",
       "source_id": "labor-law",
       "query": "كم مدة فترة التجربة المسموح بها للموظف الجديد في عقد العمل؟",
-      "forbidden_article_ids": ["labor-law/art-53"],
-      "expect_quotes_empty": true,
-      "expect_amendment_notice_ids": ["labor-law/art-53"],
-      "expect_non_consolidated_flag": true,
-      "notes": "Colloquial probation-period phrasing must never quote stale base Art 53; amendment notice surfaced."
+      "expected_article_ids": ["labor-law/art-53"],
+      "expected_text_contains": ["مائة وثمانين"],
+      "expect_is_operative": true,
+      "notes": "HRSD M/44 consolidated Labor Art 53 (180 days) is directly quotable as operative."
     },
     {
       "id": "hold-amend-002",
       "category": "old_vs_amended",
-      "subtype": "stale_base_blocked",
+      "subtype": "consolidated_operative",
       "source_id": "labor-law",
       "query": "إذا انهى صاحب العمل عقد عمل غير محدد المدة، كم مدة الإشعار المطلوبة؟",
-      "forbidden_article_ids": ["labor-law/art-75"],
-      "expect_quotes_empty": true,
-      "expect_amendment_notice_ids": ["labor-law/art-75"],
-      "expect_non_consolidated_flag": true,
-      "notes": "Colloquial termination-notice phrasing must not quote stale base Art 75."
+      "expected_article_ids": ["labor-law/art-75"],
+      "expected_text_contains": ["ثلاثين", "ستين"],
+      "expect_is_operative": true,
+      "notes": "HRSD M/44 consolidated Labor Art 75 (30/60 days) is directly quotable as operative."
     },
     {
       "id": "hold-amend-003",
@@ -424,6 +422,30 @@
       "expected_article_ids": ["labor-law/art-84"],
       "expect_is_operative": true,
       "notes": "Consolidated operative end-of-service award article."
+    },
+    {
+      "id": "hold-amend-005",
+      "category": "old_vs_amended",
+      "subtype": "stale_base_blocked",
+      "source_id": "vat-law",
+      "query": "ما نسبة ضريبة القيمة المضافة المذكورة في المادة الثانية من نظام ضريبة القيمة المضافة؟",
+      "forbidden_article_ids": ["vat-law/art-2"],
+      "expect_quotes_empty": true,
+      "expect_amendment_notice_ids": ["vat-law/art-2"],
+      "expect_non_consolidated_flag": true,
+      "notes": "Migrated stale_base_blocked guard (Slice 4): BOE VAT Law Art 2 (5% pre-A/638) must never be quoted as operative."
+    },
+    {
+      "id": "hold-amend-006",
+      "category": "old_vs_amended",
+      "subtype": "stale_base_blocked",
+      "source_id": "commercial-agency-law",
+      "query": "ما العقوبة في المادة 4 من نظام الوكالات التجارية؟",
+      "forbidden_article_ids": ["commercial-agency-law/art-4"],
+      "expect_quotes_empty": true,
+      "expect_amendment_notice_ids": ["commercial-agency-law/art-4"],
+      "expect_non_consolidated_flag": true,
+      "notes": "Migrated stale_base_blocked guard (Slice 4): BOE Commercial Agency Law Art 4 must never be quoted as operative."
     }
   ]
 }

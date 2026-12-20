@@ -102,11 +102,54 @@ def _run_golden_cases() -> None:
         if not cond:
             failures.append(f"{name}: {detail}")
 
-    # — P0: stale bases are tagged and never quoted as in-force —
-    for number in ("53", "75", "107", "74"):
+    # — P0: consolidated labor-law (HRSD PDF through M/44) is operative —
+    for number, must_contain in (
+        ("53", ("مائة وثمانين",)),
+        ("75", ("ثلاثين", "ستين")),
+        ("107", ("50",)),
+        ("74", ()),
+        ("84", ()),
+    ):
         article = get_article("labor-law", number)
         check(
-            f"labor-{number} tagged base_not_operative",
+            f"labor-{number} official HRSD consolidated operative",
+            article is not None
+            and article.get("text_status") == "operative"
+            and all(tok in (article.get("text") or "") for tok in must_contain),
+            f"got {None if article is None else (article.get('text_status'), (article.get('text') or '')[:80])}",
+        )
+    labor_law_data = load_corpus_file("labor-law") or {}
+    labor_by_num = {
+        str(a.get("article")): a for a in labor_law_data.get("articles", [])
+    }
+    for number in ("150", "197", "203"):
+        article = labor_by_num.get(number)
+        check(
+            f"labor-{number} marked canceled in official HRSD PDF",
+            article is not None and article.get("text_status") == "canceled",
+            f"got {None if article is None else article.get('text_status')}",
+        )
+    for query, expect_art in (
+        ("ما الحد الأقصى لفترة التجربة في نظام العمل؟", "53"),
+        ("ما مدة إشعار إنهاء العقد غير محدد المدة إذا كان الأجر شهريًا؟", "75"),
+    ):
+        result = search_legal_provision(query, "labor-law")
+        quoted = [q.get("article") for q in result.get("quotes", [])]
+        check(
+            f"labor-{expect_art} quoted verbatim as operative",
+            result.get("retrieval_scope") == "verbatim_corpus" and expect_art in quoted,
+            f"scope={result.get('retrieval_scope')} quoted={quoted}",
+        )
+
+    # — P0: remaining BOE stale bases stay tagged and never quoted as in-force —
+    for sid, number in (
+        ("vat-law", "2"),
+        ("gosi-law-1421", "38"),
+        ("commercial-agency-law", "4"),
+    ):
+        article = get_article(sid, number)
+        check(
+            f"{sid}-{number} tagged base_not_operative",
             article is not None and article.get("text_status") == "base_not_operative",
             f"got {None if article is None else article.get('text_status')}",
         )
@@ -131,88 +174,59 @@ def _run_golden_cases() -> None:
         pdpl32 is not None and pdpl32.get("text_status") == "canceled",
         f"got {None if pdpl32 is None else pdpl32.get('text_status')}",
     )
-    # Positive control: in-force rows stay quotable (no over-blocking).
-    labor84 = get_article("labor-law", "84")
-    check(
-        "labor-84 stays operative",
-        labor84 is not None and labor84.get("text_status") == "operative",
-        f"got {None if labor84 is None else labor84.get('text_status')}",
-    )
 
-    # — B1/B2 model (plan §2): structured ops + v1 composition outcomes —
-    labor53 = get_article("labor-law", "53")
+    # — B1/B2 model (plan §2): structured ops + v1 composition on remaining BOE laws —
+    etx24 = get_article("e-transactions-law", "24")
     check(
-        "labor-53 two validated article ops ordered م/46 then م/44",
-        labor53 is not None and [
+        "e-transactions-law-24 validated article replace op م/57",
+        etx24 is not None and [
             (o.get("scope"), o.get("op"), o.get("parse_status"), o.get("instrument"))
-            for o in labor53.get("amendments", [])
+            for o in etx24.get("amendments", [])
         ] == [
-            ("article", "replace", "validated", "م/46"),
-            ("article", "replace", "validated", "م/44"),
+            ("article", "replace", "validated", "م/57"),
         ],
-        f"got {None if labor53 is None else labor53.get('amendments')}",
+        f"got {None if etx24 is None else etx24.get('amendments')}",
     )
     check(
-        "labor-53 consolidated candidate (temporary) with methodology",
-        labor53 is not None
-        and labor53.get("consolidation_status") == "needs_review"
-        and labor53.get("consolidation_method") == "consolidated_from_instruments"
-        and bool(labor53.get("consolidated_text"))
-        and "مائة وثمانين" in (labor53.get("consolidated_text") or ""),
-        f"status={None if labor53 is None else labor53.get('consolidation_status')}",
+        "e-transactions-law-24 consolidated candidate (needs_review, never quoted)",
+        etx24 is not None
+        and etx24.get("consolidation_status") == "needs_review"
+        and bool(etx24.get("consolidated_text")),
+        f"status={None if etx24 is None else etx24.get('consolidation_status')}",
     )
-    labor107 = get_article("labor-law", "107")
+    gosi38 = get_article("gosi-law-1421", "38")
     check(
-        "labor-107 paragraph op withheld explicitly (v1: no paragraph auto-compose)",
-        labor107 is not None
-        and labor107.get("consolidation_status") == "needs_review"
-        and labor107.get("consolidated_text") is None,
-        f"got {None if labor107 is None else (labor107.get('consolidation_status'), bool(labor107.get('consolidated_text')))}",
-    )
-    labor74 = get_article("labor-law", "74")
-    check(
-        "labor-74 mixed ops withheld with مكرر targets recorded",
-        labor74 is not None
-        and labor74.get("consolidation_status") == "needs_review"
-        and labor74.get("consolidated_text") is None
-        and sorted(
-            o.get("target") for o in labor74.get("amendments", []) if "مكرر" in str(o.get("target"))
-        ) == ["3 مكرر", "7 مكرر"],
-        f"got {None if labor74 is None else ([o.get('target') for o in labor74.get('amendments', [])], labor74.get('consolidation_status'))}",
+        "gosi-law-1421-38 paragraph ops withheld explicitly (v1: no paragraph auto-compose)",
+        gosi38 is not None
+        and gosi38.get("consolidation_status") == "needs_review"
+        and gosi38.get("consolidated_text") is None
+        and any(o.get("scope") == "paragraph" for o in gosi38.get("amendments", [])),
+        f"got {None if gosi38 is None else (gosi38.get('consolidation_status'), bool(gosi38.get('consolidated_text')))}",
     )
     check(
         "v1 never marks verified (licensed review or resync only)",
         all(
-            a.get("consolidation_status") in ("needs_review", "failed", "not_required")
-            for stem in ("labor-law", "pdpl", "civil-transactions-law", "pdpl-exec-regulations")
-            for a in (load_corpus_file(stem) or {}).get("articles", [])
+            a.get("consolidation_status") in (None, "needs_review", "failed", "not_required")
+            for p in sorted((REPO_ROOT / "saudi_legal_mcp" / "data" / "corpus").glob("*.json"))
+            for a in (load_corpus_file(p.stem) or {}).get("articles", [])
         ),
         "a verified status slipped into v1 data",
     )
 
-    for query in (
-        "ما الحد الأقصى لفترة التجربة في نظام العمل",
-        "كم مدة إشعار إنهاء عقد العمل غير محدد المدة",
+    # Phase A stale-wins gate on remaining BOE non-consolidated laws:
+    # stale outscores quotable → summary + notice, quotes == [].
+    for sid, query, number in (
+        ("vat-law", "نص المادة 2 من نظام ضريبة القيمة المضافة", "2"),
+        ("gosi-law-1421", "نص المادة 38 من نظام التأمينات الاجتماعية 1421", "38"),
     ):
-        result = search_legal_provision(query, "labor-law")
+        result = search_legal_provision(query, sid)
         quoted = [q.get("article") for q in result.get("quotes", [])]
         check(
-            f"53/75 not quoted for {query[:20]}…",
-            not ({"53", "75"} & set(quoted)),
-            f"quoted={quoted}",
-        )
-
-    # Phase A stale-wins gate: stale outscores quotable → summary + notice.
-    for query, number in (
-        ("ما الحد الأقصى لفترة التجربة في نظام العمل؟", "53"),
-        ("ما مدة إشعار إنهاء العقد غير محدد المدة إذا كان الأجر شهريًا؟", "75"),
-    ):
-        result = search_legal_provision(query, "labor-law")
-        check(
-            f"stale-wins fallback for {number}",
+            f"stale-wins fallback for {sid}/{number}",
             result.get("retrieval_scope") == "summary_after_stale_fallback"
+            and quoted == []
             and number in [n.get("article") for n in result.get("amendment_notices", [])],
-            f"scope={result.get('retrieval_scope')} notices={[n.get('article') for n in result.get('amendment_notices', [])]}",
+            f"scope={result.get('retrieval_scope')} quoted={quoted} notices={[n.get('article') for n in result.get('amendment_notices', [])]}",
         )
 
     # — P0 ranking (plan 3.3): template + reported 10-year failure —

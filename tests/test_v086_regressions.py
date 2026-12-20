@@ -351,41 +351,33 @@ def test_require_in_force_is_fail_closed_by_default_and_by_time_cue():
     assert arabic.requests_current_in_force(query) is False
 
 
-def test_labor_art53_markdown_renders_only_latest_amendment():
-    res = search_legal_provision(
+def test_gosi_art62_markdown_renders_only_latest_amendment_and_labor53_is_operative():
+    # Consolidated HRSD M/44 labor-law Art 53 is now operative without stale 90-day text.
+    res_l53 = search_legal_provision(
         "كم مدة فترة التجربة المسموح بها للموظف الجديد في عقد العمل؟",
         "labor-law",
     )
+    assert res_l53["retrieval_scope"] == "verbatim_corpus"
+    assert any(
+        q.get("article") == "53" and "مائة وثمانين" in (q.get("text") or "")
+        for q in res_l53["quotes"]
+    )
+    assert "تسعين" not in " ".join(q.get("text") or "" for q in res_l53["quotes"])
+
+    # Multi-decree latest_history_excerpt truncation migrated to remaining BOE gosi-law-1421 Art 62.
+    res = search_legal_provision("المادة 62", "gosi-law-1421")
     notices = res.get("amendment_notices") or []
-    n53 = next((n for n in notices if str(n.get("article")) == "53"), None)
-    assert n53 is not None, [n.get("article") for n in notices]
+    n62 = next((n for n in notices if str(n.get("article")) == "62"), None)
+    assert n62 is not None, [n.get("article") for n in notices]
 
-    full_history = n53["official_amendment_history"]
-    latest = n53["latest_history_excerpt"]
+    full_history = n62["official_amendment_history"]
+    latest = n62["latest_history_excerpt"]
     assert len(full_history) > len(latest) > 0
-    # Full raw history keeps both decrees in structured JSON only.
-    assert re.search(r"م/\s*46", full_history), full_history
-    assert re.search(r"م/\s*44", full_history), full_history
-    assert "تسعين" in full_history
-    assert "مائة وثمانين" in latest
-    assert re.search(r"م/\s*44", latest)
-    assert "تسعين" not in latest
-    assert re.search(r"م/\s*46", latest) is None
-
+    assert re.search(r"م/\s*81", latest), latest
     md = res.get("answer_markdown") or ""
     assert latest in md
     assert "التعديل الأحدث" in md
-    assert "تسعين" not in md
     assert full_history[:120] not in md
-
-    start = md.find("#### المادة الثالثة والخمسون")
-    end = md.find("#### المادة الرابعة والخمسون")
-    assert start != -1 and end > start
-    art53_md = md[start:end]
-    assert "التعديل الأحدث" in art53_md
-    assert "مائة وثمانين" in art53_md
-    assert "تسعين" not in art53_md
-    assert re.search(r"م/\s*46", art53_md) is None
 
 
 def test_p2_vague_plural_amount_and_declarative_verbs():
