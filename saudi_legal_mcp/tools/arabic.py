@@ -30,32 +30,23 @@ _HAMZA_TABLE = str.maketrans({"أ": "ا", "إ": "ا", "آ": "ا", "ى": "ي", "�
 # cross-contaminate retrieval.
 SYNONYM_GROUPS: tuple[frozenset[str], ...] = (
     frozenset({"الموظف", "العامل"}),
-    frozenset({"السنه", "سنه", "سنوات", "سنين"}),
+    frozenset({"سنه", "سنوات", "سنين"}),
     frozenset({"سنويا", "سنويه", "سنوي", "السنوي", "السنويه"}),
-    frozenset({"يستحق", "تستحق", "استحقاق"}),
-    frozenset({"يجدد", "تجديد"}),
     frozenset({"افصل", "فصل", "انهاء"}),
     frozenset({"اتعاب", "مصاريف"}),
-    frozenset({"ماطل", "مماطله"}),
-    # v0.8.0 Phase 2C — measured gaps from strict/brief evaluation (A/B verified):
-    # brokerage colloquial term سعي <-> statutory عمولة; lawsuit singular/plural;
-    # end/termination verb forms for EOSB art-84; salary/wage; lease/rent.
+    # v0.8.0 Phase 2C / v0.9.1 A/B cleanup — semantic bridges plus groups
+    # verified required by brief/unit-test suites; 6 inflectional duplicates
+    # covered by arabic_stem.py (يستحق/تستحق/استحقاق، يجدد/تجديد، ماطل/مماطله،
+    # تاجير/ايجار، اختصاص/تختص، ارجع/ارجاع) were removed.  `سماع/تسمع` is kept
+    # because `arabic_stem.py` emits distinct stems (`سماع` vs `سمع`) and
+    # `test_phase_c.py` locks limitation dominance on vague queries.
     frozenset({"سعي", "عموله"}),
     frozenset({"دعوي", "دعاوي", "قضيه", "قضايا"}),
     frozenset({"نهايه", "انتهاء", "انتهت"}),
     frozenset({"راتب", "رواتب", "اجر", "اجور"}),
-    frozenset({"تاجير", "ايجار"}),
     frozenset({"سماع", "تسمع"}),
-    # v0.8.3 — jurisdiction verb/noun form («اختصاص» vs «تختص» in Commercial
-    # Courts Art 16).  Note: «شركة»/«شركات» is now unified by arabic_stem.py.
-    frozenset({"اختصاص", "تختص"}),
-    # v0.8.0 quality pass — measured governing-article misses in the frozen
-    # dual brief suite (A/B checked against strict_eval_runner + brief runner):
-    # notification verb/noun, filing a lawsuit, and return/returning variants.
-    # Kept symmetric ONLY for true lexical/morphological equivalents.
     frozenset({"اخطار", "يخطر"}),
     frozenset({"رفع", "اقامه"}),
-    frozenset({"ارجع", "ارجاع"}),
 )
 
 # v0.8.0 quality pass — one-way (query-side only) expansions for colloquial ->
@@ -91,14 +82,12 @@ QUERY_TERM_EXPANSIONS: dict[str, frozenset[str]] = {
     "ايميل": frozenset({"رقمي", "الكتروني", "بريد", "مراسلات"}),
     "رسائل": frozenset({"مراسلات"}),
     "قابليه": frozenset({"قابل"}),
-    "تاسيس": frozenset({"تؤسس", "توسس"}),
-    "اخترق": frozenset({"تسرب", "وصول", "اختراق"}),
-    "اختراق": frozenset({"تسرب", "وصول", "اخترق"}),
+    "اخترق": frozenset({"تسرب", "وصول"}),
+    "اختراق": frozenset({"تسرب", "وصول"}),
     "هاكر": frozenset({"تسرب", "وصول", "اختراق"}),
-    "تسربت": frozenset({"تسرب", "تسريب"}),
-    "تسريب": frozenset({"تسرب"}),
-    "نشر": frozenset({"افصح", "افشاء", "نشرها"}),
-    "عقوبه": frozenset({"يعاقب", "غرامه"}),
+    "تسربت": frozenset({"تسريب"}),
+    "نشر": frozenset({"افصح", "افشاء"}),
+    "عقوبه": frozenset({"غرامه"}),
     "ورقه": frozenset({"مكتوب", "محرر"}),
     "موقعه": frozenset({"مكتوب", "محرر", "موثق"}),
     "توثيق": frozenset({"مكتوب", "محرر", "موثق"}),
@@ -107,7 +96,7 @@ QUERY_TERM_EXPANSIONS: dict[str, frozenset[str]] = {
     "اقصي": frozenset({"يزيد", "تزيد"}),
     "انذار": frozenset({"اشعار"}),
     "فصل": frozenset({"فسخ", "انهاء"}),
-    "تاخر": frozenset({"متاخر", "متاخره"}),
+    "تاخر": frozenset({"متاخر"}),
 }
 
 # v0.8.0 quality pass — contextual legal-intent expansions (query-side only).
@@ -373,19 +362,27 @@ def _practice_token_keys(term: str) -> set[str]:
     if not norm:
         return set()
     keys: set[str] = {norm}
+    stripped_definite = False
     for pref in _ARABIC_SAFE_PRACTICE_PREFIXES:
         if norm.startswith(pref) and len(norm) > len(pref) + 1:
             keys.add(norm[len(pref):])
+            stripped_definite = True
             break
-    for base in list(keys):
-        if len(base) >= 4 and base[0] in _ARABIC_PRACTICE_PROCLITICS:
-            stem = base[1:]
-            if len(stem) >= 3:
-                keys.add(stem)
-                for pref in _ARABIC_SAFE_PRACTICE_PREFIXES:
-                    if stem.startswith(pref) and len(stem) > len(pref) + 1:
-                        keys.add(stem[len(pref):])
-                        break
+    # Single-letter proclitics (و/ف/ب/ل/ك) can only precede the original token
+    # (never after a definite prefix like ال/وال/بال), and 4-char lexical roots
+    # ending in «ديه» («لديه», «وديه», «بديه») must never erode into «ديه».
+    if (
+        not stripped_definite
+        and len(norm) >= 4
+        and norm[0] in _ARABIC_PRACTICE_PROCLITICS
+    ):
+        stem = norm[1:]
+        if len(stem) >= 3 and not (len(norm) == 4 and stem == "ديه"):
+            keys.add(stem)
+            for pref in _ARABIC_SAFE_PRACTICE_PREFIXES:
+                if stem.startswith(pref) and len(stem) > len(pref) + 1:
+                    keys.add(stem[len(pref):])
+                    break
     for base in list(keys):
         for suf in _ARABIC_PRACTICE_PRONOUNS:
             if base.endswith(suf) and len(base) - len(suf) >= 3:

@@ -90,7 +90,6 @@ def related_articles_for(
     articles_map = payload.get("articles") or {}
     excluded = set(exclude_ids or ())
     candidates: list[tuple[int, str, str]] = []
-    seen_targets: set[str] = set()
     for src_id in article_ids:
         key = str(src_id or "").strip()
         if not key:
@@ -98,15 +97,22 @@ def related_articles_for(
         for edge in articles_map.get(key) or ():
             tgt = str(edge.get("article_id") or "").strip()
             rel = str(edge.get("relation") or "").strip()
-            if not tgt or not rel or tgt in excluded or tgt in seen_targets:
+            if not tgt or not rel or tgt in excluded:
                 continue
-            seen_targets.add(tgt)
             candidates.append((_RELATION_PRIORITY.get(rel, 99), tgt, rel))
-    candidates.sort(key=lambda item: (item[0], item[1]))
-    return [
-        {"article_id": tgt, "title_ar": _article_title_ar(tgt), "relation": rel}
-        for _prio, tgt, rel in candidates[:limit]
-    ]
+    candidates.sort(key=lambda item: (item[0], item[1], item[2]))
+    results: list[dict[str, str]] = []
+    seen_targets: set[str] = set()
+    for _prio, tgt, rel in candidates:
+        if tgt in seen_targets:
+            continue
+        seen_targets.add(tgt)
+        results.append(
+            {"article_id": tgt, "title_ar": _article_title_ar(tgt), "relation": rel}
+        )
+        if len(results) >= limit:
+            break
+    return results
 
 
 def validate_article_xrefs(xrefs_path: Optional[Path] = None) -> dict:

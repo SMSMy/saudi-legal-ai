@@ -1465,8 +1465,15 @@ class _BaseFTSIndex:
                 continue
             if n_terms >= 3 and not is_explicit and base_score <= 1:
                 continue
-            if is_global and idf_coverage < 0.45:
-                continue
+            if is_global:
+                allow_long_global_pre = (
+                    n_sub_terms >= 6
+                    and substantive_hits >= 4
+                    and idf_matched >= 22.0
+                    and idf_coverage >= 0.38
+                )
+                if not allow_long_global_pre and idf_coverage < 0.45:
+                    continue
             if is_hinted and base_score <= 0 and not is_explicit:
                 continue
 
@@ -1534,16 +1541,25 @@ class _BaseFTSIndex:
             if n_terms >= 3 and not is_explicit and base_score <= 1:
                 continue
             if is_global:
-                if n_sub_terms >= 3:
-                    if bigram_hits >= 1 and raw_sub_cov < 0.40:
+                long_strong = (
+                    n_sub_terms >= 6
+                    and substantive_hits >= 4
+                    and idf_matched >= 24.0
+                    and bm25_mag >= 24.0
+                    and raw_sub_cov >= 0.38
+                    and idf_coverage >= 0.38
+                )
+                if not long_strong:
+                    if n_sub_terms >= 3:
+                        if bigram_hits >= 1 and raw_sub_cov < 0.40:
+                            continue
+                        if bigram_hits == 0:
+                            if n_sub_terms >= 4 and (raw_sub_cov < 0.55 or idf_coverage < 0.55):
+                                continue
+                            if raw_sub_cov < 0.45:
+                                continue
+                    if idf_coverage < 0.45:
                         continue
-                    if bigram_hits == 0:
-                        if n_sub_terms >= 4 and (raw_sub_cov < 0.55 or idf_coverage < 0.55):
-                            continue
-                        if raw_sub_cov < 0.45:
-                            continue
-                if idf_coverage < 0.45:
-                    continue
 
             hint_boost = 0.0
             if is_hinted:
