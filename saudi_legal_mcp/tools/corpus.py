@@ -31,7 +31,7 @@ from typing import Iterable, Optional
 from saudi_legal_mcp.tools import get_repo_path
 from saudi_legal_mcp.tools.arabic import normalize_arabic
 from saudi_legal_mcp.tools.article_numbers import parse_arabic_article_number
-from saudi_legal_mcp.tools.catalog import instrument_effective_date
+from saudi_legal_mcp.tools.catalog import catalog_entries, instrument_effective_date
 from saudi_legal_mcp.tools.fts import (
     clear_fts_cache,
     count_token_term_hits,
@@ -53,56 +53,45 @@ from saudi_legal_mcp.tools.provenance import (
     provenance_envelope,
 )
 
-# Source IDs whose primary content is a verbatim corpus.  The hand-written
-# summary remains available for commentary/topic lookup, but is not used as a
-# quote when the corpus answers.
-CORPUS_FILES: dict[str, tuple[str, ...]] = {
-    "labor-law": ("labor-law",),
-    "civil-transactions-law": ("civil-transactions-law",),
+# Source IDs whose primary content is a verbatim corpus, derived dynamically
+# from `catalog.json` (single source of truth).  `pdpl` keeps its merged view
+# over both the statute and its implementing regulation while
+# `pdpl-exec-regulations` is also directly queryable as its own source_id.
+_MULTI_STEM_OVERRIDES: dict[str, tuple[str, ...]] = {
     "pdpl": ("pdpl", "pdpl-exec-regulations"),
-    "commercial-courts": ("commercial-courts",),
-    "commercial-courts-exec-reg": ("commercial-courts-exec-reg",),
-    "companies-law": ("companies-law",),
-    "arbitration-law": ("arbitration-law",),
-    "e-commerce-law": ("e-commerce-law",),
-    "evidence-law": ("evidence-law",),
-    "bankruptcy-law": ("bankruptcy-law",),
-    "whistleblower-protection": ("whistleblower-protection",),
-    "enforcement-law": ("enforcement-law",),
-    "enforcement-exec-reg": ("enforcement-exec-reg",),
-    "pleadings-law": ("pleadings-law",),
-    "pleadings-exec-reg": ("pleadings-exec-reg",),
-    "judicial-costs-law": ("judicial-costs-law",),
-    "judicial-costs-exec-reg": ("judicial-costs-exec-reg",),
-    "labor-exec-reg": ("labor-exec-reg",),
-    "labor-inspection-reg": ("labor-inspection-reg",),
-    "gosi-law": ("gosi-law",),
-    "gosi-exec-reg": ("gosi-exec-reg",),
-    "gosi-law-1421": ("gosi-law-1421",),
-    "saned-law": ("saned-law",),
-    "real-estate-registration-law": ("real-estate-registration-law",),
-    "real-estate-registration-exec-reg": ("real-estate-registration-exec-reg",),
-    "unit-ownership-law": ("unit-ownership-law",),
-    "unit-ownership-exec-reg": ("unit-ownership-exec-reg",),
-    "real-estate-brokerage-law": ("real-estate-brokerage-law",),
-    "off-plan-sales-law": ("off-plan-sales-law",),
-    "non-saudi-property-law": ("non-saudi-property-law",),
-    "vat-law": ("vat-law",),
-    "rett-law": ("rett-law",),
-    "copyright-law": ("copyright-law",),
-    "trademarks-law": ("trademarks-law",),
-    "patents-law-1425": ("patents-law-1425",),
-    "patents-utility-models-law": ("patents-utility-models-law",),
-    "designs-law": ("designs-law",),
-    "plant-varieties-law": ("plant-varieties-law",),
-    "commercial-agency-law": ("commercial-agency-law",),
-    "e-transactions-law": ("e-transactions-law",),
-    "competition-law": ("competition-law",),
-    "legal-profession-law": ("legal-profession-law",),
-    "legal-profession-exec-reg": ("legal-profession-exec-reg",),
-    "sports-law": ("sports-law",),
-    "aml-law": ("aml-law",),
 }
+
+
+def _build_corpus_files() -> dict[str, tuple[str, ...]]:
+    mapping: dict[str, tuple[str, ...]] = {}
+    for entry in catalog_entries():
+        if entry.get("content_status") != "official_verbatim_local":
+            continue
+        stem = str(entry.get("corpus_stem") or "").strip()
+        if not stem:
+            continue
+        runtime_id = str(
+            entry.get("runtime_source_id") or entry.get("document_id") or ""
+        ).strip()
+        if not runtime_id:
+            continue
+        existing = mapping.get(runtime_id, ())
+        if stem not in existing:
+            mapping[runtime_id] = existing + (stem,)
+    for runtime_id, stems in _MULTI_STEM_OVERRIDES.items():
+        if runtime_id in mapping or any(stems):
+            merged: list[str] = []
+            for st in stems:
+                if st not in merged:
+                    merged.append(st)
+            for st in mapping.get(runtime_id, ()):
+                if st not in merged:
+                    merged.append(st)
+            mapping[runtime_id] = tuple(merged)
+    return dict(sorted(mapping.items()))
+
+
+CORPUS_FILES: dict[str, tuple[str, ...]] = _build_corpus_files()
 
 _EXPLICIT_ART_ID_PART = (
     r"[0-9٠-٩]{1,4}"

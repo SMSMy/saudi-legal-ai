@@ -33,22 +33,20 @@ def test_vague_limitation_queries_yield_no_unrelated_quotes():
 
 
 def test_hint_anchored_quote_survives_alone():
-    """'المادة 24 خمس سنوات' keeps ONLY the corroborated quote; unanchored
-    candidates in the top-3 BM25 pool are dropped, and canceled articles
-    (such as 50/54 in MOJ consolidated commercial-courts) never enter the pool."""
+    """'المادة 24 خمس سنوات' keeps ONLY the requested explicit quote via
+    corpus-first isolation; no summary_supplement is appended on verbatim_corpus."""
     result = search_legal_provision("المادة 24 خمس سنوات", "commercial-courts")
     quoted = [q.get("article") for q in result.get("quotes", [])]
-    assert quoted == ["24"], f"expected anchored ['24'], got {quoted}"
-    dropped = result.get("dropped_unanchored_quotes")
-    assert dropped and len(dropped) == 2
+    assert quoted == ["24"], f"expected ['24'], got {quoted}"
+    dropped = result.get("dropped_unanchored_quotes") or []
     assert "24" not in dropped
     assert not ({"50", "54"} & set(dropped))
-    assert result.get("summary_supplement") is True
+    assert result.get("summary_supplement") is False
 
 
 def test_civil_golden_query_untouched_by_gate():
-    """Gate-inactivity pin: the civil golden query has no topical summary
-    majority (top-1 conf 0.45), so keyword recall must be preserved verbatim."""
+    """Gate-inactivity pin: the civil golden query keeps Art 295 in top-3
+    without summary_supplement."""
     result = search_legal_provision(
         "متى لا تسمع الدعوى على المنكر في الحقوق بعد عشر سنوات ومتى ينقضي الحق بالتقادم المدني",
         "civil-transactions-law",
@@ -60,31 +58,31 @@ def test_civil_golden_query_untouched_by_gate():
     assert result.get("summary_supplement", False) is False
 
 
-def test_merge_rule_decisive_summary_rides_along():
-    """Reported Q7 displacement: art-156 quote alone never says 'no minimum'.
-    After C2a the decisive LLC summary section rides along, both labeled."""
+def test_verbatim_corpus_does_not_attach_summary_supplement():
+    """Slice 1 decoupling: verbatim_corpus returns official verbatim quotes
+    only — never appends hand-written summary sections."""
     result = search_legal_provision(
         "هل يوجد حد أدنى لرأس مال الشركة ذات المسؤولية المحدودة",
         "companies-law",
     )
     quoted = [q.get("article") for q in result.get("quotes", [])]
     assert "156" in quoted
-    assert result.get("summary_supplement") is True
+    assert result.get("summary_supplement") is False
     origins = [s.get("text_origin") for s in result.get("matched_sections", [])]
-    assert "hand_written_summary" in origins
+    assert "hand_written_summary" not in origins
     assert "official_verbatim" in origins
-    bodies = " ".join(s.get("body", "") for s in result.get("matched_sections", []))
-    assert "حد أدنى" in bodies
 
 
 def test_unknown_source_id_suggests_correction():
-    """Q4-UX: the pdpl-exec-regulations FILE stem is not a source_id;
-    the error must suggest pdpl instead of dead-ending."""
+    """Q4-UX + Slice 1: `pdpl-exec-regulations` is now a valid source_id;
+    close typos like `pdpl-exec-reg` suggest correction instead of dead-ending."""
+    valid_res = search_legal_provision("تسرب", "pdpl-exec-regulations")
+    assert "error" not in valid_res
     for call in (
-        lambda: search_legal_provision("تسرب", "pdpl-exec-regulations"),
-        lambda: read_source("pdpl-exec-regulations"),
+        lambda: search_legal_provision("تسرب", "pdpl-exec-reg"),
+        lambda: read_source("pdpl-exec-reg"),
     ):
         result = call()
         assert "error" in result
-        assert result.get("did_you_mean") == ["pdpl"], result
-        assert "pdpl" in result.get("valid_options", [])
+        assert "pdpl-exec-regulations" in (result.get("did_you_mean") or []), result
+        assert "pdpl-exec-regulations" in result.get("valid_options", [])

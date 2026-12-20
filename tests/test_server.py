@@ -114,6 +114,7 @@ def test_list_legal_domains_reports_provenance_distribution_not_verified_count()
         "patents-law-1425",
         "patents-utility-models-law",
         "pdpl",
+        "pdpl-exec-regulations",
         "plant-varieties-law",
         "pleadings-exec-reg",
         "pleadings-law",
@@ -161,6 +162,7 @@ def test_list_legal_domains_reports_provenance_distribution_not_verified_count()
     assert coverage["aml-law"]["article_count"] == 52
     assert coverage["civil-transactions-law"]["article_count"] == 721
     assert coverage["pdpl"]["article_count"] == 43 + 38
+    assert coverage["pdpl-exec-regulations"]["article_count"] == 38
     assert coverage["commercial-courts"]["article_count"] == 96
     assert coverage["commercial-courts-exec-reg"]["article_count"] == 281
     assert coverage["companies-law"]["article_count"] == 281

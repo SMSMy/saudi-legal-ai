@@ -1,0 +1,14 @@
+{
+  "id": "pdpl-exec-regulations",
+  "path": "sources/pdpl-exec-regulations.md",
+  "sha256": "65ff8938658a191fef13b8fbec9d57f88dca8356507782c26245a5f69ddcabd3",
+  "generated_at": "2026-12-20T14:58:55.418987+00:00",
+  "metadata_status": "needs_review",
+  "verification_status": "unverified",
+  "verified_by": null,
+  "verified_at": null,
+  "verification_scope": [],
+  "review_due_at": null,
+  "review_notes": null,
+  "approval_commit": null
+}

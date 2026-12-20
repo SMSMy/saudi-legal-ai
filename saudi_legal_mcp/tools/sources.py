@@ -76,65 +76,21 @@ def validate_before_register(filepath: Path) -> tuple[bool, str]:
 
 
 # ---------------------------------------------------------------------------
-# VALID_REGULATIONS — every entry here MUST have a corresponding .md file
-# in sources/ that passes validate_before_register()
+# VALID_REGULATIONS — derived dynamically from `catalog.json` (single source
+# of truth); every entry corresponds to a validated `runtime_source_id`.
 # ---------------------------------------------------------------------------
 
-VALID_REGULATIONS: set[str] = {
-    "aml-law",                   # ← Final Gaps Wave (MOJ M/20 1439H consolidated through M/223 1447H)
-    "arbitration-law",
-    "bankruptcy-law",
-    "civil-transactions-law",
-    "commercial-agency-law",     # ← Final Gaps Wave (BOE Decree 11 1382H — closes D-022 gap)
-    "commercial-courts",
-    "commercial-courts-exec-reg", # ← Litigation Wave (MOJ Decision 8344 1441H)
-    "companies-law",
-    "competition-law",           # ← Final Gaps Wave (BOE m/75 1440H — upgraded to verbatim)
-    "copyright-law",             # ← Wave W-S2 (UQN p=28845, new 1447H/2026 Copyright Law)
-    "designs-law",               # ← Wave W-S2 (UQN 4002502, new 1448H/2026 Designs Law — D-032)
-    "e-commerce-law",
-    "e-transactions-law",        # ← Final Gaps Wave (BOE m/18 1428H — closes D-022 gap)
-    "enforcement-exec-reg",      # ← Litigation Wave (MOJ Decision 617 1448H)
-    "enforcement-law",           # ← Wave G1 (BOE m/237 1447H)
-    "evidence-law",
-    "fifa-rstp",
-    "gosi-exec-reg",             # ← Wave G4 (UQN Decision 230/Taminat 1445H)
-    "gosi-law",                  # ← Wave G4 (BOE m/273 1445H — new entrants)
-    "gosi-law-1421",             # ← Wave G4 (BOE m/33 1421H — existing contributors)
-    "intellectual-property-law", # ← SAIP IP cluster navigation hub (reference_resource, D-019)
-    "judicial-costs-exec-reg",   # ← Litigation Wave (BOE Cabinet Dec 519 1443H)
-    "judicial-costs-law",        # ← Litigation Wave (BOE m/16 1443H)
-    "labor-exec-reg",            # ← Wave G3 (HRSD Decision 115921 1446H / 2025 PDF)
-    "labor-inspection-reg",      # ← Wave G3 (BOE Cabinet Dec 264 1428H)
-    "labor-law",
-    "legal-profession-exec-reg", # ← Final Gaps Wave (MOJ Decision 676 1446H)
-    "legal-profession-law",      # ← Final Gaps Wave (MOJ m/38 1422H consolidated through m/21 1447H)
-    "non-saudi-property-law",    # ← Wave G6 (BOE m/14 1447H — replaces m/15 1421H)
-    "off-plan-sales-law",        # ← Wave G6 (BOE m/44 1445H — Wafi)
-    "open-data-judicial-sources",
-    "patents-law-1425",          # ← Wave W-S2 (BOE m/27 1425H — active during transition)
-    "patents-utility-models-law",# ← Wave W-S2 (UQN 4002498, new 1448H/2026 — D-032)
-    "pdpl",
-    "plant-varieties-law",       # ← Wave W-S2 (UQN 4002500, new 1448H/2026 — D-032)
-    "pleadings-exec-reg",        # ← Litigation Wave (MOJ Decision 39933/512)
-    "pleadings-law",             # ← Wave G2 (BOE m/1 1435H)
-    "real-estate-arbitration-reac",
-    "real-estate-brokerage-law",         # ← Wave G6 (BOE m/130 1443H)
-    "real-estate-registration-exec-reg", # ← Wave G6 (MOJ REGA Dec 20/1/T/22)
-    "real-estate-registration-law",      # ← Wave G6 (BOE m/91 1443H / m/123 1447H)
-    "regulation-index",
-    "rett-law",                  # ← Wave G5 (BOE m/84 1446H — Real Estate Transaction Tax)
-    "saned-law",                 # ← Wave G4 (BOE m/18 1435H — SANED)
-    "saudi-laws",
-    "sports-law",                # ← Final Gaps Wave (UQN p=28707, Royal Decree m/121 1447H — closes G7)
-    "sports-law-saff",
-    "trademarks-law",            # ← Wave W-S2 (BOE m/51 1435H — GCC Trademarks Law)
-    "unit-ownership-exec-reg",   # ← Wave G6 (MOJ Ministerial Dec 168 1441H)
-    "unit-ownership-law",        # ← Wave G6 (BOE m/85 1441H)
-    "vat-law",                   # ← Wave G5 (BOE m/113 1438H / A/638 1441H — VAT Law)
-    "whistleblower-protection",
-    "zatca-e-invoicing",         # ← previously unregistered (file existed)
-}
+def _build_valid_regulations() -> set[str]:
+    from saudi_legal_mcp.tools.catalog import catalog_entries
+
+    return {
+        str(entry["runtime_source_id"]).strip()
+        for entry in catalog_entries()
+        if str(entry.get("runtime_source_id") or "").strip()
+    }
+
+
+VALID_REGULATIONS: set[str] = _build_valid_regulations()
 
 # Legal fields that must NEVER be auto-populated — require human verification
 _LEGAL_FIELDS = frozenset({
@@ -260,9 +216,17 @@ def _build_corpus_overview_markdown(
     if temporal:
         lines.append("## قواعد التوجيه الزمني")
         for rule in temporal:
-            cutoff = rule.get("cutoff_iso") or ""
-            guide = rule.get("guidance_ar") or ""
-            prefix = f"تاريخ الفصل `{cutoff}`: " if cutoff else ""
+            title = (rule.get("title_ar") or rule.get("rule_id") or "").strip()
+            cutoff = (rule.get("cutoff_iso") or "").strip()
+            guide = (rule.get("rule_ar") or rule.get("guidance_ar") or "").strip()
+            if title and cutoff:
+                prefix = f"**{title}** (تاريخ الفصل `{cutoff}`): "
+            elif title:
+                prefix = f"**{title}**: "
+            elif cutoff:
+                prefix = f"تاريخ الفصل `{cutoff}`: "
+            else:
+                prefix = ""
             lines.append(f"- {prefix}{guide}")
         lines.append("")
 
@@ -513,18 +477,6 @@ def read_source(
             "disclaimer": DISCLAIMER,
         }
 
-    source_path: Path = get_repo_path() / "sources" / f"{regulation}.md"
-    if not source_path.exists():
-        return {
-            "error": f"Source file not found: {source_path.name}",
-            "source_id": regulation,
-            "disclaimer": DISCLAIMER,
-        }
-
-    # Load manifest if available (populated in step 3)
-    manifest = _load_manifest(regulation)
-    verification_status = manifest.get("verification_status", "unverified") if manifest else "unverified"
-
     from saudi_legal_mcp.tools.catalog import (
         allows_verbatim_quotes,
         paired_instruments,
@@ -532,6 +484,10 @@ def read_source(
         temporal_routing_rules,
     )
     from saudi_legal_mcp.tools.corpus import has_corpus
+
+    # Load manifest if available (populated in step 3)
+    manifest = _load_manifest(regulation)
+    verification_status = manifest.get("verification_status", "unverified") if manifest else "unverified"
 
     corpus_backed = has_corpus(regulation) and allows_verbatim_quotes(regulation)
     if corpus_backed and not allow_legacy_summary:
@@ -542,6 +498,14 @@ def read_source(
             include_content=include_content,
             max_chars=max_chars,
         )
+
+    source_path: Path = get_repo_path() / "sources" / f"{regulation}.md"
+    if not source_path.exists():
+        return {
+            "error": f"Source file not found: {source_path.name}",
+            "source_id": regulation,
+            "disclaimer": DISCLAIMER,
+        }
 
     full_text = source_path.read_text(encoding="utf-8")
     document = document_reference(full_text)

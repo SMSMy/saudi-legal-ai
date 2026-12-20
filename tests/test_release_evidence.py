@@ -17,9 +17,9 @@ def test_sources_count_actual():
 
     counts = gre._count_sources_by_status()
     assert sum(counts.values()) == len(VALID_REGULATIONS)
-    assert sum(counts.values()) == 53
+    assert sum(counts.values()) == 54
     assert counts["field_tested"] == 20
-    assert counts["unverified"] == 33  # G1/G2 + Litigation + G3/G4 + G6 + G5/W-S2 + Final Gaps (not auto-promoted)
+    assert counts["unverified"] == 34  # +pdpl-exec-regulations direct runtime_source_id (not auto-promoted)
     assert counts["verified"] == 0
 
 

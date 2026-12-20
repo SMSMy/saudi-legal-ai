@@ -89,5 +89,14 @@
     "expected_answer_contains": ["حساسة", "بيومترية", "صحة"],
     "should_abstain": false,
     "difficulty": "factual"
+  },
+  {
+    "id": "pdpl-exec-001",
+    "question": "أين توجد الوثيقة الرسمية للائحة التنفيذية لنظام حماية البيانات الشخصية؟",
+    "expected_source_id": "pdpl-exec-regulations",
+    "expected_section_hint": "الوثيقة الرسمية",
+    "expected_answer_contains": ["اللائحة التنفيذية", "حماية البيانات الشخصية"],
+    "should_abstain": false,
+    "difficulty": "factual"
   }
 ]

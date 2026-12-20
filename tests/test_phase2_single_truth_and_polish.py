@@ -101,6 +101,26 @@ def test_get_regulation_source_surfaces_paired_instruments_and_temporal_routing(
     rule_ids = {r["rule_id"] for r in gosi["temporal_routing"]}
     assert "gosi_dual_regime_2024" in rule_ids
     assert "2024-07-03" in gosi["content"]
+    assert "م/33" in gosi["content"] and "م/273" in gosi["content"]
+
+
+def test_verbatim_corpus_retrieval_decoupled_from_summary_files(monkeypatch):
+    """Slice 1: modifying or disabling summary search must not affect
+    `search_legal_provision` on verbatim corpus sources."""
+    from saudi_legal_mcp.tools import reasoning as rmod
+
+    def boom(*args, **kwargs):
+        raise AssertionError("verbatim_corpus must never call summary helpers")
+
+    monkeypatch.setattr(rmod, "_summary_search", boom)
+    monkeypatch.setattr(rmod, "_extract_article_hints", boom)
+    monkeypatch.setattr(rmod, "_summary_top_section", boom)
+
+    res = rmod.search_legal_provision("كيف تحسب مكافأة نهاية الخدمة؟", "labor-law")
+    assert res["insufficient_evidence"] is False
+    assert res["retrieval_scope"] == "verbatim_corpus"
+    assert res["summary_supplement"] is False
+    assert any(q["id"] == "labor-law/art-84" for q in res["quotes"])
 
 
 def test_corpus_source_suppresses_legacy_summary_section_and_extracts_overview_section():

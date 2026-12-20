@@ -192,41 +192,17 @@ def _handle_not_yet_effective(
         return _finalize_provision_response(blocked_res, source_id)
 
     effective_query = strip_source_law_names(query, source_id)
-    hints = _extract_article_hints(effective_query, source_id)
     upcoming_articles = [
         a for a in search_articles(
             effective_query,
             source_id,
             limit=max_sections,
-            article_hints=hints,
+            article_hints=None,
             include_upcoming=True,
             as_of=as_of,
         )
         if _is_upcoming_article(a, as_of=as_of)
     ]
-    dropped_unanchored_up: list[str] = []
-    top_section_up, top_confidence_up = _summary_top_section(effective_query, source_id)
-    if (
-        top_section_up
-        and summary_section_is_clean(top_section_up)
-        and top_confidence_up >= _ANCHOR_MIN_CONFIDENCE
-    ):
-        anchor_nums = _article_numbers_in_text(
-            f"{top_section_up.get('heading', '')}\n{top_section_up.get('body', '')}"
-        ) | _explicit_article_numbers(query)
-        if anchor_nums:
-            kept_up = [
-                a for a in upcoming_articles
-                if str(a.get("article", "")).strip() in anchor_nums
-            ]
-            if kept_up:
-                dropped_unanchored_up = [
-                    str(a.get("article", "")).strip()
-                    for a in upcoming_articles
-                    if str(a.get("article", "")).strip() not in anchor_nums
-                ]
-                upcoming_articles = kept_up
-
     if not upcoming_articles:
         return None
 
@@ -242,7 +218,7 @@ def _handle_not_yet_effective(
         "citation_note": None,
         "excluded_low_confidence_count": 0,
         "retrieval_scope": "upcoming_not_yet_effective",
-        "dropped_unanchored_quotes": dropped_unanchored_up,
+        "dropped_unanchored_quotes": [],
         "summary_supplement": False,
     }
     result_up.update(corpus_envelope(source_id, quotes, as_of=as_of))
@@ -347,18 +323,20 @@ def search_legal_provision(
     if require_in_force is None:
         require_in_force = requests_current_in_force(query)
 
-    source_path = get_repo_path() / "sources" / f"{source_id}.md"
-    if not source_path.exists():
-        return {
-            "error": f"Source file not found: {source_path.name}",
-            "source_id": source_id,
-            "disclaimer": DISCLAIMER,
-        }
-
     inst_status = source_effective_status(source_id, as_of=as_of)
     effective_query = strip_source_law_names(query, source_id)
+    corpus_backed = prefer_corpus and has_corpus(source_id) and allows_verbatim_quotes(source_id)
 
-    if prefer_corpus and has_corpus(source_id) and allows_verbatim_quotes(source_id):
+    if not corpus_backed:
+        source_path = get_repo_path() / "sources" / f"{source_id}.md"
+        if not source_path.exists():
+            return {
+                "error": f"Source file not found: {source_path.name}",
+                "source_id": source_id,
+                "disclaimer": DISCLAIMER,
+            }
+
+    if corpus_backed:
         if inst_status["not_yet_effective"]:
             upcoming_resp = _handle_not_yet_effective(
                 query=query,
@@ -412,12 +390,13 @@ def search_legal_provision(
                     canceled_articles=explicit_canceled,
                 )
 
-        hints = _extract_article_hints(effective_query, source_id)
+        # Slice 1 decoupling: verbatim_corpus never consults hand-written
+        # `sources/*.md` summaries for hints, anchoring, or supplements.
         raw_articles, dominance_pruned = search_articles_with_meta(
             effective_query,
             source_id,
             limit=max_sections,
-            article_hints=hints,
+            article_hints=None,
             as_of=as_of,
         )
         articles = [
@@ -428,7 +407,6 @@ def search_legal_provision(
         dropped_unanchored: list[str] = [
             num for num in dominance_pruned if num not in explicit_numbers
         ]
-        summary_supplement = False
         stale = (
             []
             if explicit_operative
@@ -455,49 +433,10 @@ def search_legal_provision(
                     stale_articles=stale,
                 )
 
-        top_section, top_confidence = _summary_top_section(effective_query, source_id)
-        strong_corpus_lead = bool(
-            articles and not explicit_numbers
-            and float(articles[0].get("_bm25_score", 0.0)) >= 8.0
-            and float(articles[0].get("_term_coverage", 0.0)) >= 0.50
-        )
-        if (
-            top_section
-            and summary_section_is_clean(top_section)
-            and top_confidence >= _ANCHOR_MIN_CONFIDENCE
-            and not strong_corpus_lead
-        ):
-            anchor_numbers = _article_numbers_in_text(
-                f"{top_section.get('heading', '')}\n{top_section.get('body', '')}"
-            ) | _explicit_article_numbers(query)
-            if anchor_numbers:
-                kept = [
-                    a for a in articles
-                    if str(a.get("article", "")).strip() in anchor_numbers
-                ]
-                # v0.8.3 — never wipe valid corpus hits when the summary anchor
-                # matches none of them (e.g. off-topic limitation anchor on a
-                # monetary-threshold query); only anchor on a non-empty subset.
-                if kept:
-                    for a in articles:
-                        num = str(a.get("article", "")).strip()
-                        if num not in anchor_numbers and num not in dropped_unanchored:
-                            dropped_unanchored.append(num)
-                    articles = kept
-
         articles, dropped_unanchored = _restrict_explicit_articles(articles, explicit_numbers, dropped_unanchored)
         if articles:
             quotes = [article_record(article, as_of=as_of) for article in articles]
             matched_sections = _quote_matched_sections(quotes, articles)
-            if (
-                top_confidence >= MATCH_CONFIDENCE_THRESHOLD
-                and top_section
-                and str(top_section.get("body", "")).strip()
-                and summary_supplement_allowed(top_section, effective_query, quotes, explicit_numbers)
-            ):
-                matched_sections.append(dict(top_section))
-                summary_supplement = True
-
             result = {
                 "source_id": source_id,
                 "query": query,
@@ -510,7 +449,7 @@ def search_legal_provision(
                 "excluded_low_confidence_count": 0,
                 "retrieval_scope": "verbatim_corpus",
                 "dropped_unanchored_quotes": dropped_unanchored,
-                "summary_supplement": summary_supplement,
+                "summary_supplement": False,
             }
             result.update(corpus_envelope(source_id, quotes, as_of=as_of))
             _attach_explicit_notices(
@@ -526,6 +465,34 @@ def search_legal_provision(
                 stale_fallback=bool(explicit_stale),
             )
             return _finalize_provision_response(result, source_id)
+
+        # Fail closed on verbatim corpus miss — never fall back to stale
+        # hand-written Markdown summaries when an official corpus exists.
+        no_match = {
+            "source_id": source_id,
+            "query": query,
+            "matched_sections": [],
+            "total_matched": 0,
+            "insufficient_evidence": True,
+            "placeholder_warning": None,
+            "placeholder_dominated": False,
+            "citation_note": None,
+            "excluded_low_confidence_count": 0,
+            "retrieval_scope": "verbatim_corpus_no_match",
+            "dropped_unanchored_quotes": dropped_unanchored,
+            "summary_supplement": False,
+            "amendment_notices": [],
+            **corpus_envelope(source_id, [], as_of=as_of),
+        }
+        no_match["agent_retrieval_mode"] = browser_optional_guidance(
+            source_id,
+            has_verbatim_quotes=False,
+            insufficient_evidence=True,
+            stale_fallback=False,
+            not_yet_effective=inst_status["not_yet_effective"],
+            effective_on_iso=inst_status["effective_on_iso"],
+        )
+        return _finalize_provision_response(no_match, source_id)
 
     # ── Summary fallback ────────────────────────────────────────────────────
     effective_confidence_gate = apply_confidence_gate or (

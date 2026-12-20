@@ -338,10 +338,10 @@
     },
     {
       "document_id": "pdpl-exec-regulations",
-      "runtime_source_id": "pdpl",
+      "runtime_source_id": "pdpl-exec-regulations",
       "watch_registry_id": "pdpl_exec_regs",
       "corpus_stem": "pdpl-exec-regulations",
-      "summary_file": "sources/pdpl.md",
+      "summary_file": "sources/pdpl-exec-regulations.md",
       "title_ar": "اللائحة التنفيذية لنظام حماية البيانات الشخصية",
       "title_en": "PDPL Implementing Regulation",
       "decree": "قرار رئيس مجلس إدارة سدايا رقم (298/م/ق) بتاريخ 1445/02/22هـ",
