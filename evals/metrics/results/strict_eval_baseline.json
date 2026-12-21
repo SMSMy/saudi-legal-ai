@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "run_at": "2026-12-20T21:37:04.066240+00:00",
+  "run_at": "2026-12-21T02:10:34.536578+00:00",
   "cases_path": "evals/strict/cases.json",
   "metric_definitions": {
     "exact_article_top1": "Fraction of exact_article cases where quotes[0]['id'] is in expected_article_ids and is_operative is True.",
@@ -42,8 +42,8 @@
         "passed": 16
       }
     },
-    "total_quotes_evaluated": 126,
-    "honest_quotes_evaluated": 126
+    "total_quotes_evaluated": 124,
+    "honest_quotes_evaluated": 124
   },
   "metrics": {
     "exact_article_top1": 1.0,
@@ -57,8 +57,8 @@
     "old_vs_amended_pass_rate": 1.0,
     "citation_honesty_rate": 1.0,
     "overall_strict_pass_rate": 1.0,
-    "avg_response_time_ms": 19.2,
-    "p95_response_time_ms": 70.75
+    "avg_response_time_ms": 19.58,
+    "p95_response_time_ms": 63.48
   },
   "by_case": [
     {
@@ -84,7 +84,7 @@
       "abstention_false_quote": false,
       "quotes_total": 1,
       "quotes_honest": 1,
-      "response_time_ms": 82.83,
+      "response_time_ms": 106.22,
       "failures": []
     },
     {
@@ -112,7 +112,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 7.7,
+      "response_time_ms": 7.25,
       "failures": []
     },
     {
@@ -140,7 +140,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 6.74,
+      "response_time_ms": 5.94,
       "failures": []
     },
     {
@@ -183,7 +183,7 @@
       "returned_article_ids": [
         "labor-law/art-109",
         "labor-law/art-114",
-        "labor-law/art-111"
+        "labor-law/art-85"
       ],
       "expected_article_ids": [
         "labor-law/art-109"
@@ -196,7 +196,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 6.96,
+      "response_time_ms": 6.72,
       "failures": []
     },
     {
@@ -222,7 +222,7 @@
       "abstention_false_quote": false,
       "quotes_total": 1,
       "quotes_honest": 1,
-      "response_time_ms": 8.63,
+      "response_time_ms": 8.34,
       "failures": []
     },
     {
@@ -250,7 +250,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 56.5,
+      "response_time_ms": 63.48,
       "failures": []
     },
     {
@@ -278,7 +278,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 5.47,
+      "response_time_ms": 5.76,
       "failures": []
     },
     {
@@ -291,8 +291,7 @@
       "top1_hit": true,
       "top3_hit": true,
       "returned_article_ids": [
-        "pdpl/art-35",
-        "pdpl-exec-regulations/art-22"
+        "pdpl/art-35"
       ],
       "expected_article_ids": [
         "pdpl/art-35"
@@ -303,9 +302,9 @@
       "stale_text_leaked": false,
       "deferred_in_force_leaked": false,
       "abstention_false_quote": false,
-      "quotes_total": 2,
-      "quotes_honest": 2,
-      "response_time_ms": 5.17,
+      "quotes_total": 1,
+      "quotes_honest": 1,
+      "response_time_ms": 5.05,
       "failures": []
     },
     {
@@ -318,8 +317,7 @@
       "top1_hit": true,
       "top3_hit": true,
       "returned_article_ids": [
-        "commercial-courts/art-19",
-        "commercial-courts/art-67"
+        "commercial-courts/art-19"
       ],
       "expected_article_ids": [
         "commercial-courts/art-19"
@@ -330,9 +328,9 @@
       "stale_text_leaked": false,
       "deferred_in_force_leaked": false,
       "abstention_false_quote": false,
-      "quotes_total": 2,
-      "quotes_honest": 2,
-      "response_time_ms": 35.06,
+      "quotes_total": 1,
+      "quotes_honest": 1,
+      "response_time_ms": 43.66,
       "failures": []
     },
     {
@@ -358,7 +356,7 @@
       "abstention_false_quote": false,
       "quotes_total": 1,
       "quotes_honest": 1,
-      "response_time_ms": 5.51,
+      "response_time_ms": 5.09,
       "failures": []
     },
     {
@@ -384,7 +382,7 @@
       "abstention_false_quote": false,
       "quotes_total": 1,
       "quotes_honest": 1,
-      "response_time_ms": 45.38,
+      "response_time_ms": 47.12,
       "failures": []
     },
     {
@@ -410,7 +408,7 @@
       "abstention_false_quote": false,
       "quotes_total": 1,
       "quotes_honest": 1,
-      "response_time_ms": 13.42,
+      "response_time_ms": 10.13,
       "failures": []
     },
     {
@@ -438,7 +436,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 130.19,
+      "response_time_ms": 136.47,
       "failures": []
     },
     {
@@ -465,7 +463,7 @@
       "abstention_false_quote": false,
       "quotes_total": 2,
       "quotes_honest": 2,
-      "response_time_ms": 17.41,
+      "response_time_ms": 15.78,
       "failures": []
     },
     {
@@ -493,7 +491,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 13.05,
+      "response_time_ms": 12.53,
       "failures": []
     },
     {
@@ -521,7 +519,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 99.66,
+      "response_time_ms": 82.45,
       "failures": []
     },
     {
@@ -549,7 +547,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 34.71,
+      "response_time_ms": 20.94,
       "failures": []
     },
     {
@@ -577,7 +575,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 45.59,
+      "response_time_ms": 32.74,
       "failures": []
     },
     {
@@ -603,7 +601,7 @@
       "abstention_false_quote": false,
       "quotes_total": 1,
       "quotes_honest": 1,
-      "response_time_ms": 29.48,
+      "response_time_ms": 37.57,
       "failures": []
     },
     {
@@ -630,7 +628,7 @@
       "abstention_false_quote": false,
       "quotes_total": 2,
       "quotes_honest": 2,
-      "response_time_ms": 21.69,
+      "response_time_ms": 23.9,
       "failures": []
     },
     {
@@ -658,7 +656,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 22.08,
+      "response_time_ms": 19.61,
       "failures": []
     },
     {
@@ -686,7 +684,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 15.34,
+      "response_time_ms": 21.86,
       "failures": []
     },
     {
@@ -714,7 +712,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 70.75,
+      "response_time_ms": 30.43,
       "failures": []
     },
     {
@@ -742,7 +740,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 4.2,
+      "response_time_ms": 4.33,
       "failures": []
     },
     {
@@ -770,7 +768,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 6.44,
+      "response_time_ms": 6.16,
       "failures": []
     },
     {
@@ -798,7 +796,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 46.75,
+      "response_time_ms": 45.29,
       "failures": []
     },
     {
@@ -826,7 +824,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 34.83,
+      "response_time_ms": 32.33,
       "failures": []
     },
     {
@@ -854,7 +852,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 5.81,
+      "response_time_ms": 5.84,
       "failures": []
     },
     {
@@ -882,7 +880,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 15.85,
+      "response_time_ms": 15.03,
       "failures": []
     },
     {
@@ -910,7 +908,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 7.38,
+      "response_time_ms": 7.4,
       "failures": []
     },
     {
@@ -938,7 +936,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 5.34,
+      "response_time_ms": 5.11,
       "failures": []
     },
     {
@@ -966,7 +964,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 5.98,
+      "response_time_ms": 5.95,
       "failures": []
     },
     {
@@ -993,7 +991,7 @@
       "abstention_false_quote": false,
       "quotes_total": 2,
       "quotes_honest": 2,
-      "response_time_ms": 10.48,
+      "response_time_ms": 15.3,
       "failures": []
     },
     {
@@ -1020,7 +1018,7 @@
       "abstention_false_quote": false,
       "quotes_total": 2,
       "quotes_honest": 2,
-      "response_time_ms": 9.62,
+      "response_time_ms": 18.68,
       "failures": []
     },
     {
@@ -1050,7 +1048,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 21.64,
+      "response_time_ms": 26.46,
       "failures": []
     },
     {
@@ -1078,7 +1076,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 10.12,
+      "response_time_ms": 10.57,
       "failures": []
     },
     {
@@ -1106,7 +1104,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 9.24,
+      "response_time_ms": 9.01,
       "failures": []
     },
     {
@@ -1128,7 +1126,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 1.81,
+      "response_time_ms": 1.93,
       "failures": []
     },
     {
@@ -1150,7 +1148,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 22.88,
+      "response_time_ms": 30.89,
       "failures": []
     },
     {
@@ -1172,7 +1170,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 6.68,
+      "response_time_ms": 6.19,
       "failures": []
     },
     {
@@ -1194,7 +1192,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 15.22,
+      "response_time_ms": 14.06,
       "failures": []
     },
     {
@@ -1216,7 +1214,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 4.95,
+      "response_time_ms": 13.68,
       "failures": []
     },
     {
@@ -1238,7 +1236,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 2.46,
+      "response_time_ms": 6.43,
       "failures": []
     },
     {
@@ -1260,7 +1258,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 2.37,
+      "response_time_ms": 6.83,
       "failures": []
     },
     {
@@ -1282,7 +1280,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 2.16,
+      "response_time_ms": 2.06,
       "failures": []
     },
     {
@@ -1304,7 +1302,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 1.34,
+      "response_time_ms": 1.26,
       "failures": []
     },
     {
@@ -1326,7 +1324,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 4.81,
+      "response_time_ms": 4.9,
       "failures": []
     },
     {
@@ -1348,7 +1346,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 3.26,
+      "response_time_ms": 3.22,
       "failures": []
     },
     {
@@ -1370,7 +1368,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 2.96,
+      "response_time_ms": 2.97,
       "failures": []
     },
     {
@@ -1392,7 +1390,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 2.75,
+      "response_time_ms": 2.67,
       "failures": []
     },
     {
@@ -1414,7 +1412,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 3.12,
+      "response_time_ms": 2.8,
       "failures": []
     },
     {
@@ -1440,7 +1438,7 @@
       "abstention_false_quote": false,
       "quotes_total": 1,
       "quotes_honest": 1,
-      "response_time_ms": 13.9,
+      "response_time_ms": 13.18,
       "failures": []
     },
     {
@@ -1455,7 +1453,7 @@
       "returned_article_ids": [
         "labor-law/art-53",
         "labor-law/art-54",
-        "labor-law/art-106"
+        "labor-law/art-85"
       ],
       "expected_article_ids": [
         "labor-law/art-53"
@@ -1468,7 +1466,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 4.39,
+      "response_time_ms": 4.31,
       "failures": []
     },
     {
@@ -1496,7 +1494,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 6.3,
+      "response_time_ms": 5.72,
       "failures": []
     },
     {
@@ -1522,7 +1520,7 @@
       "abstention_false_quote": false,
       "quotes_total": 1,
       "quotes_honest": 1,
-      "response_time_ms": 7.89,
+      "response_time_ms": 7.25,
       "failures": []
     },
     {
@@ -1544,7 +1542,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 10.06,
+      "response_time_ms": 25.75,
       "failures": []
     },
     {
@@ -1566,7 +1564,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 9.47,
+      "response_time_ms": 11.38,
       "failures": []
     },
     {
@@ -1594,7 +1592,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 4.73,
+      "response_time_ms": 4.28,
       "failures": []
     },
     {
@@ -1620,7 +1618,7 @@
       "abstention_false_quote": false,
       "quotes_total": 1,
       "quotes_honest": 1,
-      "response_time_ms": 5.54,
+      "response_time_ms": 5.76,
       "failures": []
     },
     {
@@ -1648,7 +1646,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 33.07,
+      "response_time_ms": 31.95,
       "failures": []
     },
     {
@@ -1676,7 +1674,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 24.17,
+      "response_time_ms": 29.37,
       "failures": []
     },
     {
@@ -1704,7 +1702,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 14.39,
+      "response_time_ms": 18.33,
       "failures": []
     },
     {
@@ -1732,7 +1730,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 15.69,
+      "response_time_ms": 15.13,
       "failures": []
     },
     {
@@ -1760,7 +1758,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 28.79,
+      "response_time_ms": 32.84,
       "failures": []
     },
     {
@@ -1788,7 +1786,7 @@
       "abstention_false_quote": false,
       "quotes_total": 3,
       "quotes_honest": 3,
-      "response_time_ms": 41.48,
+      "response_time_ms": 39.13,
       "failures": []
     },
     {
@@ -1810,7 +1808,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 13.71,
+      "response_time_ms": 11.25,
       "failures": []
     },
     {
@@ -1832,7 +1830,7 @@
       "abstention_false_quote": false,
       "quotes_total": 0,
       "quotes_honest": 0,
-      "response_time_ms": 13.47,
+      "response_time_ms": 10.55,
       "failures": []
     }
   ]

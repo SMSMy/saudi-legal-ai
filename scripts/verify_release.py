@@ -1,5 +1,5 @@
 """
-verify_release.py — Legal Release Gate (v0.9.0).
+verify_release.py — Legal Release Gate (v0.9.1).
 
 Single command that runs the release checks in order and stops at the
 first failure:
@@ -8,6 +8,7 @@ first failure:
   2. validate_manifests.py           (SHA/legal-field validation)
   2.5 article_xrefs.json             (build_xrefs.py --check + broken_xrefs == 0)
   2.6 version sync                   (pyproject.toml == __init__.py == README.md == ROADMAP.md)
+  2.7 claim examples PII check       (validate_claim_examples.py — OK with 0 files if empty)
   3. pytest tests/ -q                (must stay green; count must not drop)
   3.5 Phase A golden cases           (stale-wins & ranking hard gate)
   4. strict_eval_runner.py           (Phase 3 strict corpus-first golden eval:
@@ -456,6 +457,9 @@ def main() -> None:
             print(f"  - {vf}", file=sys.stderr)
         sys.exit(1)
     print("[version sync] All version references match [OK]")
+
+    # ── Gate 2.7: statement-of-claim examples anonymization (PII) check ──────
+    _run("claim examples PII check", [py, "scripts/validate_claim_examples.py"], REPO_ROOT)
 
     # ── Gate 3: unit tests ───────────────────────────────────────────────────
     _run("pytest", [py, "-m", "pytest", "tests/", "-q", "--tb=short"], REPO_ROOT)

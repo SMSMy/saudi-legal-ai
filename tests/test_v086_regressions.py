@@ -399,8 +399,10 @@ def test_p2_vague_plural_amount_and_declarative_verbs():
 
 
 def test_readme_current_metrics_match_strict_evidence():
+    from saudi_legal_mcp import __version__
+
     readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-    assert "version-0.9.0-blue" in readme
+    assert f"version-{__version__}-blue" in readme
     assert "100% (68/68)" in readme
     assert "100% Top-1 / 100% Top-3" in readme
     assert "92.9% / 100%" in readme

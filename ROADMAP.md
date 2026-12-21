@@ -38,7 +38,7 @@
 ## الحالة الحالية / Current Status
 
 ```text
-v0.9.0 (أحدث إصدار رسمي موثق في releases/0.9.0-evidence.json)
+v0.9.1 (أحدث إصدار رسمي موثق في releases/0.9.1-evidence.json)
 
 ✅ MCP Integration         7 أدوات افتراضية عبر stdio (+ report_source_issue اختياريًا) — تشمل
                            `search_legal_provision` (مفرد أو عابر للأنظمة عند source_id=None)
@@ -47,26 +47,29 @@ v0.9.0 (أحدث إصدار رسمي موثق في releases/0.9.0-evidence.json)
                            للاقتباس الآن تشمل 7 أنظمة موحّدة منها نظام العمل بعد م/44 من HRSD،
                            و176 مؤجَّلة النفاذ حتى 2027-05-26، و21 معدّلة `base_not_operative`
                            [-82.6% من 121] مع سجل تعديل BOE غير الموحّد، و201 ملغاة معزولة)
+                           (أُعيد فحص ZATCA `vat-exec-regulations` في v0.9.1 ورفُض بصدق لفساد BiDi)
 ✅ Single Source of Truth  اشتقاق `CORPUS_FILES`/`VALID_REGULATIONS` من `catalog.json` + فصل
                            `verbatim_corpus` بالكامل عن `sources/*.md` + ترقية `pdpl-exec-regulations`
 ✅ Article Xrefs Index     فهرس إحالات متبادلة حتمي ثنائي الاتجاه `article_xrefs.json`
-                           (1,554 مادة / 2,566 رابطًا موجهًا / broken_xrefs = 0) مدمج كـ
-                           `related_articles[]` في `get_legal_article` و`search_legal_provision`
+                           (1,554 مادة / 2,566 رابطًا موجهًا / broken_xrefs = 0) مع أولوية علاقات
+                           مُصلَحة في v0.9.1 مدمجة كـ `related_articles[]`
 ✅ Dual-Channel FTS5 v4    قناتان (`exact` + `stem`) مع تجذير عربي خفيف محافظ (`arabic_stem.py`)
-                           و`IDF-First` وOkapi BM25 ممزوج وكاش دائم (`single P95 = 7.87ms`,
-                           `global P95 = 14.88ms`)
+                           و`IDF-First` وOkapi BM25 ممزوج وكاش دائم (`single P95 = 7.34ms`,
+                           `global P95 = 15.68ms`) + `arabic.py` منظَّف بـ A/B (`SYNONYM_GROUPS 18→12`)
+✅ Optional Reranker Hook  نواة `RerankerProtocol` بـ stdlib خالصة (`NoOpReranker` افتراضيًا؛
+                           `[semantic]` معزول خارج `dependencies` بتحميل ONNX محلي فقط وRRF k=60)
 ✅ Decomposed Brief        تفكيك `_brief.py` إلى 4 وحدات (`<= 426` سطرًا) + قوالب JSON
                            (`clarifying_templates.json`) بلا `str.replace` وخفض الزمن الدافئ
                            من 56.06ms إلى 21.75ms (-61.2%)
 ✅ Release Gate            verify_release.py (يشمل Gate 2.5 `article_xrefs`، Gate 2.6 تطابق
-                           الإصدار، Gate 4 `strict`، Gate 4.5 `brief`، Gate 4.6 `holdout`،
-                           وGate 4.7 `holdout_v2`)
+                           الإصدار، Gate 2.7 فحص تجهيل الصحائف PII، Gate 4 `strict`، Gate 4.5
+                           `brief`، Gate 4.6 `holdout`، وGate 4.7 `holdout_v2`)
 ✅ Strict & Brief Evals    `evals/strict/cases.json`: 68/68 (100%؛ exact Top-1 100%, paraphrase
                            92.9%/100%, abstention 100%, old-vs-amended 100%, 0 leaks)
                            `evals/strict/brief_cases.json`: 26/26 (0/13 OOS leaks, 12/12 governing)
 ✅ Holdout Safety Gates    `holdout_cases.json`: 47/50 (94.00%, 0 leaks, 100% honesty/abstention)
-                           `holdout_v2.json`: 30/32 (93.75%, 0 leaks, 100% honesty/abstention)
-                           توثيق شفاف للحالات الـ5 الفائتة في docs/HANDOFF.md دون overfitting
+                           `holdout_v2.json`: 31/32 (96.88%, 0 leaks, 100% honesty/abstention)
+                           توثيق شفاف للحالات الـ4 الفائتة المتبقية في docs/HANDOFF.md دون overfitting
 ⏸  Cloud Distribution      قناة تحديث بيانات موقّعة مستقلة عن `git pull` (GitHub Releases — D-002)
 ⏸  Hosted MCP / Web UI     مؤجلة بقرار صريح (D-008)
 ```
@@ -91,6 +94,7 @@ v0.9.0 (أحدث إصدار رسمي موثق في releases/0.9.0-evidence.json)
 | v0.8.2 | **معالجة نتائج الاختبار الميداني بعد v0.8.1:** إظهار الإصدار المشغَّل في تعليمات MCP وأوصاف الأدوات وحقل `server_version` في الردود (`__init__.py` + `server.py`)؛ ضمان دخول المادة المطلوبة صراحة في `fts._query_pool` ثم حصر `quotes[]` على المادة/المواد المطلوبة فقط في `reasoning.py` عبر `_restrict_explicit_articles` مع حفظ سجل `dropped_unanchored_quotes` (فأصبح البحث عن المادة 164 يعيد `commercial-courts-exec-reg/art-164` فقط)؛ قاعدة توسيع سياقية ثانية في `arabic.py` لتكاليف التقاضي/الأتعاب مع الحكم/النهائية/القطعية/التعويض؛ جمع اقتباسات جميع جمل السيناريو في `_brief.py` ورفع السقف إلى 4 مع تقليم الذيل وحماية أعلى اقتباس لكل مصدر وحدّ 55% للمصادر الإضافية عند وجود صك مقترن (فأصبح سؤال القطعية والمصاريف يعيد المادة 164 مع توضيح مربوط بها بلا ضجيج تنفيذ/أحكام أجنبية/علامات/إفلاس)؛ تضييق محفّزات أسئلتي المادتين 16 و6 وتوسيع محفّزات 164 (سؤالان فقط لسيناريو الشحنة وسؤال واحد لأسئلة القطعية/المصاريف)؛ 4 اختبارات انحدار جديدة و**430 اختباراً ناجحاً** مع تحسّن إعادة الصياغة غير المعجمية Top-1 إلى **64.3%** وثبات بوابات Strict (`56/66 = 84.85%`, `0` تسربات، `100%` صدق استشهاد) وDual Brief (`0/13`، `11/11`) |
 | v0.8.3–v0.8.6 | **تقسية مقاومة Overfitting و`stdio` E2E:** تقليم الهيمنة، حارس المجالات غير المدعومة معكوس القطبية (fail-closed)، مجموعة `holdout_cases.json` صفرية اللمس، تقسيم الأشطر المضغوطة، `require_in_force=True` افتراضيًا، وإظهار التعديل الأحدث فقط في `answer_markdown` (`strict 66/66 = 100%`). |
 | v0.9.0 | **المعمارية الموحدة، التجذير العربي الخفيف، توحيد نظام العمل، وتفكيك `_brief.py`:** (0) تجميد `holdout_v2.json` (32 حالة)؛ (1) اشتقاق السجل ديناميكيًا من `catalog.json` وفصل `verbatim_corpus` عن `sources/*.md` وترقية `pdpl-exec-regulations`؛ (2) `arabic_stem.py` + `Dual-Channel Light-Stem FTS5 v4` + `GlobalFTSIndex` (`source_id=None`)؛ (3) سطح MCP من **7 أدوات** + `get_legal_article` (`O(1) < 5ms`)؛ (4) توحيد `labor-law` حتى `م/44` من HRSD PDF (249 مادة، `base_not_operative: 121 → 21` مع إصلاح اقتطاع المادة 2)؛ (5) تفكيك `_brief.py` إلى 4 وحدات (`<= 426` سطرًا) + `clarifying_templates.json` بلا `str.replace` + حفظ `final_scores` وخفض الزمن الدافئ **`56.06ms → 21.75ms` (`-61.2%`)**؛ (6) `article_xrefs.json` ثنائي الاتجاه (1,554 مادة / 2,566 رابطًا / `broken_xrefs = 0`) + Gate `4.7` (`holdout_v2`) + بوابة تطابق الإصدار + `releases/0.9.0-evidence.json` |
+| v0.9.1 | **صقل الدقة الميدانية، `RerankerProtocol`، وبوابة تجهيل الصحائف:** (1) إصلاح حالات الاختبار الميداني (`CONTEXTUAL_TERM_ALIASES` لـ`labor-law/53`، تقليم الضجيج في `commercial-courts/17`، و`SECONDARY_STEM_PROTECT_RATIO=0.65` لـ`pdpl/35` — `9a05b98`)؛ (2) معايرة بوابة الاستعلامات الطويلة العابرة للأنظمة (`holdout_v2: 30/32 → 31/32` بفتح `hv2-cross-004` دون Overfitting)، تنظيف `arabic.py` بـ A/B (`SYNONYM_GROUPS 18 → 12` وإصلاح `_practice_token_keys`)، وترتيب أولوية `xrefs.py` قبل `seen_targets` (`339ff81`)؛ (3) فحص PDF اللائحة التنفيذية لـ VAT من `zatca.gov.sa` (إيقاف صارم لفساد BiDi/الأقواس، 0 كتابة في `corpus/` — `docs/v0.9.1-vat-probe.md`) + `RerankerProtocol` بـ stdlib خالصة (`NoOpReranker` افتراضيًا؛ `[semantic]` اختياري محلي فقط مع RRF `k=60` وتقرير `docs/v0.9.1-reranker-eval.md` — `af42d13`)؛ (4) `scripts/validate_claim_examples.py` (بوابة `2.7` لفحص PII)، بطاقة `docs/field-test-card-v0.9.1.md`، مزامنة `docs/HANDOFF.md §2`، و`releases/0.9.1-evidence.json` |
 
 ---
 

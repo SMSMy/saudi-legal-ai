@@ -1,5 +1,5 @@
 """
-generate_release_evidence.py — Legal Release Gate evidence bundle (v0.9.0).
+generate_release_evidence.py — Legal Release Gate evidence bundle (v0.9.1).
 
 Produces releases/<version>-evidence.json — the public 'source of truth'
 for a release.  EVERY number is pulled from an actual run:
@@ -20,6 +20,7 @@ for a release.  EVERY number is pulled from an actual run:
   - policy_gates:      match_confidence_threshold imported from live constant;
                        placeholder_dominated_abstention, evidence policy,
                        effective_date_gate_2027, article_xrefs_zero_broken,
+                       claim_examples_pii_clean,
                        strict_eval_zero_leaks,
                        holdout_zero_leaks_honest_citations_and_abstention,
                        holdout_v2_zero_leaks_honest_citations_and_abstention,
@@ -226,6 +227,13 @@ def _verify_evidence_policy_enforced() -> bool:
     return result.get("insufficient_evidence") is True
 
 
+def _verify_claim_examples_clean() -> bool:
+    """BEHAVIORAL proof: statement-of-claim examples pass PII anonymization scan."""
+    from scripts.validate_claim_examples import validate_claim_examples
+
+    return bool(validate_claim_examples().get("ok"))
+
+
 def _read_confidence_threshold() -> float:
     from saudi_legal_mcp.tools.search import MATCH_CONFIDENCE_THRESHOLD
 
@@ -289,6 +297,7 @@ def build_evidence() -> dict:
             "all_claims_require_evidence_or_insufficient_evidence": _verify_evidence_policy_enforced(),
             "effective_date_gate_2027": _verify_effective_date_gate_fires(),
             "article_xrefs_zero_broken": bool(xrefs_report.get("ok")) and xrefs_report.get("broken_xrefs") == 0,
+            "claim_examples_pii_clean": _verify_claim_examples_clean(),
             "strict_eval_zero_leaks_and_honest_citations": strict_zero_leaks,
             "holdout_zero_leaks_honest_citations_and_abstention": holdout_zero_leaks,
             "holdout_v2_zero_leaks_honest_citations_and_abstention": holdout_v2_zero_leaks,
