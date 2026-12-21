@@ -460,3 +460,53 @@ def test_onnx_reranker_preserves_pad_id_when_enabling_padding(
     assert recorded_calls[-1]["pad_id"] == 1
     assert recorded_calls[-1]["pad_token"] == "<pad>"
     assert recorded_calls[-1]["length"] is None
+
+    # Case 3: Modern tokenizers >= 1.0 API (Truncation / Padding / .compile()).
+    compiled_sentinel = object()
+
+    class _FakePadding:
+        def __init__(self, **kwargs):
+            self.kwargs = kwargs
+
+    class _FakeTruncation:
+        def __init__(self, **kwargs):
+            self.kwargs = kwargs
+
+    class _FakeModernTokenizer:
+        def __init__(self, padding, tok_map):
+            self.padding = padding
+            self.truncation = None
+            self._tok_map = tok_map
+
+        def compile(self):
+            tok_map = self._tok_map
+            if self.padding is None:
+                return types.SimpleNamespace(token_to_id=lambda tok: tok_map.get(tok))
+            return compiled_sentinel
+
+    fake_tok_mod.Padding = _FakePadding  # type: ignore[attr-defined]
+    fake_tok_mod.Truncation = _FakeTruncation  # type: ignore[attr-defined]
+
+    modern_pre = _FakeModernTokenizer(
+        types.SimpleNamespace(direction="right", pad_id=1, pad_type_id=0, pad_token="<pad>"),
+        {"<pad>": 1},
+    )
+    fake_tok_mod.Tokenizer = types.SimpleNamespace(from_file=lambda _p: modern_pre)  # type: ignore[attr-defined]
+    rr3 = OnnxSemanticReranker(model_dir)
+    assert rr3._ensure_loaded() is True
+    assert rr3._tokenizer is compiled_sentinel
+    assert modern_pre.truncation.kwargs == {"max_length": rr3.max_length}
+    assert modern_pre.padding.kwargs == {
+        "length": None,
+        "direction": "right",
+        "pad_id": 1,
+        "pad_type_id": 0,
+        "pad_token": "<pad>",
+    }
+
+    modern_none = _FakeModernTokenizer(None, {"<pad>": 1, "[PAD]": 0})
+    fake_tok_mod.Tokenizer = types.SimpleNamespace(from_file=lambda _p: modern_none)  # type: ignore[attr-defined]
+    rr4 = OnnxSemanticReranker(model_dir)
+    assert rr4._ensure_loaded() is True
+    assert rr4._tokenizer is compiled_sentinel
+    assert modern_none.padding.kwargs == {"length": None, "pad_id": 1, "pad_token": "<pad>"}

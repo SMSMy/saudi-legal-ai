@@ -191,7 +191,7 @@ class OnnxSemanticReranker:
         try:
             import numpy as np  # noqa: PLC0415
             import onnxruntime as ort  # noqa: PLC0415
-            from tokenizers import Tokenizer  # noqa: PLC0415
+            import tokenizers as _tok_mod  # noqa: PLC0415
         except ImportError as exc:
             self._load_error = (
                 f"Optional semantic dependencies missing ({exc}); install with "
@@ -201,22 +201,50 @@ class OnnxSemanticReranker:
             return False
 
         try:
-            tokenizer = Tokenizer.from_file(str(tok_path))
-            tokenizer.enable_truncation(max_length=self.max_length)
-            existing_pad = getattr(tokenizer, "padding", None)
+            tok_mod: Any = _tok_mod
+            raw_tok: Any = tok_mod.Tokenizer.from_file(str(tok_path))
+            existing_pad: Any = getattr(raw_tok, "padding", None)
             pad_kwargs: dict[str, Any] = {"length": None}
-            if isinstance(existing_pad, dict):
-                for key in ("direction", "pad_id", "pad_type_id", "pad_token"):
-                    if existing_pad.get(key) is not None:
-                        pad_kwargs[key] = existing_pad[key]
+            if hasattr(raw_tok, "enable_padding"):
+                # Legacy tokenizers < 1.0 API.
+                raw_tok.enable_truncation(max_length=self.max_length)
+                if isinstance(existing_pad, dict):
+                    for key in ("direction", "pad_id", "pad_type_id", "pad_token"):
+                        if existing_pad.get(key) is not None:
+                            pad_kwargs[key] = existing_pad[key]
+                else:
+                    for cand_tok in ("<pad>", "[PAD]"):
+                        tid = raw_tok.token_to_id(cand_tok)
+                        if tid is not None:
+                            pad_kwargs["pad_id"] = int(tid)
+                            pad_kwargs["pad_token"] = cand_tok
+                            break
+                raw_tok.enable_padding(**pad_kwargs)
+                tokenizer: Any = raw_tok
+            elif hasattr(raw_tok, "compile"):
+                # Modern tokenizers >= 1.0 editable/compiled API.
+                raw_tok.truncation = tok_mod.Truncation(max_length=self.max_length)
+                if existing_pad is not None:
+                    for key in ("direction", "pad_id", "pad_type_id", "pad_token"):
+                        val = (
+                            existing_pad.get(key)
+                            if isinstance(existing_pad, dict)
+                            else getattr(existing_pad, key, None)
+                        )
+                        if val is not None:
+                            pad_kwargs[key] = val
+                else:
+                    probe: Any = raw_tok.compile()
+                    for cand_tok in ("<pad>", "[PAD]"):
+                        tid = probe.token_to_id(cand_tok)
+                        if tid is not None:
+                            pad_kwargs["pad_id"] = int(tid)
+                            pad_kwargs["pad_token"] = cand_tok
+                            break
+                raw_tok.padding = tok_mod.Padding(**pad_kwargs)
+                tokenizer = raw_tok.compile()
             else:
-                for cand_tok in ("<pad>", "[PAD]"):
-                    tid = tokenizer.token_to_id(cand_tok)
-                    if tid is not None:
-                        pad_kwargs["pad_id"] = int(tid)
-                        pad_kwargs["pad_token"] = cand_tok
-                        break
-            tokenizer.enable_padding(**pad_kwargs)
+                raise RuntimeError("Unsupported tokenizers.Tokenizer API.")
 
             sess_opts = ort.SessionOptions()
             sess_opts.intra_op_num_threads = self.num_threads
