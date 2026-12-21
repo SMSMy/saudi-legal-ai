@@ -377,3 +377,86 @@ def test_onnx_reranker_safe_fallback_and_zero_network_imports(
     joined = " ".join(sem_deps)
     for pkg in ("onnxruntime", "tokenizers", "numpy"):
         assert pkg in joined
+
+
+def test_onnx_reranker_preserves_pad_id_when_enabling_padding(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    import sys
+    import types
+
+    model_dir = tmp_path / "xlmr_mock"
+    model_dir.mkdir()
+    (model_dir / "model.onnx").write_bytes(b"placeholder")
+    (model_dir / "tokenizer.json").write_text("{}", encoding="utf-8")
+
+    recorded_calls: list[dict] = []
+
+    class _FakeTokenizer:
+        def __init__(self, padding, tok_map):
+            self.padding = padding
+            self._tok_map = tok_map
+
+        def enable_truncation(self, max_length):
+            pass
+
+        def token_to_id(self, tok):
+            return self._tok_map.get(tok)
+
+        def enable_padding(self, **kwargs):
+            recorded_calls.append(kwargs)
+
+    class _FakeIO:
+        def __init__(self, name, shape=None):
+            self.name = name
+            self.shape = shape or ()
+
+    class _FakeSessionOptions:
+        def __init__(self):
+            self.intra_op_num_threads = 1
+            self.inter_op_num_threads = 1
+
+    class _FakeSession:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def get_inputs(self):
+            return [_FakeIO("input_ids"), _FakeIO("attention_mask")]
+
+        def get_outputs(self):
+            return [_FakeIO("logits", (1, 1))]
+
+    fake_ort = types.ModuleType("onnxruntime")
+    fake_ort.SessionOptions = _FakeSessionOptions  # type: ignore[attr-defined]
+    fake_ort.InferenceSession = _FakeSession  # type: ignore[attr-defined]
+    fake_np = types.ModuleType("numpy")
+    fake_tok_mod = types.ModuleType("tokenizers")
+
+    monkeypatch.setitem(sys.modules, "onnxruntime", fake_ort)
+    monkeypatch.setitem(sys.modules, "numpy", fake_np)
+    monkeypatch.setitem(sys.modules, "tokenizers", fake_tok_mod)
+
+    # Case 1: tokenizer.padding already configured with XLM-R `<pad>` id=1.
+    tok_with_pad = _FakeTokenizer(
+        {"direction": "right", "pad_id": 1, "pad_type_id": 0, "pad_token": "<pad>"},
+        {"<pad>": 1},
+    )
+    fake_tok_cls = types.SimpleNamespace(from_file=lambda _p: tok_with_pad)
+    fake_tok_mod.Tokenizer = fake_tok_cls  # type: ignore[attr-defined]
+    rr1 = OnnxSemanticReranker(model_dir)
+    assert rr1._ensure_loaded() is True
+    assert recorded_calls[-1]["pad_id"] == 1
+    assert recorded_calls[-1]["pad_token"] == "<pad>"
+    assert recorded_calls[-1]["pad_type_id"] == 0
+    assert recorded_calls[-1]["direction"] == "right"
+    assert recorded_calls[-1]["length"] is None
+
+    # Case 2: tokenizer.padding is None -> detect `<pad>` id=1 via token_to_id.
+    tok_no_pad = _FakeTokenizer(None, {"<pad>": 1, "[PAD]": 0})
+    fake_tok_mod.Tokenizer = types.SimpleNamespace(from_file=lambda _p: tok_no_pad)  # type: ignore[attr-defined]
+    rr2 = OnnxSemanticReranker(model_dir)
+    assert rr2._ensure_loaded() is True
+    assert recorded_calls[-1]["pad_id"] == 1
+    assert recorded_calls[-1]["pad_token"] == "<pad>"
+    assert recorded_calls[-1]["length"] is None

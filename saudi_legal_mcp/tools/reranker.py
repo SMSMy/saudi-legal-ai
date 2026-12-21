@@ -203,7 +203,20 @@ class OnnxSemanticReranker:
         try:
             tokenizer = Tokenizer.from_file(str(tok_path))
             tokenizer.enable_truncation(max_length=self.max_length)
-            tokenizer.enable_padding(length=None)
+            existing_pad = getattr(tokenizer, "padding", None)
+            pad_kwargs: dict[str, Any] = {"length": None}
+            if isinstance(existing_pad, dict):
+                for key in ("direction", "pad_id", "pad_type_id", "pad_token"):
+                    if existing_pad.get(key) is not None:
+                        pad_kwargs[key] = existing_pad[key]
+            else:
+                for cand_tok in ("<pad>", "[PAD]"):
+                    tid = tokenizer.token_to_id(cand_tok)
+                    if tid is not None:
+                        pad_kwargs["pad_id"] = int(tid)
+                        pad_kwargs["pad_token"] = cand_tok
+                        break
+            tokenizer.enable_padding(**pad_kwargs)
 
             sess_opts = ort.SessionOptions()
             sess_opts.intra_op_num_threads = self.num_threads

@@ -32,6 +32,7 @@ from saudi_legal_mcp.tools.provenance import (
     build_answer_markdown,
     document_reference,
     provenance_envelope,
+    truncate_clean_markdown,
 )
 from saudi_legal_mcp.tools.schemas import MatchedSection
 from saudi_legal_mcp.tools.search import MATCH_CONFIDENCE_THRESHOLD
@@ -552,7 +553,7 @@ def _extract_relevant_skill_excerpt(
             best, best_score = scored[0]
             if best_score > 0:
                 text = f"{best.get('heading', '')}\n{best.get('body', '')}".strip()
-                return text[:budget]
+                return truncate_clean_markdown(text, budget)
     except Exception:
         pass
-    return skill_content[:budget]
+    return truncate_clean_markdown(skill_content, budget)

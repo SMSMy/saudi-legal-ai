@@ -37,6 +37,7 @@ from saudi_legal_mcp.tools.provenance import (
     document_reference,
     provenance_envelope,
     review_status_label_ar,
+    sanitize_user_facing_text,
 )
 from saudi_legal_mcp.tools.schemas import human_status
 
@@ -269,6 +270,7 @@ def _build_corpus_overview_markdown(
     inst_status: dict,
     related: list[dict],
     temporal: list[dict],
+    coverage_gaps: Optional[list[dict]] = None,
 ) -> str:
     """Generate a clean, single-source-of-truth structural overview strictly
     from the official fetched corpus JSON and unified catalog — never from
@@ -376,6 +378,17 @@ def _build_corpus_overview_markdown(
             lines.append(f"- {prefix}{guide}")
         lines.append("")
 
+    if coverage_gaps:
+        lines.append("## فجوات التغطية المعروفة (نصوص مرتبطة غير مسحوبة محليًا)")
+        for gap in coverage_gaps:
+            gid = gap.get("gap_id") or ""
+            g_title = gap.get("title_ar") or gid
+            g_note = (gap.get("note") or "").strip()
+            lines.append(
+                f"- **{g_title}** (`{gid}`): {g_note}" if g_note else f"- **{g_title}** (`{gid}`)"
+            )
+        lines.append("")
+
     return "\n".join(lines).strip()
 
 
@@ -396,6 +409,7 @@ def _read_corpus_source_overview(
     structural overview built exclusively from `corpus/` + `catalog.json`.
     """
     from saudi_legal_mcp.tools.catalog import (
+        coverage_gaps_for_source,
         paired_instruments,
         temporal_routing_rules,
     )
@@ -405,13 +419,18 @@ def _read_corpus_source_overview(
         source_effective_status,
     )
 
-    from saudi_legal_mcp.tools._notices import _enrich_related_instruments, _insert_before_disclaimer
+    from saudi_legal_mcp.tools._notices import (
+        _enrich_related_instruments,
+        _insert_before_disclaimer,
+        _render_context_guidance_markdown,
+    )
 
     corpora = load_source_corpora(regulation)
     stats = corpus_stats(regulation)
     inst_status = source_effective_status(regulation)
     related = _enrich_related_instruments(paired_instruments(regulation))
     temporal = temporal_routing_rules(regulation)
+    coverage_gaps = coverage_gaps_for_source(regulation)
     doc_citations = _corpus_doc_citations(corpora)
 
     primary_doc: Optional[dict] = None
@@ -426,7 +445,7 @@ def _read_corpus_source_overview(
         }
 
     full_overview = _build_corpus_overview_markdown(
-        regulation, corpora, stats, inst_status, related, temporal
+        regulation, corpora, stats, inst_status, related, temporal, coverage_gaps=coverage_gaps
     )
 
     content: Optional[str] = None
@@ -529,7 +548,11 @@ def _read_corpus_source_overview(
         fetched_at=fetched_at,
         citation_note=None,
     )
-    answer = f"{banner['markdown']}\n\n{_insert_before_disclaimer(answer_core, trust['summary_markdown'])}"
+    if coverage_gaps and not (answer_body and "فجوات التغطية المعروفة" in answer_body):
+        gap_md = _render_context_guidance_markdown([], [], coverage_gaps)
+        answer_core = _insert_before_disclaimer(answer_core, gap_md)
+    answer_core = _insert_before_disclaimer(answer_core, trust["summary_markdown"])
+    answer = sanitize_user_facing_text(f"{banner['markdown']}\n\n{answer_core}")
 
     status_fields = build_source_status_fields(regulation)
     primary_sha = corpora[0].get("content_sha256") if corpora else None
@@ -563,6 +586,7 @@ def _read_corpus_source_overview(
         "effective_on_iso": inst_status["effective_on_iso"],
         "related_instruments": related,
         "temporal_routing": temporal,
+        "coverage_gaps": coverage_gaps,
         "status_banner": banner,
         "provenance": provenance_envelope(
             citations,
@@ -699,7 +723,12 @@ def read_source(
             "مباشرة. ابحث داخل البوابة للوصول للنص الدقيق."
         )
 
-    from saudi_legal_mcp.tools._notices import _enrich_related_instruments, _insert_before_disclaimer
+    from saudi_legal_mcp.tools._notices import (
+        _enrich_related_instruments,
+        _insert_before_disclaimer,
+        _render_context_guidance_markdown,
+    )
+    from saudi_legal_mcp.tools.catalog import coverage_gaps_for_source
 
     auth_type = source_authority_type(regulation)
     banner_code = (
@@ -744,7 +773,12 @@ def read_source(
         fetched_at=None,
         citation_note=citation_note,
     )
-    answer = f"{banner['markdown']}\n\n{_insert_before_disclaimer(answer_core, trust['summary_markdown'])}"
+    coverage_gaps = coverage_gaps_for_source(regulation)
+    if coverage_gaps:
+        gap_md = _render_context_guidance_markdown([], [], coverage_gaps)
+        answer_core = _insert_before_disclaimer(answer_core, gap_md)
+    answer_core = _insert_before_disclaimer(answer_core, trust["summary_markdown"])
+    answer = sanitize_user_facing_text(f"{banner['markdown']}\n\n{answer_core}")
 
     status_fields = build_source_status_fields(regulation)
     return {
@@ -780,6 +814,7 @@ def read_source(
         "fetched_at": None,
         "related_instruments": _enrich_related_instruments(paired_instruments(regulation)),
         "temporal_routing": temporal_routing_rules(regulation),
+        "coverage_gaps": coverage_gaps,
         "status_banner": banner,
         "provenance": provenance_envelope(
             citations,

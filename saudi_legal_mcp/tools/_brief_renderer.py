@@ -6,7 +6,6 @@ Handles request-scoped cached corpus lookups, quote metadata stamping,
 """
 from __future__ import annotations
 
-import re
 from dataclasses import asdict
 from typing import Callable, Optional
 
@@ -23,6 +22,7 @@ from saudi_legal_mcp.tools.provenance import (
     TEXT_ORIGIN_HAND_WRITTEN, TEXT_ORIGIN_OFFICIAL,
     build_freshness_summary, build_status_banner, build_trust_signals,
     review_status_label_ar, sanitize_user_facing_text,
+    truncate_clean_markdown as _truncate_clean_markdown,
 )
 from saudi_legal_mcp.tools.schemas import LegalBriefResponse
 
@@ -159,10 +159,16 @@ def _format_quote_block(q: dict, *, max_text_chars: int = 340) -> str:
     cits = [c for c in (q.get("citations") or []) if c.get("url")]
     link_md = f" — [{'رابط المادة' if cits[0].get('is_deep_link') else 'وثيقة النظام'}]({cits[0]['url']})" if cits else ""
     meta = " | ".join(p for p in (f"الحالة: {q.get('status', 'in_force')}", f"السحب: {fetched_date}" if fetched_date else "", f"المراجعة: {review_label}" if review_label else "") if p)
-    raw_text = (q.get("text") or "").strip()
+    raw_lines = (q.get("text") or "").strip().splitlines()
+    lines_truncated = len(raw_lines) > 8
+    raw_text = "\n".join(raw_lines[:8]).strip()
     if len(raw_text) > max_text_chars:
-        raw_text = raw_text[:max_text_chars].rstrip() + "…"
-    body_lines = "\n".join(f"> {line}" for line in raw_text.splitlines()[:8])
+        raw_text = _truncate_clean_markdown(raw_text, max_text_chars)
+    else:
+        raw_text = _truncate_clean_markdown(raw_text, max(1, len(raw_text)))
+        if lines_truncated and raw_text and not raw_text.endswith("…"):
+            raw_text = raw_text.rstrip(" ،,;؛:-—–") + "…"
+    body_lines = "\n".join(f"> {line}" for line in raw_text.splitlines())
     return f"\n> **{art_label}**{f' ({src_title})' if src_title else ''} — اقتباس رسمي حرفي.\n> ({meta}){link_md}\n{body_lines}\n"
 
 
@@ -176,63 +182,6 @@ def _render_compact_freshness_footer(freshness: dict) -> str:
     ]
     lines.append(f"*{_COMPACT_DISTINCTION_NOTE_AR}*")
     return "\n".join(lines) + "\n"
-
-
-_DANGLING_MD_LINE_RE = re.compile(r"^\s*(?:[-*+>|#]+|[-*+]\s+\[[\sxX]?\]?)\s*$")
-
-
-def _truncate_clean_markdown(text: str, max_chars: int) -> str:
-    """Truncate Markdown cleanly on line/word boundaries without dangling syntax."""
-    clean = (text or "").rstrip()
-    if max_chars <= 0:
-        return ""
-    if len(clean) <= max_chars:
-        return clean
-    limit = max(1, max_chars - 1)
-    cut = clean[:limit]
-    nl = cut.rfind("\n")
-    if nl >= int(limit * 0.55):
-        cut = cut[:nl]
-    else:
-        sp = cut.rfind(" ")
-        if sp >= int(limit * 0.45):
-            cut = cut[:sp]
-    lines = cut.rstrip().splitlines()
-    while lines:
-        last = lines[-1].rstrip()
-        if not last or _DANGLING_MD_LINE_RE.match(last):
-            lines.pop()
-            continue
-        if len(lines) > 1 and re.match(r"^\s*#{1,6}\s+\S", last):
-            lines.pop()
-            continue
-        if last.count("[") > last.count("]"):
-            idx = last.rfind("[")
-            trimmed = re.sub(r"\s*[-*+]\s*$", "", last[:idx]).rstrip()
-            if trimmed and not _DANGLING_MD_LINE_RE.match(trimmed):
-                lines[-1] = trimmed
-            else:
-                lines.pop()
-            continue
-        if last.count("**") % 2 == 1:
-            idx = last.rfind("**")
-            trimmed = last[:idx].rstrip()
-            lines[-1] = trimmed
-            continue
-        if last.count("`") % 2 == 1:
-            idx = last.rfind("`")
-            trimmed = last[:idx].rstrip()
-            lines[-1] = trimmed
-            continue
-        trimmed = re.sub(r"(?:\s+(?:\*\*|`|[-*+>|#]+|\[))+$", "", last).rstrip()
-        if trimmed != last:
-            lines[-1] = trimmed
-            continue
-        break
-    res = "\n".join(lines).rstrip()
-    if not res:
-        res = clean[:limit].rstrip()
-    return (res + "…") if len(res) < max_chars else res[:max_chars]
 
 
 def _assemble_bounded_brief_markdown(
@@ -362,7 +311,7 @@ def _render_brief_response(
     eff_iso, eff_note = prov_meta.get("effective_on_iso"), prov_meta.get("effective_note")
     not_yet, scope = bool(prov_meta.get("not_yet_effective")), str(prov_meta.get("retrieval_scope") or "")
     inst_status, placeholder_warning = prov_meta.get("instrument_status") or "in_force", prov_meta.get("placeholder_warning")
-    sections_text = "".join(f"\n**{p.get('heading', '').lstrip('#').strip()}**\n{p.get('body', '')[:400]}\n" for p in provisions[:3]) if (not quotes and not upcoming_quotes) else ""
+    sections_text = "".join(f"\n**{p.get('heading', '').lstrip('#').strip()}**\n{_truncate_clean_markdown(p.get('body') or '', 400)}\n" for p in provisions[:3]) if (not quotes and not upcoming_quotes) else ""
     upcoming_text = ""
     if upcoming_quotes and not quotes:
         eff_suffix = f" (ينفذ في {eff_iso})" if eff_iso else ""
@@ -370,7 +319,7 @@ def _render_brief_response(
         for q in upcoming_quotes[:2]:
             lbl = q.get("article_label") or ("المادة " + str(q.get("article")))
             upcoming_text += f"\n> **{lbl}** (نص منشور غير نافذ بعد{eff_suffix}):\n" + "\n".join(f"> {ln}" for ln in (q.get("text") or "").splitlines()[:8]) + "\n"
-    risks_text = "".join(f"- [{r.get('risk_level', '').upper()}] {r.get('risk_reason', '')[:200]}\n" for r in risks)
+    risks_text = "".join(f"- [{r.get('risk_level', '').upper()}] {_truncate_clean_markdown(r.get('risk_reason') or '', 200)}\n" for r in risks)
     notice_text = ""
     if amendment_notices and not quotes:
         for n in amendment_notices[:2]:
@@ -380,7 +329,7 @@ def _render_brief_response(
             notice_text += (
                 f"\n**تنبيه تعديل — المادة {n.get('article')} ({n.get('article_label') or ''}) — سجل تعديل رسمي (ليس نصًا موحّدًا):**\n{n.get('warning', '')}\n"
                 + (f"العملية الأخيرة: {operation}\n" if operation else "") + (f"النفاذ: {effective}\n" if effective else "")
-                + (f"الأدوات: {instruments}\n" if instruments else "") + (f"نص التعديل المرشّح (غير موحّد):\n> {cand[:600]}\n" if cand else (f"> {hist[:600]}\n" if hist else ""))
+                + (f"الأدوات: {instruments}\n" if instruments else "") + (f"نص التعديل المرشّح (غير موحّد):\n> {_truncate_clean_markdown(cand, 600)}\n" if cand else (f"> {_truncate_clean_markdown(hist, 600)}\n" if hist else ""))
             )
     sources_text, seen_sources = "", set()
     for item in (quotes or provisions):

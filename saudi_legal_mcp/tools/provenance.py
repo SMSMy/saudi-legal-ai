@@ -407,6 +407,7 @@ _RAW_STATUS_PROSE_REPLACEMENTS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"`?\bneeds_review\b`?"), "بانتظار المراجعة البشرية"),
     (re.compile(r"`?\bfield_tested\b`?"), "جُرِّب تقنياً ولم يُراجَع من محامٍ مرخّص بعد"),
     (re.compile(r"`?\bunverified\b`?"), "غير مُراجَع من محامٍ مرخّص بعد"),
+    (re.compile(r"`?\bzatca_pdf_bidi_blocked\b`?"), "ملف PDF غير صالح للاستخراج الآلي"),
 )
 
 
@@ -418,6 +419,93 @@ def sanitize_user_facing_text(text: str) -> str:
     for pattern, replacement in _RAW_STATUS_PROSE_REPLACEMENTS:
         out = pattern.sub(replacement, out)
     return out
+
+
+_DANGLING_MD_LINE_RE = re.compile(r"^\s*(?:[-*+>|#]+|[-*+]\s+\[[\sxX]?\]?|\[[\sxX]?\]?)\s*$")
+_TRAILING_MD_TOKEN_RE = re.compile(r"(?:\s+(?:\*\*|`|[-*+>|#]+|\[[\sxX]?\]?))+$")
+_TRAILING_PUNCT_RE = re.compile(r"[ ،,;؛:\-—–]+$")
+_ORPHAN_HEADING_RE = re.compile(r"^\s*#{1,6}\s+\S")
+_TABLE_SEP_ROW_RE = re.compile(r"^\s*\|?[\s:\-|]+\|?\s*$")
+
+
+def truncate_clean_markdown(text: str, max_chars: int) -> str:
+    """Truncate Markdown cleanly on line/word boundaries and strip dangling syntax.
+
+    Runs the trailing-line cleanup even when ``len(text) <= max_chars`` so
+    pre-truncated inputs never leak dangling markers such as ``- [`` or ``**``.
+    Appends ``…`` only when truncation actually occurred.
+    """
+    clean = (text or "").rstrip()
+    if max_chars <= 0 or not clean:
+        return ""
+    was_truncated = len(clean) > max_chars
+    if was_truncated:
+        limit = max(1, max_chars - 1)
+        cut = clean[:limit]
+        nl = cut.rfind("\n")
+        if nl >= int(limit * 0.55):
+            cut = cut[:nl]
+        elif clean[limit] not in (" ", "\n", "\t", "\r"):
+            sp = max(cut.rfind(" "), cut.rfind("\n"), cut.rfind("\t"))
+            if sp > 0:
+                cut = cut[:sp]
+    else:
+        cut = clean
+
+    lines = cut.rstrip().splitlines()
+    while lines:
+        last = lines[-1].rstrip()
+        if not last or _DANGLING_MD_LINE_RE.match(last):
+            lines.pop()
+            continue
+        if len(lines) > 1 and _ORPHAN_HEADING_RE.match(last):
+            lines.pop()
+            continue
+        if "|" in last and _TABLE_SEP_ROW_RE.match(last):
+            lines.pop()
+            continue
+        if len(lines) > 1 and last.lstrip().startswith("|") and not last.rstrip().endswith("|"):
+            lines.pop()
+            continue
+        if last.count("[") > last.count("]"):
+            idx = last.rfind("[")
+            trimmed = re.sub(r"\s*[-*+]\s*$", "", last[:idx]).rstrip()
+            if trimmed and not _DANGLING_MD_LINE_RE.match(trimmed):
+                lines[-1] = trimmed
+            else:
+                lines.pop()
+            continue
+        if last.count("**") % 2 == 1:
+            lines[-1] = last[:last.rfind("**")].rstrip()
+            continue
+        if last.count("`") % 2 == 1:
+            lines[-1] = last[:last.rfind("`")].rstrip()
+            continue
+        trimmed = _TRAILING_MD_TOKEN_RE.sub("", last).rstrip()
+        if trimmed != last:
+            lines[-1] = trimmed
+            continue
+        break
+
+    res = "\n".join(lines).rstrip()
+    if not was_truncated:
+        return res
+    if not res:
+        limit = max(1, max_chars - 1)
+        fb = clean[:limit].rstrip()
+        if clean[limit] not in (" ", "\n", "\t", "\r"):
+            sp = max(fb.rfind(" "), fb.rfind("\n"), fb.rfind("\t"))
+            if sp > 0:
+                fb = fb[:sp].rstrip()
+        res = fb
+    if not res.endswith("…"):
+        res = _TRAILING_PUNCT_RE.sub("", res).rstrip()
+        if not res:
+            return "…" if max_chars >= 1 else ""
+        if len(res) < max_chars:
+            return res + "…"
+        return res[: max(0, max_chars - 1)].rstrip() + "…"
+    return res[:max_chars]
 
 
 STATUS_BANNER_CODES = frozenset({

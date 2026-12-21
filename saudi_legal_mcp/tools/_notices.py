@@ -13,6 +13,7 @@ from typing import Optional
 
 from saudi_legal_mcp.tools.catalog import (
     browser_optional_guidance,
+    coverage_gaps_for_source,
     get_catalog_entry,
     paired_instruments,
     source_authority_type,
@@ -81,8 +82,9 @@ def _enrich_related_instruments(related: list[dict]) -> list[dict]:
 def _render_context_guidance_markdown(
     related: list[dict],
     temporal: list[dict],
+    coverage_gaps: Optional[list[dict]] = None,
 ) -> str:
-    """Render concise Markdown callouts for paired instruments and temporal routing."""
+    """Render concise Markdown callouts for paired instruments, temporal routing, and coverage gaps."""
     blocks: list[str] = []
     if related:
         lines = ["### صكوك مقترنة (يُراجع النظام مع لائحته/مقابلاته)"]
@@ -110,6 +112,16 @@ def _render_context_guidance_markdown(
             rule_ar = (rule.get("rule_ar") or "").strip()
             prefix = f"**{title}** (حد الفصل: {cutoff}): " if cutoff else f"**{title}**: "
             lines.append(f"- {prefix}{rule_ar}")
+        blocks.append("\n".join(lines))
+    if coverage_gaps:
+        lines = ["### فجوات التغطية المعروفة (نصوص مرتبطة غير مسحوبة محليًا)"]
+        for gap in coverage_gaps:
+            gid = gap.get("gap_id") or ""
+            title = gap.get("title_ar") or gid
+            note = (gap.get("note") or "").strip()
+            lines.append(
+                f"- **{title}** (`{gid}`): {note}" if note else f"- **{title}** (`{gid}`)"
+            )
         blocks.append("\n".join(lines))
     return "\n\n".join(blocks)
 
@@ -212,6 +224,7 @@ def _finalize_provision_response(response: dict, source_id: str) -> dict:
     upfront `status_banner` to every `search_legal_provision` response."""
     related = _enrich_related_instruments(paired_instruments(source_id))
     temporal = temporal_routing_rules(source_id)
+    coverage_gaps = coverage_gaps_for_source(source_id)
     banner = _derive_provision_status_banner(response, source_id)
     v_status = get_verification_status(source_id)
     text_origin = response.get("text_origin") or TEXT_ORIGIN_HAND_WRITTEN
@@ -252,10 +265,11 @@ def _finalize_provision_response(response: dict, source_id: str) -> dict:
     response["freshness_summary"] = freshness
     response["related_instruments"] = related
     response["temporal_routing"] = temporal
+    response["coverage_gaps"] = coverage_gaps
 
     md = response.get("answer_markdown")
     if isinstance(md, str) and md.strip():
-        guidance_md = _render_context_guidance_markdown(related, temporal)
+        guidance_md = _render_context_guidance_markdown(related, temporal, coverage_gaps)
         if guidance_md:
             md = _insert_before_disclaimer(md, guidance_md)
         md = _insert_before_disclaimer(md, trust["summary_markdown"])

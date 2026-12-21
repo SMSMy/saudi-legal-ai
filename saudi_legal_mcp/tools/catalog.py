@@ -252,6 +252,28 @@ def temporal_routing_rules(source_id: str) -> list[dict]:
     return matched
 
 
+def coverage_gaps_for_source(source_id: str) -> list[dict]:
+    """Return known catalog `skill_gaps` linked to `source_id` or its document IDs."""
+    doc_ids = {source_id} | {
+        str(e.get("document_id"))
+        for e in entries_for_runtime_source(source_id)
+        if e.get("document_id")
+    }
+    matched: list[dict] = []
+    for gap in catalog_skill_gaps():
+        gap_id = str(gap.get("gap_id") or "").strip()
+        related = {str(rs) for rs in (gap.get("related_sources") or []) if rs}
+        if (gap_id and gap_id in doc_ids) or (doc_ids & related):
+            matched.append({
+                "gap_id": gap_id,
+                "title_ar": gap.get("title_ar") or gap_id,
+                "status": gap.get("status"),
+                "note": gap.get("note") or "",
+                "skills": list(gap.get("skills") or []),
+            })
+    return matched
+
+
 def allows_verbatim_quotes(source_id: str) -> bool:
     """Return True only if at least one catalog entry mapped to `source_id`
     explicitly has `quote_policy == "allow_verbatim"` and
@@ -641,6 +663,27 @@ def validate_catalog(
                             errors.append(
                                 f"temporal_routing[{rid}]: {field} references unknown document_id {ref!r}"
                             )
+
+    skill_gaps = data.get("skill_gaps")
+    if skill_gaps is not None:
+        if not isinstance(skill_gaps, list):
+            errors.append("catalog skill_gaps must be a list")
+        else:
+            for idx, gap in enumerate(skill_gaps):
+                if not isinstance(gap, dict):
+                    errors.append(f"skill_gaps[{idx}] must be an object")
+                    continue
+                gid = str(gap.get("gap_id") or f"skill_gaps[{idx}]")
+                related_sources = gap.get("related_sources")
+                if related_sources is not None:
+                    if not isinstance(related_sources, list):
+                        errors.append(f"skill_gaps[{gid}]: related_sources must be a list")
+                    else:
+                        for ref in related_sources:
+                            if not isinstance(ref, str) or ref not in seen_ids:
+                                errors.append(
+                                    f"skill_gaps[{gid}]: related_sources references unknown document_id {ref!r}"
+                                )
 
     if valid_regulations is not None:
         missing_runtime = valid_regulations - runtime_mapped

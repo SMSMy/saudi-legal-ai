@@ -34,7 +34,7 @@ from saudi_legal_mcp.tools._query_parser import (
 from saudi_legal_mcp.tools._summary_search import _extract_relevant_skill_excerpt
 from saudi_legal_mcp.tools.catalog import allows_verbatim_quotes, domain_coverage, paired_instruments, temporal_routing_rules
 from saudi_legal_mcp.tools.corpus import has_corpus, source_effective_status
-from saudi_legal_mcp.tools.provenance import DISCLAIMER, TEXT_ORIGIN_OFFICIAL
+from saudi_legal_mcp.tools.provenance import DISCLAIMER, TEXT_ORIGIN_OFFICIAL, truncate_clean_markdown
 from saudi_legal_mcp.tools.search import MATCH_CONFIDENCE_THRESHOLD, find_risks
 from saudi_legal_mcp.tools.skills import VALID_DOMAINS, read_skill
 
@@ -320,7 +320,7 @@ def assemble_legal_brief(
     skill_text = ""
     if isinstance(skill_res, dict) and not skill_res.get("error"):
         full_skill = skill_res.get("content") or ""
-        skill_text = _extract_relevant_skill_excerpt(full_skill, scenario, budget=400, score_section_fn=score_section_fn) or full_skill[:800]
+        skill_text = _extract_relevant_skill_excerpt(full_skill, scenario, budget=400, score_section_fn=score_section_fn) or truncate_clean_markdown(full_skill, 800)
         if skill_text:
             evidence_parts.append(f"[skill:{domain}]")
 

@@ -17,6 +17,7 @@ from saudi_legal_mcp.tools._notices import (
 )
 from saudi_legal_mcp.tools._summary_search import _MAX_SECTIONS_RETURNED
 from saudi_legal_mcp.tools.catalog import (
+    coverage_gaps_for_source,
     get_catalog_entry,
     paired_instruments,
     temporal_routing_rules,
@@ -39,6 +40,7 @@ from saudi_legal_mcp.tools.provenance import (
     build_trust_signals,
     provenance_envelope,
     review_status_label_ar,
+    sanitize_user_facing_text,
 )
 from saudi_legal_mcp.tools.schemas import human_status
 from saudi_legal_mcp.tools.skills import VALID_DOMAINS
@@ -88,6 +90,8 @@ def search_global_provision(
     seen_rel_ids: set[str] = set()
     temporal: list[dict] = []
     seen_rule_ids: set[str] = set()
+    coverage_gaps: list[dict] = []
+    seen_gap_ids: set[str] = set()
     freshness_rows: list[dict] = []
     all_citations: list[dict] = []
     for sid in sources_consulted:
@@ -101,6 +105,11 @@ def search_global_provision(
             if rule_id and rule_id not in seen_rule_ids:
                 seen_rule_ids.add(rule_id)
                 temporal.append(rule)
+        for gap in coverage_gaps_for_source(sid):
+            gid = str(gap.get("gap_id") or "")
+            if gid and gid not in seen_gap_ids:
+                seen_gap_ids.add(gid)
+                coverage_gaps.append(gap)
         entry = get_catalog_entry(sid) or {}
         sid_quotes = [q for q in quotes if q.get("source_id") == sid]
         first_q = sid_quotes[0] if sid_quotes else {}
@@ -150,6 +159,7 @@ def search_global_provision(
             "related_instruments": [],
             "related_articles": [],
             "temporal_routing": [],
+            "coverage_gaps": [],
             "freshness_summary": build_freshness_summary([]),
             "status_banner": banner,
             "verification_status": "unverified",
@@ -201,11 +211,11 @@ def search_global_provision(
         )
     parts.append(f"**إخلاء المسؤولية:** {DISCLAIMER} {RESEARCH_NOTICE}")
     md = "\n\n".join(parts)
-    guidance_md = _render_context_guidance_markdown(related, temporal)
+    guidance_md = _render_context_guidance_markdown(related, temporal, coverage_gaps)
     if guidance_md:
         md = _insert_before_disclaimer(md, guidance_md)
     md = _insert_before_disclaimer(md, trust["summary_markdown"])
-    md = f"{banner['markdown']}\n\n{md}"
+    md = sanitize_user_facing_text(f"{banner['markdown']}\n\n{md}")
 
     prov_level = (
         PROVENANCE_ARTICLE_LEVEL
@@ -237,6 +247,7 @@ def search_global_provision(
             exclude_ids={str(q.get("id") or "") for q in quotes if q.get("id")},
         ),
         "temporal_routing": temporal,
+        "coverage_gaps": coverage_gaps,
         "freshness_summary": build_freshness_summary(freshness_rows),
         "status_banner": banner,
         "verification_status": overall_v,

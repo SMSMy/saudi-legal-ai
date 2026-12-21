@@ -2465,6 +2465,9 @@
     {
       "gap_id": "vat-exec-regulations",
       "title_ar": "اللائحة التنفيذية لنظام ضريبة القيمة المضافة",
+      "related_sources": [
+        "vat-law"
+      ],
       "skills": [
         "compliance-check"
       ],

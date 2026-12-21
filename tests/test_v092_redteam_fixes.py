@@ -32,7 +32,7 @@ import re
 from pathlib import Path
 
 from saudi_legal_mcp import server
-from saudi_legal_mcp.tools import _brief_renderer, arabic, fts
+from saudi_legal_mcp.tools import _brief_renderer, _summary_search, arabic, catalog, fts
 from saudi_legal_mcp.tools.reasoning import (
     build_legal_brief,
     get_legal_article,
@@ -40,6 +40,7 @@ from saudi_legal_mcp.tools.reasoning import (
 )
 from saudi_legal_mcp.tools.search import find_risks
 from saudi_legal_mcp.tools.skills import VALID_DOMAINS
+from saudi_legal_mcp.tools.sources import read_source
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SKILLS_DIR = REPO_ROOT / "saudi_legal_mcp" / "data" / "skills"
@@ -338,3 +339,101 @@ def test_t7_probation_extension_and_sick_leave_ranking_without_regressions():
         "labor-law",
     )
     assert sick_term["quotes"][0]["id"] == "labor-law/art-82", [q["id"] for q in sick_term["quotes"]]
+
+
+def test_t8a_vat_coverage_gap_disclosed_and_validated(monkeypatch):
+    gaps = catalog.coverage_gaps_for_source("vat-law")
+    assert len(gaps) == 1
+    assert gaps[0]["gap_id"] == "vat-exec-regulations"
+    assert gaps[0]["status"] == "zatca_pdf_bidi_blocked"
+    assert catalog.validate_catalog() == []
+
+    # validate_catalog rejects non-list and unknown related_sources entries.
+    live_data = catalog.load_catalog()
+    bad_non_list = {
+        **live_data,
+        "skill_gaps": [{**live_data["skill_gaps"][0], "related_sources": "vat-law"}],
+    }
+    monkeypatch.setattr(catalog, "load_catalog", lambda: bad_non_list)
+    errs_non_list = catalog.validate_catalog()
+    assert any("related_sources must be a list" in e for e in errs_non_list), errs_non_list
+
+    bad_unknown = {
+        **live_data,
+        "skill_gaps": [{**live_data["skill_gaps"][0], "related_sources": ["nonexistent-law-id"]}],
+    }
+    monkeypatch.setattr(catalog, "load_catalog", lambda: bad_unknown)
+    errs_unknown = catalog.validate_catalog()
+    assert any("nonexistent-law-id" in e for e in errs_unknown), errs_unknown
+    monkeypatch.undo()
+
+    for inc in (False, True):
+        src = read_source("vat-law", include_content=inc)
+        assert [g["gap_id"] for g in src["coverage_gaps"]] == ["vat-exec-regulations"]
+        md = src["answer_markdown"]
+        assert "اللائحة التنفيذية لنظام ضريبة القيمة المضافة" in md
+        assert "vat-exec-regulations" in md
+        assert "zatca_pdf_bidi_blocked" not in md
+        assert md.count("فجوات التغطية المعروفة") == 1
+
+    slp = search_legal_provision("نسبة ضريبة القيمة المضافة", source_id="vat-law")
+    assert slp["quotes"]
+    assert [g["gap_id"] for g in slp["coverage_gaps"]] == ["vat-exec-regulations"]
+    assert "vat-exec-regulations" in slp["answer_markdown"]
+    assert "اللائحة التنفيذية لنظام ضريبة القيمة المضافة" in slp["answer_markdown"]
+    assert "zatca_pdf_bidi_blocked" not in slp["answer_markdown"]
+
+    gslp = search_legal_provision(
+        "نسبة ضريبة القيمة المضافة التوريدات الخاضعة للضريبة",
+        source_id=None,
+    )
+    assert any(q.get("source_id") == "vat-law" for q in gslp["quotes"])
+    assert [g["gap_id"] for g in gslp["coverage_gaps"]] == ["vat-exec-regulations"]
+    assert "vat-exec-regulations" in gslp["answer_markdown"]
+    assert "اللائحة التنفيذية لنظام ضريبة القيمة المضافة" in gslp["answer_markdown"]
+    assert "zatca_pdf_bidi_blocked" not in gslp["answer_markdown"]
+
+
+def test_t11_no_dangling_markdown_or_midword_arabic_cuts():
+    # Pre-truncated inputs (len <= max_chars) are cleaned WITHOUT appending `…`.
+    for raw, expected in (
+        ("سطر مكتمل.\n- [", "سطر مكتمل."),
+        ("سطر مكتمل.\n- [ ]", "سطر مكتمل."),
+        ("ملاحظة مهمة مع **", "ملاحظة مهمة مع"),
+        ("مقدمة واضحة\n| أ | ب\n| ع | غ", "مقدمة واضحة"),
+    ):
+        cleaned = _brief_renderer._truncate_clean_markdown(raw, 200)
+        assert cleaned == expected, (raw, cleaned)
+        assert "…" not in cleaned
+
+    # Arabic word is never sliced mid-word.
+    word_sample = "قواعد تطبيق النظام التجاري السعودي في المحاكم"
+    cut_word = _brief_renderer._truncate_clean_markdown(word_sample, 11)
+    assert "تطبي…" not in cut_word
+    assert cut_word.endswith("…")
+    assert cut_word[:-1] == "قواعد"
+
+    # `_extract_relevant_skill_excerpt` strips dangling Markdown markers too.
+    excerpt = _summary_search._extract_relevant_skill_excerpt(
+        "# القسم الأول\nتوضيح بشأن المنازعات التجارية.\n- [",
+        "نزاع تجاري",
+        budget=400,
+    )
+    assert not excerpt.rstrip().endswith(("- [", "[", "- [ ]"))
+
+    # Real `commercial-dispute` brief has zero dangling `- [` or mid-word `تطبي…`.
+    brief = build_legal_brief(
+        "نزاع تجاري بين شركتين حول تطبيق أحكام الاختصاص في المحكمة التجارية",
+        domain="commercial-dispute",
+    )
+    body = brief.get("brief") or ""
+    assert brief["insufficient_evidence"] is False
+    assert not re.search(r"(?m)^\s*[-*+]\s*\[\s*$", body)
+    assert not re.search(r"-\s*\[\s*…", body)
+    assert "تطبي…" not in body
+    # Every ellipsis immediately following an Arabic word in quotes must end a full token.
+    for q in brief.get("quotes") or []:
+        full_tokens = set(re.findall(r"[\u0600-\u06FF]+", q.get("text") or ""))
+        blk = _brief_renderer._format_quote_block(q, max_text_chars=240)
+        for m in re.finditer(r"([\u0600-\u06FF]+)…" , blk):
+            assert m.group(1) in full_tokens, (m.group(0), blk)
