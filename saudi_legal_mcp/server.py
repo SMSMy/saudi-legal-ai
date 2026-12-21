@@ -1,5 +1,5 @@
 """
-server.py — Saudi Legal AI MCP Server (v0.9.2 / 7-tool surface).
+server.py — Saudi Legal AI MCP Server (v0.9.3 / 7-tool surface).
 Pure local retrieval for any MCP client. No external API calls, no LLM keys.
 
 Default MCP surface (7 focused tools; 8 when ENABLE_LOCAL_REPORTS=true):
@@ -137,7 +137,7 @@ def search_legal_provision(
     closed when `require_in_force=True` (default); pass `require_in_force=False`
     explicitly to read published deferred text flagged `not_yet_effective`.
 
-    v0.9.2 ARTICLE EVIDENCE RULE: cite only articles returned in `quotes[]` /
+    v0.9.3 ARTICLE EVIDENCE RULE: cite only articles returned in `quotes[]` /
     `matched_sections`; abstain when `insufficient_evidence` is true.
 
     DRAFTING RULES: (1) tag facts NOT in any tool output as
@@ -226,7 +226,7 @@ def get_legal_brief(
 ) -> dict:
     """Assembles a bounded legal brief (<= 4000 chars) from skill + quotes + risks.
 
-    v0.9.2 briefing-control fields (outside the 4000-char cap):
+    v0.9.3 briefing-control fields (outside the 4000-char cap):
     `abstention_reason`, `clarification_needed`, `clarifying_questions`
     (tied strictly to articles present in `quotes[]`). Cite only articles
     returned in `quotes[]` or by another tool.

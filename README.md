@@ -1,19 +1,19 @@
 # المنظومة القانونية السعودية للذكاء الاصطناعي — Saudi Legal AI MCP
 
-[![Version](https://img.shields.io/badge/version-0.9.2-blue.svg)](https://github.com/SMSMy/saudi-legal-ai/releases)
+[![Version](https://img.shields.io/badge/version-0.9.3-blue.svg)](https://github.com/SMSMy/saudi-legal-ai/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![MCP](https://img.shields.io/badge/MCP-stdio-blue.svg)](https://modelcontextprotocol.io)
 
 خادم **MCP محلي خالص** للاسترجاع الحرفي الموثَّق من الأنظمة واللوائح السعودية — يعمل مع أي عميل MCP (`Claude Desktop`، `Cursor`، `Cline`، `Codex`، `Gemini CLI`، `OpenClaw` وغيرها) **بدون مفاتيح API، وبدون Docker، وبدون أي اتصال شبكي في مسار الاستعلام**.
 
 > **تنبيه قانوني:** هذه الأداة للبحث الأولي فقط ولا تُعد استشارة قانونية؛ يُرجى مراجعة محامٍ مرخّص في المملكة العربية السعودية.
-> **الإصدار الرسمي:** يُعتمد رقم semver في `pyproject.toml` فقط (حاليًا `0.9.2`؛ سجل الأدلة المحفوظ في [`releases/`](releases/)).
+> **الإصدار الرسمي:** يُعتمد رقم semver في `pyproject.toml` فقط (حاليًا `0.9.3`؛ سجل الأدلة المحفوظ في [`releases/`](releases/)).
 
 ---
 
 ## نظرة سريعة بالأرقام
 
-| البُعد | الحالة الموثَّقة في [`releases/0.9.2-evidence.json`](releases/0.9.2-evidence.json) |
+| البُعد | الحالة الموثَّقة في [`releases/0.9.3-evidence.json`](releases/0.9.3-evidence.json) |
 |---|---|
 | **المتون الرسمية (`corpus/`)** | **46** ملف متن رسمي (**4,591** مادة): **4,193** نافذة قابلة للاقتباس الآن (منها 7 أنظمة بنسخ رسمية موحّدة)، **176** مؤجّلة النفاذ حتى `2027-05-26`، **21** معدّلة تُعرض بسجل هيئة الخبراء غير الموحّد، و**201** ملغاة معزولة. |
 | **الإحالات والمهارات** | **10** مهارات قانونية (**9/10** بلا فجوات) + فهرس إحالات متبادلة ثنائي الاتجاه (**1,554** مادة / **2,566** رابطًا / `0` روابط مكسورة). |

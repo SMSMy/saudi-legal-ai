@@ -393,6 +393,26 @@ def test_t8a_vat_coverage_gap_disclosed_and_validated(monkeypatch):
     assert "اللائحة التنفيذية لنظام ضريبة القيمة المضافة" in gslp["answer_markdown"]
     assert "zatca_pdf_bidi_blocked" not in gslp["answer_markdown"]
 
+    brief = build_legal_brief(
+        "نسبة ضريبة القيمة المضافة",
+        domain="compliance-check",
+        source_id="vat-law",
+    )
+    assert brief["insufficient_evidence"] is False
+    assert [g["gap_id"] for g in brief["coverage_gaps"]] == ["vat-exec-regulations"]
+    brief_md = brief.get("brief") or ""
+    assert "vat-exec-regulations" in brief_md
+    assert "اللائحة التنفيذية لنظام ضريبة القيمة المضافة" in brief_md
+    assert "zatca_pdf_bidi_blocked" not in brief_md
+
+    abstain_brief = build_legal_brief(
+        "نص المادة 2 من نظام ضريبة القيمة المضافة",
+        domain="compliance-check",
+        source_id="vat-law",
+    )
+    assert abstain_brief["insufficient_evidence"] is True
+    assert [g["gap_id"] for g in abstain_brief["coverage_gaps"]] == ["vat-exec-regulations"]
+
 
 def test_t11_no_dangling_markdown_or_midword_arabic_cuts():
     # Pre-truncated inputs (len <= max_chars) are cleaned WITHOUT appending `…`.

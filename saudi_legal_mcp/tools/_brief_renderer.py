@@ -11,7 +11,7 @@ from typing import Callable, Optional
 
 from saudi_legal_mcp.tools._clarify import _OUT_OF_SCOPE_CLARIFYING_QUESTION
 from saudi_legal_mcp.tools._notices import _render_context_guidance_markdown
-from saudi_legal_mcp.tools.catalog import get_catalog_entry, paired_instruments, source_authority_type, temporal_routing_rules
+from saudi_legal_mcp.tools.catalog import coverage_gaps_for_source, get_catalog_entry, paired_instruments, source_authority_type, temporal_routing_rules
 from saudi_legal_mcp.tools.corpus import (
     _explicit_article_numbers, _fts_index_for, _is_operative, article_record,
     corpus_stats, has_corpus, search_articles, stale_matches, strip_source_law_names,
@@ -151,6 +151,24 @@ def _dedupe_temporal(items: list[dict]) -> list[dict]:
     return out
 
 
+def _collect_coverage_gaps(source_id: Optional[str], sources_consulted: list[dict]) -> list[dict]:
+    """Collect deduplicated catalog coverage gaps for all consulted sources."""
+    sids: list[str] = []
+    for raw in ([source_id] if source_id else []) + [str(s.get("source_id") or "") for s in sources_consulted]:
+        sid = raw.strip()
+        if sid and sid not in sids:
+            sids.append(sid)
+    seen_gaps: set[str] = set()
+    out: list[dict] = []
+    for sid in sids:
+        for gap in coverage_gaps_for_source(sid):
+            gid = str(gap.get("gap_id") or "")
+            if gid and gid not in seen_gaps:
+                seen_gaps.add(gid)
+                out.append(gap)
+    return out
+
+
 def _format_quote_block(q: dict, *, max_text_chars: int = 340) -> str:
     art_label = q.get("article_label") or f"المادة {q.get('article')}"
     src_title = q.get("source_title_ar") or q.get("source_id") or ""
@@ -282,12 +300,14 @@ def _build_statutory_abstain_response(
     *, scenario: str, domain: str, contract_type: Optional[str], source_id: Optional[str],
     sources_consulted: list[dict], prov_meta: dict, amendment_notices: list[dict],
     related_instruments: list[dict], temporal_routing: list[dict],
+    coverage_gaps: Optional[list[dict]] = None,
 ) -> dict:
     not_yet, scope = bool(prov_meta.get("not_yet_effective")), str(prov_meta.get("retrieval_scope") or "")
     code = "not_yet_effective" if not_yet else ("canceled_article" if scope == "canceled_article_notice" else ("amended_base_not_operative" if amendment_notices else "insufficient_evidence"))
     is_generic = code == "insufficient_evidence"
+    gaps = _collect_coverage_gaps(source_id, sources_consulted) if coverage_gaps is None else coverage_gaps
     extra: dict = {"instrument_status": prov_meta.get("instrument_status") or "in_force", "not_yet_effective": not_yet, "effective_on_iso": prov_meta.get("effective_on_iso"), "placeholder_warning": prov_meta.get("placeholder_warning")}
-    for k, val in (("amendment_notices", amendment_notices), ("related_instruments", related_instruments), ("temporal_routing", temporal_routing)):
+    for k, val in (("amendment_notices", amendment_notices), ("related_instruments", related_instruments), ("temporal_routing", temporal_routing), ("coverage_gaps", gaps)):
         if val:
             extra[k] = val
     return _base_abstain_response(
@@ -305,9 +325,10 @@ def _render_brief_response(
     evidence_count: int, quotes: list[dict], upcoming_quotes: list[dict], provisions: list[dict],
     risks: list[dict], amendment_notices: list[dict], sources_consulted: list[dict],
     related_instruments: list[dict], temporal_routing: list[dict], prov_meta: dict,
-    skill_text: str, clarifying_questions: list[str],
+    skill_text: str, clarifying_questions: list[str], coverage_gaps: Optional[list[dict]] = None,
 ) -> dict:
     """Render all Markdown blocks, trust/freshness signals, and final brief dict."""
+    gaps = _collect_coverage_gaps(source_id, sources_consulted) if coverage_gaps is None else coverage_gaps
     eff_iso, eff_note = prov_meta.get("effective_on_iso"), prov_meta.get("effective_note")
     not_yet, scope = bool(prov_meta.get("not_yet_effective")), str(prov_meta.get("retrieval_scope") or "")
     inst_status, placeholder_warning = prov_meta.get("instrument_status") or "in_force", prov_meta.get("placeholder_warning")
@@ -345,7 +366,7 @@ def _render_brief_response(
                 seen_sources.add(reg)
                 sources_text += f"- {reg}\n"
     sources_block = f"### المصادر والروابط\n{sources_text}" if sources_text else ""
-    guidance_md = _render_context_guidance_markdown(related_instruments, temporal_routing) if (related_instruments or temporal_routing) else ""
+    guidance_md = _render_context_guidance_markdown(related_instruments, temporal_routing, gaps) if (related_instruments or temporal_routing or gaps) else ""
     auth_type = source_authority_type(source_id) if source_id else None
     code = "not_yet_effective" if not_yet else ("canceled_article" if scope == "canceled_article_notice" else ("amended_base_not_operative" if (amendment_notices and not quotes) else ("private_rulebook" if auth_type in ("private_rulebook", "institutional_rules") else ("official_operative" if quotes else "summary_only"))))
     freshness = build_freshness_summary(sources_consulted)
@@ -370,7 +391,7 @@ def _render_brief_response(
         sources_consulted=sources_consulted, freshness_summary=freshness, trust_signals=trust,
         abstention_reason=None, clarification_needed=bool(clarifying_questions), clarifying_questions=clarifying_questions,
     ))
-    response.update({"status_banner": banner, "verification_status": agg_v, "review_status_label_ar": review_status_label_ar(agg_v)})
+    response.update({"status_banner": banner, "verification_status": agg_v, "review_status_label_ar": review_status_label_ar(agg_v), "coverage_gaps": gaps})
     if source_id or sources_consulted:
         response.update({"instrument_status": inst_status, "not_yet_effective": not_yet, "effective_on_iso": eff_iso, "related_instruments": related_instruments, "temporal_routing": temporal_routing})
     if placeholder_warning:
