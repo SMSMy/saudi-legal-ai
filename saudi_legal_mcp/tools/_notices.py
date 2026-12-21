@@ -30,6 +30,7 @@ from saudi_legal_mcp.tools.provenance import (
     build_trust_signals,
     review_status_label_ar,
     sanitize_user_facing_text,
+    truncate_clean_markdown,
 )
 from saudi_legal_mcp.tools.schemas import human_status
 
@@ -346,8 +347,7 @@ def _amendment_notice(article: dict) -> dict:
         if part.strip()
     ]
     latest = segments[-1] if segments else history
-    if len(latest) > 600:
-        latest = latest[:600] + "…"
+    latest = truncate_clean_markdown(latest, 600)
     number = str(article.get("article", ""))
 
     operation: Optional[str] = None

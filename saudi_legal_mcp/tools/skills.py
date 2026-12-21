@@ -13,6 +13,7 @@ from saudi_legal_mcp.tools.provenance import (
     PROVENANCE_UNLINKED,
     TEXT_ORIGIN_REASONING_GUIDE,
     build_answer_markdown,
+    truncate_clean_markdown,
 )
 from saudi_legal_mcp.tools.schemas import human_status
 
@@ -117,11 +118,17 @@ def read_skill(
     content_truncated = False
 
     if section:
-        content = _extract_section(full_text, section, max_chars)
-        content_truncated = content is not None and len(content) >= max_chars
+        raw_section = _extract_section(full_text, section, None)
+        if raw_section is not None:
+            content_truncated = len(raw_section) > max_chars
+            content = (
+                truncate_clean_markdown(raw_section, max_chars)
+                if content_truncated
+                else raw_section
+            )
     elif include_content:
         if len(full_text) > max_chars:
-            content = full_text[:max_chars]
+            content = truncate_clean_markdown(full_text, max_chars)
             content_truncated = True
         else:
             content = full_text
@@ -185,7 +192,7 @@ def _extract_headings(text: str) -> list[str]:
     return headings
 
 
-def _extract_section(text: str, section: str, max_chars: int) -> Optional[str]:
+def _extract_section(text: str, section: str, max_chars: Optional[int]) -> Optional[str]:
     """Return lines around a heading that matches section hint.
 
     v0.4.3+: prefers HEADING lines (Markdown #) so a body-line match can
@@ -238,4 +245,6 @@ def _extract_section(text: str, section: str, max_chars: int) -> Optional[str]:
         collected.append(line)
 
     result = "\n".join(collected)
-    return result[:max_chars] if len(result) > max_chars else result
+    if max_chars is not None and len(result) > max_chars:
+        return truncate_clean_markdown(result, max_chars)
+    return result

@@ -1,5 +1,5 @@
 """
-server.py — Saudi Legal AI MCP Server (v0.9.3 / 7-tool surface).
+server.py — Saudi Legal AI MCP Server (v0.9.4 / 7-tool surface).
 Pure local retrieval for any MCP client. No external API calls, no LLM keys.
 
 Default MCP surface (7 focused tools; 8 when ENABLE_LOCAL_REPORTS=true):
@@ -130,14 +130,13 @@ def search_legal_provision(
 ) -> dict:
     """PRIMARY TOOL: Searches local Saudi legal corpora for verbatim articles.
 
-    Pass `source_id` to search one instrument, or omit it (`None`) for cross-law
-    operative search (optionally scoped by `domain`). Operative hits return
-    `quotes[]` (`text_origin: official_verbatim`), `status_banner`, provenance,
-    and `answer_markdown`. Deferred laws with future `effective_on_iso` fail
-    closed when `require_in_force=True` (default); pass `require_in_force=False`
-    explicitly to read published deferred text flagged `not_yet_effective`.
+    Pass `source_id` for one law, or omit (`None`) for cross-law operative
+    search at `as_of` (optionally scoped by `domain`). Operative hits return
+    `quotes[]` (`official_verbatim`), `status_banner`, provenance, and
+    `answer_markdown`. Deferred laws fail closed when `require_in_force=True`;
+    previewing them (`require_in_force=False`) requires specifying `source_id`.
 
-    v0.9.3 ARTICLE EVIDENCE RULE: cite only articles returned in `quotes[]` /
+    v0.9.4 ARTICLE EVIDENCE RULE: cite only articles in `quotes[]` /
     `matched_sections`; abstain when `insufficient_evidence` is true.
 
     DRAFTING RULES: (1) tag facts NOT in any tool output as
@@ -149,9 +148,9 @@ def search_legal_provision(
 
     Args:
         query: Search query (Arabic or English).
-        source_id: Optional key from `list_legal_domains` (omit for cross-law).
+        source_id: Key from `list_legal_domains` (omit for cross-law).
         domain: Optional domain filter when `source_id` is omitted.
-        max_sections: Maximum quotes/sections to return (default 3).
+        max_sections: Max quotes/sections to return (default 3).
         max_chars_per_section: Cap on summary body length (default 1500).
         as_of: Optional ISO date (YYYY-MM-DD) for temporal gating.
         require_in_force: Refuse not-yet-effective laws when True (default).
@@ -226,7 +225,7 @@ def get_legal_brief(
 ) -> dict:
     """Assembles a bounded legal brief (<= 4000 chars) from skill + quotes + risks.
 
-    v0.9.3 briefing-control fields (outside the 4000-char cap):
+    v0.9.4 briefing-control fields (outside the 4000-char cap):
     `abstention_reason`, `clarification_needed`, `clarifying_questions`
     (tied strictly to articles present in `quotes[]`). Cite only articles
     returned in `quotes[]` or by another tool.

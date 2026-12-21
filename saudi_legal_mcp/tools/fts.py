@@ -1908,17 +1908,18 @@ class _BaseFTSIndex:
             ]
             try:
                 rr_out = active_rr.rerank(query, cand_dicts, top_k=pool_n)
-                def_k, def_lw, def_sw = get_rrf_config()
-                fused = rrf_fuse_ranks(
-                    pool_n,
-                    rr_out,
-                    k=def_k if rrf_k is None else rrf_k,
-                    lexical_weight=def_lw if lexical_weight is None else lexical_weight,
-                    semantic_weight=def_sw if semantic_weight is None else semantic_weight,
-                )
-                scored = [pool_items[idx] for idx, _ in fused] + scored[pool_n:]
-                fused_scores_by_pos = [score for _, score in fused]
-                reranker_name = str(getattr(active_rr, "name", "custom"))
+                if not getattr(active_rr, "load_error", None):
+                    def_k, def_lw, def_sw = get_rrf_config()
+                    fused = rrf_fuse_ranks(
+                        pool_n,
+                        rr_out,
+                        k=def_k if rrf_k is None else rrf_k,
+                        lexical_weight=def_lw if lexical_weight is None else lexical_weight,
+                        semantic_weight=def_sw if semantic_weight is None else semantic_weight,
+                    )
+                    scored = [pool_items[idx] for idx, _ in fused] + scored[pool_n:]
+                    fused_scores_by_pos = [score for _, score in fused]
+                    reranker_name = str(getattr(active_rr, "name", "custom"))
             except Exception as exc:  # pragma: no cover - defensive fallback
                 warnings.warn(
                     f"Reranker '{getattr(active_rr, 'name', 'unknown')}' failed ({exc}); "

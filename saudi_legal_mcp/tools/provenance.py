@@ -455,13 +455,15 @@ def truncate_clean_markdown(text: str, max_chars: int) -> str:
     lines = cut.rstrip().splitlines()
     while lines:
         last = lines[-1].rstrip()
+        if "|" in last and _TABLE_SEP_ROW_RE.match(last):
+            lines.pop()
+            if len(lines) > 1 and lines[-1].lstrip().startswith("|"):
+                lines.pop()
+            continue
         if not last or _DANGLING_MD_LINE_RE.match(last):
             lines.pop()
             continue
         if len(lines) > 1 and _ORPHAN_HEADING_RE.match(last):
-            lines.pop()
-            continue
-        if "|" in last and _TABLE_SEP_ROW_RE.match(last):
             lines.pop()
             continue
         if len(lines) > 1 and last.lstrip().startswith("|") and not last.rstrip().endswith("|"):
@@ -481,10 +483,16 @@ def truncate_clean_markdown(text: str, max_chars: int) -> str:
         if last.count("`") % 2 == 1:
             lines[-1] = last[:last.rfind("`")].rstrip()
             continue
-        trimmed = _TRAILING_MD_TOKEN_RE.sub("", last).rstrip()
-        if trimmed != last:
-            lines[-1] = trimmed
-            continue
+        is_table_row = (
+            last.lstrip().startswith("|")
+            and last.rstrip().endswith("|")
+            and last.count("|") >= 2
+        )
+        if not is_table_row:
+            trimmed = _TRAILING_MD_TOKEN_RE.sub("", last).rstrip()
+            if trimmed != last:
+                lines[-1] = trimmed
+                continue
         break
 
     res = "\n".join(lines).rstrip()

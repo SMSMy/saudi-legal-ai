@@ -1,23 +1,23 @@
 # المنظومة القانونية السعودية للذكاء الاصطناعي — Saudi Legal AI MCP
 
-[![Version](https://img.shields.io/badge/version-0.9.3-blue.svg)](https://github.com/SMSMy/saudi-legal-ai/releases)
+[![Version](https://img.shields.io/badge/version-0.9.4-blue.svg)](https://github.com/SMSMy/saudi-legal-ai/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![MCP](https://img.shields.io/badge/MCP-stdio-blue.svg)](https://modelcontextprotocol.io)
 
 خادم **MCP محلي خالص** للاسترجاع الحرفي الموثَّق من الأنظمة واللوائح السعودية — يعمل مع أي عميل MCP (`Claude Desktop`، `Cursor`، `Cline`، `Codex`، `Gemini CLI`، `OpenClaw` وغيرها) **بدون مفاتيح API، وبدون Docker، وبدون أي اتصال شبكي في مسار الاستعلام**.
 
 > **تنبيه قانوني:** هذه الأداة للبحث الأولي فقط ولا تُعد استشارة قانونية؛ يُرجى مراجعة محامٍ مرخّص في المملكة العربية السعودية.
-> **الإصدار الرسمي:** يُعتمد رقم semver في `pyproject.toml` فقط (حاليًا `0.9.3`؛ سجل الأدلة المحفوظ في [`releases/`](releases/)).
+> **الإصدار الرسمي:** يُعتمد رقم semver في `pyproject.toml` فقط (حاليًا `0.9.4`؛ سجل الأدلة المحفوظ في [`releases/`](releases/)).
 
 ---
 
 ## نظرة سريعة بالأرقام
 
-| البُعد | الحالة الموثَّقة في [`releases/0.9.3-evidence.json`](releases/0.9.3-evidence.json) |
+| البُعد | الحالة الموثَّقة في [`releases/0.9.4-evidence.json`](releases/0.9.4-evidence.json) |
 |---|---|
 | **المتون الرسمية (`corpus/`)** | **46** ملف متن رسمي (**4,591** مادة): **4,193** نافذة قابلة للاقتباس الآن (منها 7 أنظمة بنسخ رسمية موحّدة)، **176** مؤجّلة النفاذ حتى `2027-05-26`، **21** معدّلة تُعرض بسجل هيئة الخبراء غير الموحّد، و**201** ملغاة معزولة. |
 | **الإحالات والمهارات** | **10** مهارات قانونية (**9/10** بلا فجوات) + فهرس إحالات متبادلة ثنائي الاتجاه (**1,554** مادة / **2,566** رابطًا / `0` روابط مكسورة). |
-| **المحرك والأداء المحلي** | `Dual-Channel Light-Stem FTS5 v4` + `Okapi BM25` بكاش SQLite دائم: `P95 = 7.93ms` (نظام واحد)، `11.12ms` (بحث عابر للأنظمة)، وجلب مباشر `< 5ms`. |
+| **المحرك والأداء المحلي** | `Dual-Channel Light-Stem FTS5 v4` + `Okapi BM25` بكاش SQLite دائم: `P95 = 8.12ms` (نظام واحد)، `14.08ms` (بحث عابر للأنظمة)، وجلب مباشر `< 5ms`. |
 | **التقييمات الصارمة** | الذهبي ([`evals/strict`](evals/strict/README.md)): **100% (68/68)** — دقة المادة **100% Top-1 / 100% Top-3**، إعادة الصياغة **92.9% / 100%** · الموجز: **26/26** (`12/12` مادة حاكمة) · `Holdout`: **47/50** و**31/32** بـ `0` تسربات و`100%` صدق استشهاد وامتناع. |
 | **الاعتماديات** | Python فقط (`mcp<2.0.0`). حزمة إعادة الترتيب الدلالي `[semantic]` اختيارية ومغلقة افتراضيًا (`NoOpReranker`). |
 
@@ -118,7 +118,7 @@ python scripts/verify_release.py
 2. **بوابة `2.5` (`article_xrefs`):** تحقق من حتمية وتناظر `article_xrefs.json` (`broken_xrefs == 0`).
 3. **بوابة `2.6` (`version sync`):** تطابق رقم الإصدار عبر `pyproject.toml` و`__init__.py` و`README.md` و`ROADMAP.md`.
 4. **بوابة `2.7` (`validate_claim_examples.py`):** منع أي بيانات شخصية غير مجهّلة تحت `examples/statement-of-claim/`.
-5. **`pytest tests/ -q`:** `520` اختبارًا محليًا تشمل اختبارات `stdio` الحقيقية، والحتمية، والاختبارات العدائية.
+5. **`pytest tests/ -q`:** `534` اختبارًا محليًا تشمل اختبارات `stdio` الحقيقية، والحتمية، والاختبارات العدائية.
 6. **بوابات التقييم (`4`، `4.5`، `4.6`، `4.7`):** التقييم الذهبي (`68/68`)، تقييم الموجز المزدوج (`26/26`)، ومجموعتا `holdout_cases.json` (`47/50`) و`holdout_v2.json` (`31/32`) ببوابات أمان وامتناع صلبة (`0` تسربات و`100%` صدق استشهاد).
 7. **فحص الانحدار القديم (`eval_runner.py`):** تحذير ثانوي على `105` أسئلة كلمات مفتاحية عبر مسار الملخص اليدوي فقط.
 8. **حزمة الأدلة (`generate_release_evidence.py`):** تولّد `releases/<version>-evidence.json` من تشغيل حي مربوط بـ`git_commit`.
@@ -144,8 +144,8 @@ python scripts/verify_release.py
 **Saudi Legal AI MCP** is a pure-local, zero-API-key, zero-Docker **Model Context Protocol (`stdio`)** retrieval server for Saudi statutes and implementing regulations.
 
 - **Corpus & Trust:** 46 official verbatim files (4,591 articles: 4,193 currently operative, 176 deferred until `2027-05-26` fail-closed by default, 21 BOE amended with non-consolidated history notices, 201 canceled isolated) + bidirectional `article_xrefs.json` (1,554 articles / 2,566 edges, 0 broken).
-- **Surface & Speed:** 7 focused MCP tools (`search_legal_provision`, `get_legal_article`, `get_legal_brief`, `get_legal_skill`, `get_regulation_source`, `list_legal_domains`, `search_contract_risks`), Dual-Channel Light-Stem FTS5 v4 + Okapi BM25 (`single P95 = 7.93ms`, `global P95 = 11.12ms`), and an optional offline `RerankerProtocol` (`NoOpReranker` default).
-- **Verification:** `python scripts/verify_release.py` enforces 520 tests, strict golden eval (`100% (68/68)`), dual brief eval (`26/26`), two zero-touch holdout suites (`47/50` and `31/32` with `0` leaks and `100%` citation honesty), version sync, and PII anonymization checks.
+- **Surface & Speed:** 7 focused MCP tools (`search_legal_provision`, `get_legal_article`, `get_legal_brief`, `get_legal_skill`, `get_regulation_source`, `list_legal_domains`, `search_contract_risks`), Dual-Channel Light-Stem FTS5 v4 + Okapi BM25 (`single P95 = 8.12ms`, `global P95 = 14.08ms`), and an optional offline `RerankerProtocol` (`NoOpReranker` default).
+- **Verification:** `python scripts/verify_release.py` enforces 534 tests, strict golden eval (`100% (68/68)`), dual brief eval (`26/26`), two zero-touch holdout suites (`47/50` and `31/32` with `0` leaks and `100%` citation honesty), version sync, and PII anonymization checks.
 
 ---
 

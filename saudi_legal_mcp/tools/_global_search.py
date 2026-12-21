@@ -24,6 +24,7 @@ from saudi_legal_mcp.tools.catalog import (
 )
 from saudi_legal_mcp.tools.corpus import (
     _is_operative,
+    _resolve_as_of_iso,
     article_record,
     search_global_articles,
 )
@@ -62,6 +63,8 @@ def search_global_provision(
             "valid_options": sorted(VALID_DOMAINS),
             "disclaimer": DISCLAIMER,
         }
+
+    as_of_iso = _resolve_as_of_iso(as_of)
 
     articles = [
         a for a in search_global_articles(
@@ -142,6 +145,7 @@ def search_global_provision(
             "source_id": None,
             "domain": domain,
             "query": query,
+            "as_of": as_of_iso,
             "matched_sections": [],
             "total_matched": 0,
             "insufficient_evidence": True,
@@ -226,6 +230,7 @@ def search_global_provision(
         "source_id": None,
         "domain": domain,
         "query": query,
+        "as_of": as_of_iso,
         "matched_sections": quote_matched_sections_fn(quotes, articles),
         "total_matched": len(quotes),
         "insufficient_evidence": False,

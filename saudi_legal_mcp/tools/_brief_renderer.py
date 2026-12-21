@@ -169,6 +169,14 @@ def _collect_coverage_gaps(source_id: Optional[str], sources_consulted: list[dic
     return out
 
 
+_ARTICLE_STATUS_LABELS_AR: dict[str, str] = {
+    "in_force": "نافذ",
+    "amended": "معدّل (نص موحّد)",
+    "added": "مضاف نافذ",
+    "canceled": "ملغى",
+}
+
+
 def _format_quote_block(q: dict, *, max_text_chars: int = 340) -> str:
     art_label = q.get("article_label") or f"المادة {q.get('article')}"
     src_title = q.get("source_title_ar") or q.get("source_id") or ""
@@ -176,7 +184,9 @@ def _format_quote_block(q: dict, *, max_text_chars: int = 340) -> str:
     review_label = q.get("review_status_label_ar") or ""
     cits = [c for c in (q.get("citations") or []) if c.get("url")]
     link_md = f" — [{'رابط المادة' if cits[0].get('is_deep_link') else 'وثيقة النظام'}]({cits[0]['url']})" if cits else ""
-    meta = " | ".join(p for p in (f"الحالة: {q.get('status', 'in_force')}", f"السحب: {fetched_date}" if fetched_date else "", f"المراجعة: {review_label}" if review_label else "") if p)
+    raw_status = str(q.get("status") or "in_force")
+    status_ar = _ARTICLE_STATUS_LABELS_AR.get(raw_status, raw_status)
+    meta = " | ".join(p for p in (f"الحالة: {status_ar}", f"السحب: {fetched_date}" if fetched_date else "", f"المراجعة: {review_label}" if review_label else "") if p)
     raw_lines = (q.get("text") or "").strip().splitlines()
     lines_truncated = len(raw_lines) > 8
     raw_text = "\n".join(raw_lines[:8]).strip()
@@ -208,13 +218,22 @@ def _assemble_bounded_brief_markdown(
     domain: str, skill_text: str, risks_text: str, sources_block: str,
     evidence_count: int, max_chars: int = _BRIEF_MAX_CHARS,
 ) -> str:
-    header = f"{banner_md}\n\n## مذكرة قانونية مختصرة\n**السيناريو:** {scenario}\n\n"
+    display_scenario = _truncate_clean_markdown(scenario, 350)
+    header = f"{banner_md}\n\n## مذكرة قانونية مختصرة\n**السيناريو:** {display_scenario}\n\n"
     footer_parts = [p for p in (_render_compact_freshness_footer(freshness), (sources_block.strip() + "\n") if sources_block else "") if p]
     footer_parts.append(f"*الأدلة المستخدمة: {evidence_count} مصدر(اً)*")
     footer = "\n" + "\n".join(footer_parts)
-    remaining = max_chars - len(header) - len(footer)
+    remaining = max_chars - len(header) - len(footer) - 2
     if remaining < 300:
-        return (header + footer)[:max_chars]
+        display_scenario = _truncate_clean_markdown(scenario, 160)
+        header = f"{banner_md}\n\n## مذكرة قانونية مختصرة\n**السيناريو:** {display_scenario}\n\n"
+        remaining = max_chars - len(header) - len(footer) - 2
+    if remaining < 300:
+        avail_hdr = max(0, max_chars - len(footer) - 2)
+        tight_hdr = _truncate_clean_markdown(header.rstrip(), avail_hdr) if avail_hdr >= 80 else ""
+        tight_foot = _truncate_clean_markdown(footer.strip(), max_chars)
+        rendered = sanitize_user_facing_text(f"{tight_hdr}\n{footer.strip()}" if tight_hdr else tight_foot)
+        return rendered if len(rendered) <= max_chars else _truncate_clean_markdown(rendered, max_chars)
 
     body_chunks: list[str] = []
     if quotes:

@@ -56,3 +56,8 @@ saudi_legal_mcp/data/datasets/build/
 
 # Judicial decision PDFs live in the judicial-decisions-1435 release; fetch with scripts/fetch_judicial_pdfs.sh
 saudi_legal_mcp/data/sources/judicial-decisions/*/*.pdf
+
+# Local workspace scratch & optional ONNX models
+.mimosa/
+.tmp.driveupload/
+*.onnx

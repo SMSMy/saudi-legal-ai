@@ -208,10 +208,15 @@ class OnnxSemanticReranker:
             if hasattr(raw_tok, "enable_padding"):
                 # Legacy tokenizers < 1.0 API.
                 raw_tok.enable_truncation(max_length=self.max_length)
-                if isinstance(existing_pad, dict):
+                if existing_pad is not None:
                     for key in ("direction", "pad_id", "pad_type_id", "pad_token"):
-                        if existing_pad.get(key) is not None:
-                            pad_kwargs[key] = existing_pad[key]
+                        val = (
+                            existing_pad.get(key)
+                            if isinstance(existing_pad, dict)
+                            else getattr(existing_pad, key, None)
+                        )
+                        if val is not None:
+                            pad_kwargs[key] = val
                 else:
                     for cand_tok in ("<pad>", "[PAD]"):
                         tid = raw_tok.token_to_id(cand_tok)

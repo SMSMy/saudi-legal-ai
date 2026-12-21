@@ -50,11 +50,11 @@ This framework aims to build an open-source reference that teaches AI assistants
 | النوع | الوصف | الأولوية |
 |-------|-------|----------|
 | 🔴 **تصحيح قانوني** | تصحيح معلومة نظامية غير دقيقة مع إرفاق المرجع الرسمي | عالية جدًا |
-| 🔴 **تحديث تشريعي** | تحديث ملفات `sources/` عند صدور تعديل على نظام | عالية جدًا |
+| 🔴 **تحديث تشريعي** | تحديث ملفات `saudi_legal_mcp/data/sources/` عند صدور تعديل على نظام | عالية جدًا |
 | 🟠 **إضافة dataset** | إضافة بنود عقدية افتراضية أو مُجرَّدة ممنهجة | عالية |
 | 🟠 **skill جديدة** | توثيق مجال قانوني سعودي لم يُغطَّ بعد | عالية |
-| 🟡 **مثال تطبيقي** | إضافة سيناريو افتراضي موثَّق في `examples/` | متوسطة |
-| 🟡 **source جديد** | توثيق نظام سعودي لم يُشمَل في `sources/` | متوسطة |
+| 🟡 **مثال تطبيقي** | إضافة سيناريو افتراضي موثَّق في `saudi_legal_mcp/data/examples/` | متوسطة |
+| 🟡 **source جديد** | توثيق نظام سعودي لم يُشمَل في `saudi_legal_mcp/data/sources/` | متوسطة |
 | 🟢 **تحسين لغوي** | تحسين الصياغة العربية أو الإنجليزية دون تغيير المعنى | منخفضة |
 | 🟢 **تحسين تنسيق** | توحيد التنسيق وتصحيح روابط | منخفضة |
 
@@ -68,15 +68,15 @@ These five tasks are labeled `good-first-issue` on GitHub — ideal for a first 
 
 ### 1. أضف مثالاً لعقد إيجار تجاري / Add a Commercial Lease Example
 
-أضف ملف مثال في `examples/` يُغطي سيناريو عقد إيجار تجاري (عقد إيجار محل، مكتب، أو مستودع) وفق قواعد الإخفاء الكاملة. استخدم `examples/employment-contract-review.md` كنموذج للهيكل.
+أضف ملف مثال في `saudi_legal_mcp/data/examples/` يُغطي سيناريو عقد إيجار تجاري (عقد إيجار محل، مكتب، أو مستودع) وفق قواعد الإخفاء الكاملة. استخدم `saudi_legal_mcp/data/examples/employment-contract-review.md` كنموذج للهيكل.
 
-Add an example file in `examples/` covering a commercial lease scenario (retail shop, office, or warehouse) following full anonymization rules. Use `examples/employment-contract-review.md` as a structural template.
+Add an example file in `saudi_legal_mcp/data/examples/` covering a commercial lease scenario (retail shop, office, or warehouse) following full anonymization rules. Use `saudi_legal_mcp/data/examples/employment-contract-review.md` as a structural template.
 
-### 2. صحّح خطأ تنسيقي في sources/ / Fix a Formatting Issue in sources/
+### 2. صحّح خطأ تنسيقي في saudi_legal_mcp/data/sources/ / Fix a Formatting Issue in saudi_legal_mcp/data/sources/
 
-ابحث عن أي خطأ إملائي أو تنسيقي في أي ملف داخل `sources/` وأصلحه. أمثلة: رابط مكسور، جدول غير منتظم، رقم مادة مكتوب بصيغتين مختلفتين.
+ابحث عن أي خطأ إملائي أو تنسيقي في أي ملف داخل `saudi_legal_mcp/data/sources/` وأصلحه. أمثلة: رابط مكسور، جدول غير منتظم، رقم مادة مكتوب بصيغتين مختلفتين.
 
-Find any typo or formatting inconsistency in any file under `sources/` and fix it. Examples: broken link, misaligned table, article number written in two different formats.
+Find any typo or formatting inconsistency in any file under `saudi_legal_mcp/data/sources/` and fix it. Examples: broken link, misaligned table, article number written in two different formats.
 
 ### 3. ترجم قسمًا إلى العربية أو الإنجليزية / Translate a Section
 
@@ -86,15 +86,15 @@ Find an existing section written in only one language and add its translation. E
 
 ### 4. أضف رابط مصدر رسمي مفقود / Add a Missing Official Source URL
 
-ابحث في `sources/regulation-index.md` أو أي ملف `sources/*.md` عن نظام يفتقر لرابط رسمي من `boe.gov.sa` أو `uqn.gov.sa` وأضف الرابط الصحيح.
+ابحث في `saudi_legal_mcp/data/sources/regulation-index.md` أو أي ملف `saudi_legal_mcp/data/sources/*.md` عن نظام يفتقر لرابط رسمي من `boe.gov.sa` أو `uqn.gov.sa` وأضف الرابط الصحيح.
 
-Search `sources/regulation-index.md` or any `sources/*.md` file for a regulation missing an official link from `boe.gov.sa` or `uqn.gov.sa` and add the correct URL.
+Search `saudi_legal_mcp/data/sources/regulation-index.md` or any `saudi_legal_mcp/data/sources/*.md` file for a regulation missing an official link from `boe.gov.sa` or `uqn.gov.sa` and add the correct URL.
 
 ### 5. راجع ملف skill وافتح Issue / Review a Skill File and Open an Issue
 
-اختر أي ملف من `skills/` واقرأه بعناية. إذا وجدت معلومة نظامية غير دقيقة أو افتراضًا قانونيًا غير موثَّق، افتح Issue يصف المشكلة والتصحيح المقترح مع مصدره الرسمي.
+اختر أي ملف من `saudi_legal_mcp/data/skills/` واقرأه بعناية. إذا وجدت معلومة نظامية غير دقيقة أو افتراضًا قانونيًا غير موثَّق، افتح Issue يصف المشكلة والتصحيح المقترح مع مصدره الرسمي.
 
-Choose any file from `skills/` and read it carefully. If you find an inaccurate regulatory claim or an unverified legal assumption, open an Issue describing the problem, the suggested correction, and its official source.
+Choose any file from `saudi_legal_mcp/data/skills/` and read it carefully. If you find an inaccurate regulatory claim or an unverified legal assumption, open an Issue describing the problem, the suggested correction, and its official source.
 
 ---
 
@@ -107,7 +107,7 @@ Choose any file from `skills/` and read it carefully. If you find an inaccurate 
 
 2. Edit + Validate  أجرِ التعديل وشغّل التحقق إن عدّلت CSV
                     Make your change and run validation if editing CSV:
-                    python3 scripts/validate_dataset.py --file <file.csv>
+                    python scripts/verify_release.py
 
 3. Open PR          افتح PR مع وصف يُجيب على: ماذا؟ لماذا؟ المصدر القانوني؟
                     Open a PR answering: what? why? legal source?
@@ -129,24 +129,24 @@ For full details: [How to Open a Pull Request](#كيفية-فتح-pull-request--
 If you are new to the project, start with one of these tasks:
 
 ### 1. تحسين الاستشهادات / Improve Citations
-ابحث عن أي استشهاد بنظام لا يتطابق مع صيغة الاستشهاد في [`sources/regulation-index.md`](sources/regulation-index.md) وصحّحه.
+ابحث عن أي استشهاد بنظام لا يتطابق مع صيغة الاستشهاد في [`saudi_legal_mcp/data/sources/regulation-index.md`](saudi_legal_mcp/data/sources/regulation-index.md) وصحّحه.
 
-Search for any regulation citation that does not match the format in [`sources/regulation-index.md`](sources/regulation-index.md) and fix it.
+Search for any regulation citation that does not match the format in [`saudi_legal_mcp/data/sources/regulation-index.md`](saudi_legal_mcp/data/sources/regulation-index.md) and fix it.
 
 ### 2. إضافة بنود مُجرَّدة / Add Anonymized Clauses
-أضف صفوفًا جديدة لـ [`datasets/saudi-contract-risk-dataset.csv`](datasets/saudi-contract-risk-dataset.csv) تُغطي قطاعات أو أنواع بنود لم تُغطَّ بعد — بعد قراءة [قواعد الـ Dataset](#قواعد-إضافة-datasets--dataset-contribution-rules).
+أضف صفوفًا جديدة لـ [`saudi_legal_mcp/data/datasets/saudi-contract-risk-dataset.csv`](saudi_legal_mcp/data/datasets/saudi-contract-risk-dataset.csv) تُغطي قطاعات أو أنواع بنود لم تُغطَّ بعد — بعد قراءة [قواعد الـ Dataset](#قواعد-إضافة-datasets--dataset-contribution-rules).
 
 Add new rows to the dataset covering sectors or clause types not yet represented — after reading the [Dataset Rules](#قواعد-إضافة-datasets--dataset-contribution-rules).
 
 ### 3. توحيد المصطلحات / Unify Terminology
-تحقق من ملفات `skills/` و`prompts/` وتأكد أن المصطلحات القانونية المتكررة تُستخدم بنفس الصياغة في جميع الملفات.
+تحقق من ملفات `saudi_legal_mcp/data/skills/` و`saudi_legal_mcp/data/prompts/` وتأكد أن المصطلحات القانونية المتكررة تُستخدم بنفس الصياغة في جميع الملفات.
 
-Check `skills/` and `prompts/` files and verify that recurring legal terms are used with consistent wording across all files.
+Check `saudi_legal_mcp/data/skills/` and `saudi_legal_mcp/data/prompts/` files and verify that recurring legal terms are used with consistent wording across all files.
 
 ### 4. تحسين ملفات Dataset / Improve Dataset Files
-راجع [`datasets/examples/`](datasets/examples/) وأضف أمثلة لقطاعات مفقودة (عقارات، صحة، تمويل، تعليم).
+راجع [`saudi_legal_mcp/data/datasets/examples/`](saudi_legal_mcp/data/datasets/examples/) وأضف أمثلة لقطاعات مفقودة (عقارات، صحة، تمويل، تعليم).
 
-Review [`datasets/examples/`](datasets/examples/) and add examples for missing sectors (real estate, healthcare, finance, education).
+Review [`saudi_legal_mcp/data/datasets/examples/`](saudi_legal_mcp/data/datasets/examples/) and add examples for missing sectors (real estate, healthcare, finance, education).
 
 ### 5. مراجعة Article Mappings / Review Article Mappings
 تحقق من أن المواد النظامية المذكورة في `related_regulation` بالـ dataset تُشير إلى المواد الصحيحة. إذا وجدت خطأ، افتح Issue.
@@ -163,15 +163,15 @@ This distinction is critical because contributors sometimes confuse the two laye
 
 | الطبقة | المجلد | المحتوى | من يُضيف |
 |--------|--------|---------|---------|
-| **Source** | `sources/` | ملخصات مرجعية للأنظمة — ما يقوله النظام | أي مساهم مع مصدر رسمي |
-| **Judicial Corpus** | `sources/judicial-decisions/` | ملفات PDF مسحوبة ضوئيًا — النص الخام | ملفات إضافية بإذن المشروع |
-| **Corpus Index** | `datasets/judicial-index/` | فهرس أقسام الـ PDF — ما الذي يوجد أين | أي مساهم يستطيع قراءة فهرس PDF |
-| **Extraction** | `datasets/judicial-reasoning/` | ما قالته المحاكم — استخلاص منظَّم من الأحكام | مساهمون مؤهلون قانونيًا فقط |
+| **Source** | `saudi_legal_mcp/data/sources/` | ملخصات مرجعية للأنظمة — ما يقوله النظام | أي مساهم مع مصدر رسمي |
+| **Judicial Corpus** | `saudi_legal_mcp/data/sources/judicial-decisions/` | ملفات PDF مسحوبة ضوئيًا — النص الخام | ملفات إضافية بإذن المشروع |
+| **Corpus Index** | `saudi_legal_mcp/data/datasets/judicial-index/` | فهرس أقسام الـ PDF — ما الذي يوجد أين | أي مساهم يستطيع قراءة فهرس PDF |
+| **Extraction** | `saudi_legal_mcp/data/datasets/judicial-reasoning/` | ما قالته المحاكم — استخلاص منظَّم من الأحكام | مساهمون مؤهلون قانونيًا فقط |
 
 ### القاعدة الأساسية / The Core Rule
 
 ```
-sources/        ←  ما يقوله النظام (تشريع)
+saudi_legal_mcp/data/sources/        ←  ما يقوله النظام (تشريع)
 judicial-index/ ←  ما يوجد في الـ PDF (فهرسة)
 judicial-reasoning/ ←  ما قالته المحكمة (استخراج)
 ```
@@ -182,8 +182,8 @@ Legislative sources do not replace judicial decisions, and vice versa.
 
 ### قبل المساهمة في Extraction / Before Contributing an Extraction
 
-1. تأكد أن القسم المعني مُسجَّل في [`datasets/judicial-index/judicial-corpus-index.csv`](datasets/judicial-index/judicial-corpus-index.csv) أولًا
-2. اقرأ [`datasets/judicial-reasoning/extraction-guidelines.md`](datasets/judicial-reasoning/extraction-guidelines.md) كاملًا
+1. تأكد أن القسم المعني مُسجَّل في [`saudi_legal_mcp/data/datasets/judicial-index/judicial-corpus-index.csv`](saudi_legal_mcp/data/datasets/judicial-index/judicial-corpus-index.csv) أولًا
+2. اقرأ [`saudi_legal_mcp/data/datasets/judicial-reasoning/extraction-guidelines.md`](saudi_legal_mcp/data/datasets/judicial-reasoning/extraction-guidelines.md) كاملًا
 3. أخفِ جميع البيانات الشخصية قبل الإرسال
 4. أضف `verification_status = draft` على كل صف
 
@@ -215,7 +215,7 @@ Legislative sources do not replace judicial decisions, and vice versa.
    │
 4. Validate      شغّل سكربت التحقق إذا عدّلت ملفات CSV
    │             Run the validation script if you edited CSV files:
-   │             python3 scripts/validate_dataset.py --file <your-file.csv>
+   │             python scripts/verify_release.py
    │
 5. PR            افتح Pull Request مع وصف واضح
    │             Open a Pull Request with a clear description
@@ -264,7 +264,7 @@ Legislative sources do not replace judicial decisions, and vice versa.
 [وصف موجز للمشكلة أو الاقتراح]
 
 ## الملف المعني / Affected File
-[مسار الملف — مثال: sources/labor-law.md]
+[مسار الملف — مثال: saudi_legal_mcp/data/sources/labor-law.md]
 
 ## المشكلة أو الاقتراح / Problem or Proposal
 [شرح تفصيلي]
@@ -284,7 +284,7 @@ Every PR must include a description answering:
 1. **ماذا؟ / What?** — ما الذي أضفته أو عدّلته بالتحديد
 2. **لماذا؟ / Why?** — ما المشكلة التي يحلّها هذا التغيير
 3. **المصدر / Source** — المرجع القانوني الرسمي إذا كان التغيير يتعلق بمعلومة نظامية
-4. **التحقق / Validation** — نتيجة `validate_dataset.py` إذا عدّلت ملفات CSV
+4. **التحقق / Validation** — نتيجة `python scripts/verify_release.py` إذا عدّلت ملفات CSV
 
 **عنوان الـ PR / PR Title Format:**
 ```
@@ -311,14 +311,14 @@ Verify the following before submitting:
 ### المحتوى القانوني / Legal Content
 - [ ] كل معلومة نظامية مرتبطة بمصدر رسمي (boe.gov.sa أو uqn.gov.sa)
 - [ ] Every regulatory fact is linked to an official source
-- [ ] الاستشهادات تتطابق مع صيغ [`sources/regulation-index.md`](sources/regulation-index.md)
-- [ ] Citations match the formats in `sources/regulation-index.md`
+- [ ] الاستشهادات تتطابق مع صيغ [`saudi_legal_mcp/data/sources/regulation-index.md`](saudi_legal_mcp/data/sources/regulation-index.md)
+- [ ] Citations match the formats in `saudi_legal_mcp/data/sources/regulation-index.md`
 - [ ] المعلومات غير المؤكدة تحمل علامة `TO VERIFY`
 - [ ] Unverified information is marked `TO VERIFY`
 
 ### Dataset (إذا عدّلت CSV) / Dataset (if you edited CSV)
-- [ ] شغّلت `python3 scripts/validate_dataset.py --file <your-file.csv>` وأجاز
-- [ ] Ran `python3 scripts/validate_dataset.py --file <your-file.csv>` and it passed
+- [ ] شغّلت `python scripts/verify_release.py` وأجاز
+- [ ] Ran `python scripts/verify_release.py` and it passed
 - [ ] القيم في `contract_type`، `clause_category`، `industry` من الـ enums المعتمدة
 - [ ] Values in `contract_type`, `clause_category`, `industry` are from the approved enums
 - [ ] كل صف يحتوي على `verification_status` — القيمة الافتراضية `draft`
@@ -341,17 +341,17 @@ Verify the following before submitting:
 ## قواعد إضافة Datasets / Dataset Contribution Rules
 
 ### الملف الرئيسي / Main File
-[`datasets/saudi-contract-risk-dataset.csv`](datasets/saudi-contract-risk-dataset.csv)
+[`saudi_legal_mcp/data/datasets/saudi-contract-risk-dataset.csv`](saudi_legal_mcp/data/datasets/saudi-contract-risk-dataset.csv)
 
 ### الملفات المرجعية / Reference Files
-- المخطط: [`datasets/schema.md`](datasets/schema.md)
-- مستويات الخطر: [`datasets/risk-taxonomy.md`](datasets/risk-taxonomy.md)
-- معايير التصعيد: [`datasets/severity-standards.md`](datasets/severity-standards.md)
-- الـ Enums: [`datasets/enums/`](datasets/enums/)
+- المخطط: [`saudi_legal_mcp/data/datasets/schema.md`](saudi_legal_mcp/data/datasets/schema.md)
+- مستويات الخطر: [`saudi_legal_mcp/data/datasets/risk-taxonomy.md`](saudi_legal_mcp/data/datasets/risk-taxonomy.md)
+- معايير التصعيد: [`saudi_legal_mcp/data/datasets/severity-standards.md`](saudi_legal_mcp/data/datasets/severity-standards.md)
+- الـ Enums: [`saudi_legal_mcp/data/datasets/enums/`](saudi_legal_mcp/data/datasets/enums/)
 
 ### قواعد الـ Naming / Naming Conventions
 
-**ملفات CSV الجديدة في `datasets/examples/`:**
+**ملفات CSV الجديدة في `saudi_legal_mcp/data/datasets/examples/`:**
 - اسم وصفي بأحرف صغيرة مفصولة بشرطة: `real-estate-contracts.csv`
 - لا مسافات، لا أحرف عربية في اسم الملف
 - Lowercase, hyphen-separated: `real-estate-contracts.csv`
@@ -364,16 +364,8 @@ Verify the following before submitting:
 ### كيفية تشغيل Validation / Running Validation
 
 ```bash
-# التحقق من الملف الرئيسي / Validate the main file
-python3 scripts/validate_dataset.py
-
-# التحقق من ملف محدد / Validate a specific file
-python3 scripts/validate_dataset.py --file datasets/examples/your-file.csv
-
-# التحقق من جميع ملفات الأمثلة / Validate all example files
-for f in datasets/examples/*.csv; do
-    echo "=== $f ===" && python3 scripts/validate_dataset.py --file "$f"
-done
+# تشغيل بوابة التحقق الموحّدة (الـmanifests، الإحالات، الإصدار، الاختبارات، والتقييمات)
+python scripts/verify_release.py
 ```
 
 **يجب أن يُجيز السكربت قبل فتح الـ PR. Exit code `1` = فشل.**
@@ -422,7 +414,7 @@ If the answer is "possibly", do not include the clause.
 
 ## معايير الاستشهاد / Citation Standards
 
-**المرجع الرسمي الوحيد:** [`sources/regulation-index.md`](sources/regulation-index.md)
+**المرجع الرسمي الوحيد:** [`saudi_legal_mcp/data/sources/regulation-index.md`](saudi_legal_mcp/data/sources/regulation-index.md)
 
 **الصيغة القياسية للاستشهاد بنظام كامل:**
 ```
@@ -487,28 +479,28 @@ Always use language that reflects the preliminary nature of the analysis:
 
 ## قواعد الـ Enums / Enum Rules
 
-الـ enums محددة في [`datasets/enums/`](datasets/enums/) ومُطبَّقة في [`scripts/validate_dataset.py`](scripts/validate_dataset.py).
+الـ enums محددة في [`saudi_legal_mcp/data/datasets/enums/`](saudi_legal_mcp/data/datasets/enums/) ومُطبَّقة في [`scripts/verify_release.py`](scripts/verify_release.py).
 
-Enums are defined in [`datasets/enums/`](datasets/enums/) and enforced by [`scripts/validate_dataset.py`](scripts/validate_dataset.py).
+Enums are defined in [`saudi_legal_mcp/data/datasets/enums/`](saudi_legal_mcp/data/datasets/enums/) and enforced by [`scripts/verify_release.py`](scripts/verify_release.py).
 
 | العمود | ملف الـ Enum | عدد القيم |
 |--------|------------|-----------|
-| `risk_level` | [`enums/risk-levels.md`](datasets/enums/risk-levels.md) | 4 |
-| `contract_type` | [`enums/contract-types.md`](datasets/enums/contract-types.md) | 11 |
-| `clause_category` | [`enums/clause-categories.md`](datasets/enums/clause-categories.md) | 14 |
-| `industry` | [`enums/industries.md`](datasets/enums/industries.md) | 12 |
+| `risk_level` | [`enums/risk-levels.md`](saudi_legal_mcp/data/datasets/enums/risk-levels.md) | 4 |
+| `contract_type` | [`enums/contract-types.md`](saudi_legal_mcp/data/datasets/enums/contract-types.md) | 11 |
+| `clause_category` | [`enums/clause-categories.md`](saudi_legal_mcp/data/datasets/enums/clause-categories.md) | 14 |
+| `industry` | [`enums/industries.md`](saudi_legal_mcp/data/datasets/enums/industries.md) | 12 |
 
 ### إضافة قيمة enum جديدة / Adding a New Enum Value
 
 1. افتح **Issue** أولًا لمناقشة القيمة الجديدة قبل تنفيذها
-2. بعد الموافقة: عدّل ملف الـ enum في `datasets/enums/`
-3. عدّل `scripts/validate_dataset.py` لإضافة القيمة للمجموعة المقابلة
+2. بعد الموافقة: عدّل ملف الـ enum في `saudi_legal_mcp/data/datasets/enums/`
+3. عدّل `scripts/verify_release.py` لإضافة القيمة للمجموعة المقابلة
 4. ابحث عن أي صفوف موجودة قد تستفيد من التصنيف الجديد وعدّلها
 5. شغّل السكربت على جميع الـ CSVs وتأكد من عدم ظهور أخطاء جديدة
 
 1. Open an **Issue** first to discuss the new value before implementing
-2. After approval: edit the enum file in `datasets/enums/`
-3. Edit `scripts/validate_dataset.py` to add the value to the corresponding set
+2. After approval: edit the enum file in `saudi_legal_mcp/data/datasets/enums/`
+3. Edit `scripts/verify_release.py` to add the value to the corresponding set
 4. Search existing rows that might benefit from the new classification
 5. Run the script on all CSVs and confirm no new errors appear
 
@@ -518,14 +510,14 @@ Enums are defined in [`datasets/enums/`](datasets/enums/) and enforced by [`scri
 
 ### Skill جديدة / New Skill
 
-`skills/` تحتوي على توجيهات لكيفية تفكير الذكاء الاصطناعي في مجال قانوني محدد.
+`saudi_legal_mcp/data/skills/` تحتوي على توجيهات لكيفية تفكير الذكاء الاصطناعي في مجال قانوني محدد.
 
-`skills/` contains guidance on how AI should reason in a specific legal domain.
+`saudi_legal_mcp/data/skills/` contains guidance on how AI should reason in a specific legal domain.
 
 **لاقتراح skill جديدة:**
 1. افتح Issue بعنوان: `[skill] اسم المجال القانوني`
 2. حدد: ما المجال؟ ما الفجوة التي تسدّها؟ ما الأنظمة ذات الصلة؟
-3. بعد الموافقة، أنشئ `skills/<domain-name>.md` باتباع هيكل `skills/contract-review.md`
+3. بعد الموافقة، أنشئ `saudi_legal_mcp/data/skills/<domain-name>.md` باتباع هيكل `saudi_legal_mcp/data/skills/contract-review.md`
 
 **هيكل الـ Skill الموحَّد:**
 ```
@@ -535,7 +527,7 @@ Enums are defined in [`datasets/enums/`](datasets/enums/) and enforced by [`scri
 ## 4. Red Flags Checklist
 ## 5. [Domain-specific section]
 ## 6. Saudi-Specific Considerations
-## 7. Output Format  ← يشير إلى skills/contract-review.md §8 أو يُعرّف هيكله الخاص
+## 7. Output Format  ← يشير إلى saudi_legal_mcp/data/skills/contract-review.md §8 أو يُعرّف هيكله الخاص
 ## 8. Escalation Rules
 ## 9. Limitations
 ## 10. Relevant Regulations
@@ -543,15 +535,15 @@ Enums are defined in [`datasets/enums/`](datasets/enums/) and enforced by [`scri
 
 ### Source جديد / New Source
 
-`sources/` تحتوي على ملخصات مرجعية للأنظمة السعودية — ليست نصوصًا رسمية كاملة.
+`saudi_legal_mcp/data/sources/` تحتوي على ملخصات مرجعية للأنظمة السعودية — ليست نصوصًا رسمية كاملة.
 
-`sources/` contains reference summaries of Saudi regulations — not full official texts.
+`saudi_legal_mcp/data/sources/` contains reference summaries of Saudi regulations — not full official texts.
 
 **لاقتراح source جديد:**
 1. افتح Issue بعنوان: `[source] اسم النظام`
 2. أرفق رابط النظام من boe.gov.sa أو uqn.gov.sa
-3. بعد الموافقة، أنشئ `sources/<regulation-name>.md` باتباع هيكل `sources/labor-law.md`
-4. أضف النظام لـ [`sources/regulation-index.md`](sources/regulation-index.md)
+3. بعد الموافقة، أنشئ `saudi_legal_mcp/data/sources/<regulation-name>.md` باتباع هيكل `saudi_legal_mcp/data/sources/labor-law.md`
+4. أضف النظام لـ [`saudi_legal_mcp/data/sources/regulation-index.md`](saudi_legal_mcp/data/sources/regulation-index.md)
 
 ---
 
@@ -609,7 +601,7 @@ Prohibited: adding content generated entirely by AI without conscious human revi
 
 يُحظر رفع أي استخراج من حكم قضائي يحتوي على اسم طرف حقيقي، رقم ملف رسمي، أو بيانات تعريفية يمكن من خلالها تحديد هوية الأطراف. كل استخراج يجب أن يستبدل الأسماء بعلامات مُجرَّدة مثل `[صاحب العمل]` و`[العامل]`.
 
-اقرأ [`datasets/judicial-reasoning/extraction-guidelines.md`](datasets/judicial-reasoning/extraction-guidelines.md) قبل أي استخراج.
+اقرأ [`saudi_legal_mcp/data/datasets/judicial-reasoning/extraction-guidelines.md`](saudi_legal_mcp/data/datasets/judicial-reasoning/extraction-guidelines.md) قبل أي استخراج.
 
 Prohibited: uploading any extraction from a judicial decision that contains real party names, official case numbers, or identifying data. Every extraction must replace names with abstract markers such as `[صاحب العمل]` and `[العامل]`. Read the extraction guidelines before submitting.
 
@@ -621,15 +613,15 @@ Prohibited: attempting to extract reasoning from a PDF page that is unclear, cor
 
 ### ❌ إضافة صف Extraction بدون verification_status / Adding an Extraction Row Without verification_status
 
-كل صف في `datasets/judicial-reasoning/` يجب أن يحتوي على `verification_status = draft` كحد أدنى. لا تُرسل صفًا فارغ الحقل.
+كل صف في `saudi_legal_mcp/data/datasets/judicial-reasoning/` يجب أن يحتوي على `verification_status = draft` كحد أدنى. لا تُرسل صفًا فارغ الحقل.
 
-Every row in `datasets/judicial-reasoning/` must include `verification_status = draft` at minimum. Do not submit a row with an empty status field.
+Every row in `saudi_legal_mcp/data/datasets/judicial-reasoning/` must include `verification_status = draft` at minimum. Do not submit a row with an empty status field.
 
 ---
 
 ## دورة التحقق القانوني (Legal Verification Lifecycle)
 
-أي تعديل على المعلومات القانونية في مجلدي `sources/` و `skills/` يخضع لعملية تدقيق صارمة لضمان موثوقية الأداة:
+أي تعديل على المعلومات القانونية في مجلدي `saudi_legal_mcp/data/sources/` و `saudi_legal_mcp/data/skills/` يخضع لعملية تدقيق صارمة لضمان موثوقية الأداة:
 
 ### 1. مسؤوليات الملاك (CODEOWNERS)
 حُدد الحساب `@SMSMy` كمراجع افتراضي لكل ملفات المحتوى. أي طلب سحب (PR) يعدل ملفاً قانونياً سيطلب تلقائياً مراجعته.

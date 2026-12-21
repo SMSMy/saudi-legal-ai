@@ -261,7 +261,7 @@ def _summary_search(
             any_placeholder = True
         else:
             all_placeholder = False
-        body = section["body"][:max_chars_per_section]
+        body = truncate_clean_markdown(section["body"], max_chars_per_section)
         confidence = round(score / max(len(query_terms), 1), 2)
         citations = _extract_links(section["body"], document=document)
         matched.append(asdict(MatchedSection(
