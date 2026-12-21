@@ -49,6 +49,7 @@ from saudi_legal_mcp.tools.arabic import (
     has_supported_domain_anchor,
     is_generic_practice_area_term,
     normalize_arabic,
+    strip_diacritics,
     synonym_variants,
     tokenize_query,
 )
@@ -404,6 +405,65 @@ def _active_contextual_term_aliases(query_terms: list[str]) -> dict[str, frozens
     return active
 
 
+def _possessive_ya_base(term: str) -> Optional[str]:
+    """Return the bare noun stem for an indefinite 1st-person possessive `-ي`
+    query term (e.g. «عقدي» -> «عقد», «تعويضي» -> «تعويض»).
+
+    Checked on raw diacritic-stripped text BEFORE `ى -> ي` folding so words
+    ending in alif maqsura («انهى», «مضى», «دعوى») are never stripped, and
+    definite nouns/nisba adjectives («المكاني», «الدولي», «المنزلي») plus
+    dual-oblique «مائتي»/«مئتي» and «-يي» endings are always skipped."""
+    raw = strip_diacritics((term or "").strip().lower())
+    if len(raw) < 4 or not raw.endswith("ي") or raw.endswith(("يي", "تي")):
+        return None
+    norm = normalize_arabic(raw)
+    if norm.startswith(("ال", "وال", "بال", "كال", "فال", "لل")):
+        return None
+    base = norm[1:] if len(norm) >= 5 and norm[0] in _PROCLITIC_CHARS else norm
+    stem = base[:-1]
+    return stem if len(stem) >= 3 else None
+
+
+def _augment_possessive_ya_dual_terms(
+    query_terms: list[str],
+    dual_terms: list[_DualCompiledTerm],
+    stats: _PoolIDFStats,
+    *,
+    is_global: bool,
+    area_guard_terms: list[str],
+) -> tuple[list[_DualCompiledTerm], list[str]]:
+    """Query-side corpus-stats-gated fallback for indefinite 1st-person
+    possessive `-ي` nouns (e.g. colloquial «عقدي»/«شغلي»/«تعويضي»)."""
+    guard_set = set(area_guard_terms)
+    augmented: list[_DualCompiledTerm] = []
+    poss_match_terms: list[str] = []
+    for qt, dt in zip(query_terms, dual_terms):
+        pbase = None if qt in guard_set else _possessive_ya_base(qt)
+        if pbase:
+            raw_df = _term_doc_freq(stats, dt)
+            p_dt: _DualCompiledTerm = (
+                _compile_single_term(pbase),
+                _compile_stem_variants(pbase),
+            )
+            alt_df = _term_doc_freq(stats, p_dt)
+            activate = (
+                (raw_df <= 10 and alt_df >= max(20, 8 * max(1, raw_df)))
+                if is_global
+                else ((raw_df == 0 and alt_df >= 2) or (raw_df <= 1 and alt_df >= 8))
+            )
+            if activate:
+                dt = (
+                    (
+                        dt[0][0] | p_dt[0][0],
+                        tuple(dict.fromkeys(dt[0][1] + p_dt[0][1])),
+                    ),
+                    dt[1] | p_dt[1],
+                )
+                poss_match_terms.append(pbase)
+        augmented.append(dt)
+    return augmented, poss_match_terms
+
+
 def _augment_contextual_dual_terms(
     query_terms: list[str],
     dual_terms: list[_DualCompiledTerm],
@@ -713,6 +773,10 @@ def _expand_query_term_cached(term: str) -> tuple[str, ...]:
 
     for base in list(bases):
         for suf in _PRONOUN_SUFFIXES:
+            if suf == "ني" and (
+                base.endswith("وني") or base in _NI_NOMINAL_GUARDS
+            ):
+                continue
             if base.endswith(suf) and len(base) - len(suf) >= 3:
                 stem = base[: -len(suf)]
                 if stem in _SYNONYM_KEYS:
@@ -1336,11 +1400,22 @@ class _BaseFTSIndex:
         hints = hint_numbers or set()
         explicit = explicit_numbers or set()
 
+        stats = self._pool_idf_stats(table_name, pool_norm_bodies, pool_stem_bodies)
+        poss_match_terms: list[str] = []
+        if dual_terms:
+            dual_terms, poss_match_terms = _augment_possessive_ya_dual_terms(
+                query_terms,
+                dual_terms,
+                stats,
+                is_global=is_global,
+                area_guard_terms=area_guard_terms,
+            )
+
         sql_bm25_by_idx: dict[int, float] = {}
         match_failed = False
         raw_fts_count = 0
         match_expr = (
-            build_dual_fts_match_query(query_terms + alias_match_terms)
+            build_dual_fts_match_query(query_terms + alias_match_terms + poss_match_terms)
             if query_terms
             else ""
         )
@@ -1401,8 +1476,6 @@ class _BaseFTSIndex:
 
         if not candidate_indices:
             return []
-
-        stats = self._pool_idf_stats(table_name, pool_norm_bodies, pool_stem_bodies)
 
         def _article_sort_key(number_str: object) -> tuple[int, str]:
             try:
@@ -1513,8 +1586,15 @@ class _BaseFTSIndex:
                 allow_long_global_pre = (
                     n_sub_terms >= 6
                     and substantive_hits >= 4
-                    and idf_matched >= 22.0
-                    and idf_coverage >= 0.38
+                    and (
+                        (idf_matched >= 22.0 and idf_coverage >= 0.38)
+                        or (
+                            n_sub_terms >= 8
+                            and in_vocab_frac >= 0.70
+                            and idf_matched >= 15.5
+                            and idf_coverage >= 0.27
+                        )
+                    )
                 )
                 if not allow_long_global_pre and idf_coverage < 0.45:
                     continue
@@ -1593,7 +1673,17 @@ class _BaseFTSIndex:
                     and raw_sub_cov >= 0.38
                     and idf_coverage >= 0.38
                 )
-                if not long_strong:
+                long_phrase_strong = (
+                    n_sub_terms >= 8
+                    and substantive_hits >= 4
+                    and bigram_hits >= 1
+                    and in_vocab_frac >= 0.70
+                    and raw_sub_cov >= 0.35
+                    and idf_matched >= 16.0
+                    and idf_coverage >= 0.28
+                    and bm25_mag >= 18.0
+                )
+                if not (long_strong or long_phrase_strong):
                     if n_sub_terms >= 3:
                         if bigram_hits >= 1 and raw_sub_cov < 0.40:
                             continue

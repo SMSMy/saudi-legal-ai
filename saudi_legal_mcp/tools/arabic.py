@@ -97,6 +97,13 @@ QUERY_TERM_EXPANSIONS: dict[str, frozenset[str]] = {
     "انذار": frozenset({"اشعار"}),
     "فصل": frozenset({"فسخ", "انهاء"}),
     "تاخر": frozenset({"متاخر"}),
+    # v0.9.2 — general verb/colloquial/broken-plural one-way bridges.
+    "غاب": frozenset({"اجازه", "غياب"}),
+    "تغيب": frozenset({"اجازه", "غياب"}),
+    "يتغيب": frozenset({"اجازه", "غياب"}),
+    "طرد": frozenset({"فصل", "انهاء"}),
+    "شغل": frozenset({"عمل"}),
+    "شهور": frozenset({"اشهر", "شهر"}),
 }
 
 # v0.8.0 quality pass — contextual legal-intent expansions (query-side only).
@@ -202,11 +209,14 @@ CONTEXTUAL_QUERY_EXPANSION_RULES: tuple[
         ("اجازه",),
     ),
     (
-        # Probation period/cap wording («فترة التجربة» / «الحد الأقصى للتجربة»)
-        # -> statutory «مدة» / «مدتها» without expanding «فترة» globally.
+        # Probation period/extension/cap wording -> statutory duration/cap wording
+        # (scoped to labor corpora; inhibited on repeat-probation and sale-on-trial).
         frozenset({"تجربه"}),
-        frozenset({"فتره", "حد", "اقصي"}),
-        ("مده", "مدتها"),
+        frozenset({
+            "فتره", "حد", "اقصي", "تمديد", "تمدد", "يمدد",
+            "شهور", "اشهر", "ايام",
+        }),
+        ("مده", "مدتها", "مجموع", "يزيد", "تحديد"),
     ),
 )
 
@@ -224,6 +234,7 @@ CONTEXTUAL_QUERY_EXPANSION_SCOPES: dict[tuple[str, ...], frozenset[str]] = {
     ("تقاضي", "تعويض", "اضرار"): frozenset({"محاكم", "محكمه", "تجاريه", "تجاري"}),
     ("تشعر", "جهه", "تحكم", "بيانات", "شخصيه"): frozenset({"بيانات", "شخصيه"}),
     ("منازعات", "تاجر", "عقود", "افلاس"): frozenset({"محاكم", "محكمه", "تجاريه", "تجاري"}),
+    ("مده", "مدتها", "مجموع", "يزيد", "تحديد"): frozenset({"عمل", "عمال", "عامل"}),
 }
 
 CONTEXTUAL_QUERY_EXPANSION_INHIBITORS: dict[tuple[str, ...], frozenset[str]] = {
@@ -249,6 +260,10 @@ CONTEXTUAL_QUERY_EXPANSION_INHIBITORS: dict[tuple[str, ...], frozenset[str]] = {
     ("مضي", "سنوات", "نشوء"): frozenset({
         "طلاق", "خلع", "حضانه", "نفقه", "جريمه", "جنائي", "جنائيه", "سرقه",
         "كهرباء", "ماء", "غاز", "انترنت", "بيتي", "منزلي",
+    }),
+    ("مده", "مدتها", "مجموع", "يزيد", "تحديد"): frozenset({
+        "مره", "اخري", "ثانيه", "تكرار", "مكرر", "اعاده",
+        "مشتري", "سلعه", "بيع", "مبيعه",
     }),
 }
 
@@ -577,7 +592,7 @@ ARABIC_STOPWORDS = frozenset({
     "لو", "أم", "ألا", "إلا", "إنما", "وفي", "ومن", "وعلى", "وإلى",
     "ولا", "وما", "فيه", "فيها", "به", "بها", "عليه", "عليها", "إليه",
     "منه", "منها", "لها",
-    "يبي", "تبي", "لي", "له", "وبعد", "لأن", "وش", "أبي", "بس", "اللي",
+    "يبي", "تبي", "لي", "له", "وبعد", "لأن", "بسبب", "وش", "أبي", "بس", "اللي",
 })
 
 _NORMALIZED_STOPWORDS = frozenset(
@@ -716,7 +731,7 @@ def tokenize_query(query: str) -> list[str]:
     variants).  Latin tokens remain >= 3 characters.
     Trailing generic jurisdiction/time noise is trimmed first.
     """
-    query = _strip_trailing_query_noise(query)
+    query = strip_diacritics(_strip_trailing_query_noise(query))
     tokens = re.findall(r"[\u0621-\u064A]{2,}|[a-zA-Z]{3,}|\d+\.\d+", query)
     seen: set[str] = set()
     unique: list[str] = []

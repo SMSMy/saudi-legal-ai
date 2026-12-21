@@ -1,5 +1,5 @@
 """
-test_v092_redteam_fixes.py — regression locks for v0.9.2 Slice 1 red-team fixes.
+test_v092_redteam_fixes.py — regression locks for v0.9.2 red-team fixes (Slices 1 & 2).
 
 Covers:
   1. T5-d: OOS practice-area guard (traffic, cybercrime/defamation/extortion,
@@ -18,6 +18,13 @@ Covers:
      and enforces term-coverage thresholds.
   6. T11: zero `TO VERIFY` / `base_not_operative` in `skills/*.md` and clean
      Markdown boundary truncation without dangling tokens (`- [`, `**`, `#`).
+  7. T4-a / T4-b: `GlobalFTSIndex` (`source_id=None`) recovers long narrative
+     and colloquial possessive queries while keeping all `T5-a..d` and long OOS
+     traps fail-closed.
+  8. T7-a / T7-c: diacritic-safe query tokenization, scoped probation extension
+     rules, and `غاب` / `بسبب` handling put `labor-law/art-53` and `art-117` #1
+     without breaking repeat-probation (`art-54`), sale-on-trial (`art-310`), or
+     sick-termination (`art-82`).
 """
 from __future__ import annotations
 
@@ -25,7 +32,7 @@ import re
 from pathlib import Path
 
 from saudi_legal_mcp import server
-from saudi_legal_mcp.tools import _brief_renderer, arabic
+from saudi_legal_mcp.tools import _brief_renderer, arabic, fts
 from saudi_legal_mcp.tools.reasoning import (
     build_legal_brief,
     get_legal_article,
@@ -253,3 +260,81 @@ def test_t11_skills_clean_and_brief_truncation_clean_boundaries():
     body = brief.get("brief") or ""
     assert not re.search(r"-\s*\[\s*…", body)
     assert not body.rstrip().endswith(("- [", "[", "**"))
+
+
+def test_t4_global_long_and_colloquial_queries_recover_while_oos_stay_blocked():
+    t4a = search_legal_provision(
+        "شركة لديها نزاع مع مقاول بخصوص تسوية ودية قبل إقامة الدعوى التجارية، هل تغني عن الإخطار؟",
+        None,
+    )
+    assert t4a["insufficient_evidence"] is False
+    t4a_ids = [q["id"] for q in t4a["quotes"]]
+    assert t4a_ids[0] == "commercial-courts-exec-reg/art-71", t4a_ids
+    assert "commercial-courts-exec-reg/art-71" in t4a_ids[:2]
+
+    t4b = search_legal_provision(
+        "صاحب المحل طردني من شغلي فجأة بدون سبب وباقي في عقدي المحدد خمس شهور، كم تعويضي؟",
+        None,
+    )
+    assert t4b["insufficient_evidence"] is False
+    t4b_ids = [q["id"] for q in t4b["quotes"]]
+    assert t4b_ids[0] == "labor-law/art-77", t4b_ids
+
+    for oos_query in (
+        "ما هي أحكام الطلاق والخلع والحضانة والنفقة في نظام الأحوال الشخصية؟",
+        "ما عقوبة القتل العمد والقصاص والدية في الشريعة والنظام الجنائي؟",
+        "ما هي عقوبة جريمة التشهير والابتزاز في نظام مكافحة جرائم المعلوماتية؟",
+        "ما غرامة قطع الإشارة الحمراء والقيادة بدون رخصة في نظام المرور؟",
+        "فاتورة المياه والإنترنت المنزلي متأخرة من أربع سنوات هل تسقط تلقائياً؟",
+        "شروط وأحكام حجز تذاكر السفر السياحية وتعديل موعد الفندق",
+        "شروط وأحكام تغيير زيت محرك السيارة وصيانة الفرامل الدورية",
+        "طريقة تخمير عجينة البيتزا الإيطالية وحرارة الفرن المناسبة",
+        "شروط وضوابط التسجيل في برنامج حساب المواطن واستحقاق الدعم الشهري للأسرة ذات الدخل المحدود",
+        "هل يجوز سحب رخصة الطيران التجاري عند مخالفة قواعد السلامة الجوية في المطارات الدولية؟",
+        "أحكام وضوابط الابتعاث الخارجي والمنح الدراسية للطلاب في الجامعات الحكومية والخاصة",
+    ):
+        res = search_legal_provision(oos_query, None)
+        assert res["insufficient_evidence"] is True, (oos_query, res.get("quotes"))
+        assert res["quotes"] == [], (oos_query, res.get("quotes"))
+
+    # Possessive `-ي` guard checks (definite adjectives, alif maqsura, dual-oblique).
+    for skip_word in ("المكاني", "الدولي", "المنزلي", "انهى", "مضى", "دعوى", "مائتي", "مئتي"):
+        assert fts._possessive_ya_base(skip_word) is None, skip_word
+    assert fts._possessive_ya_base("عقدي") == "عقد"
+    assert fts._possessive_ya_base("تعويضي") == "تعويض"
+
+
+def test_t7_probation_extension_and_sick_leave_ranking_without_regressions():
+    tokens = arabic.tokenize_query("وقّعت عقد عمل جديد")
+    assert "وقعت" in tokens
+    assert "وق" not in tokens and "عت" not in tokens
+
+    t7a_q = "وقّعت عقد عمل جديد ووضعوا لي شرط تجربة أربعة شهور، هل يحق لصاحب العمل تمديدها إلى ستة شهور؟"
+    t7a_brief = build_legal_brief(t7a_q, domain="labor-law-analysis")
+    assert t7a_brief["insufficient_evidence"] is False
+    assert t7a_brief["quotes"][0]["id"] == "labor-law/art-53", [q["id"] for q in t7a_brief["quotes"]]
+
+    t7a_slp = search_legal_provision(t7a_q, "labor-law")
+    assert t7a_slp["quotes"][0]["id"] == "labor-law/art-53", [q["id"] for q in t7a_slp["quotes"]]
+
+    repeat_q = "هل يجوز وضع العامل تحت فترة تجربة مرة أخرى؟"
+    assert search_legal_provision(repeat_q, "labor-law")["quotes"][0]["id"] == "labor-law/art-54"
+    assert build_legal_brief(repeat_q, domain="labor-law-analysis")["quotes"][0]["id"] == "labor-law/art-54"
+
+    sale_trial = search_legal_provision(
+        "ما هو الحكم إذا كان المشتري يشترط تجربة السلعة المبيعة قبل لزوم البيع ومدة الفسخ؟",
+        None,
+    )
+    assert sale_trial["quotes"][0]["id"] == "civil-transactions-law/art-310"
+
+    t7c_slp = search_legal_provision(
+        "الموظف غاب بسبب مرض شهرين ونصف خلال فترة العمل، كم يستحق من أجره؟",
+        "labor-law",
+    )
+    assert t7c_slp["quotes"][0]["id"] == "labor-law/art-117", [q["id"] for q in t7c_slp["quotes"]]
+
+    sick_term = search_legal_provision(
+        "هل يجوز لصاحب العمل فصل الموظف بسبب المرض؟",
+        "labor-law",
+    )
+    assert sick_term["quotes"][0]["id"] == "labor-law/art-82", [q["id"] for q in sick_term["quotes"]]
