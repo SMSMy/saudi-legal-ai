@@ -42,9 +42,10 @@ _SEARCH_FIELDS = (
     "related_regulation",
 )
 _RISK_TOKEN_RE = re.compile(
-    r"[\u0621-\u064A0-9a-zA-Z]+(?:_[\u0621-\u064A0-9a-zA-Z]+)+"
+    r"[\u0621-\u064A0-9a-zA-Z_]*_[\u0621-\u064A0-9a-zA-Z_]*"
     r"|[\u0621-\u064A]{2,}|[a-zA-Z0-9]{2,}"
 )
+_HAS_WORD_CHAR_RE = re.compile(r"[\u0621-\u064A0-9a-zA-Z]")
 _EN_STOPWORDS = frozenset({
     "the", "and", "or", "of", "to", "in", "for", "with", "on", "at",
     "by", "from", "is", "are", "be", "as", "an", "that", "this", "it", "not",
@@ -77,16 +78,21 @@ def _category_fuzzy_score(row_cat: str, query_cat: str) -> float:
 
 
 def _strip_frame_prefix(norm_tok: str) -> str:
+    cand = norm_tok
+    if len(cand) >= 4 and cand[0] in ("و", "ف"):
+        rest = cand[1:]
+        if any(rest.startswith(pref) and len(rest) > len(pref) + 1 for pref in _FRAME_PREFIXES):
+            cand = rest
     for pref in _FRAME_PREFIXES:
-        if norm_tok.startswith(pref) and len(norm_tok) > len(pref) + 1:
-            return norm_tok[len(pref):]
+        if cand.startswith(pref) and len(cand) > len(pref) + 1:
+            return cand[len(pref):]
     return norm_tok
 
 
 def _compile_risk_query(query: str) -> list[tuple[str, str, bool, bool]]:
     """Return `(norm_token, light_stem, is_underscore_literal, is_frame_only)` tuples."""
     cleaned = strip_diacritics((query or "").lower())
-    extracted = _RISK_TOKEN_RE.findall(cleaned)
+    extracted = [tok for tok in _RISK_TOKEN_RE.findall(cleaned) if _HAS_WORD_CHAR_RE.search(tok)]
     filtered = [
         tok for tok in extracted
         if "_" in tok or (not _is_stopword_token(tok) and tok not in _EN_STOPWORDS)
@@ -202,9 +208,18 @@ def find_risks(
             risks=[],
             data_source=_DATASET,
             match_confidence=None,
-        )) | {"error": f"Dataset not found: {csv_path}"}
+        )) | {"error": f"Dataset not found: {csv_path.name}"}
 
-    compiled_query = _compile_risk_query(query) if (query and query.strip()) else []
+    has_query = query is not None and bool(query.strip())
+    compiled_query = _compile_risk_query(query) if (has_query and query is not None) else []
+    if has_query and not compiled_query:
+        return asdict(RiskResponse(
+            query=query_meta,
+            total_found=0,
+            risks=[],
+            data_source=_DATASET,
+            match_confidence=None,
+        ))
     ranked_risks: list[tuple[int, int, int, dict]] = []
     # When fuzzy matching, track lowest confidence encountered among included rows
     min_confidence: float = 1.0

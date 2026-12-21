@@ -192,6 +192,16 @@ def _summary_search(
     score_section_fn: Optional[Callable[[dict, list[str]], int]] = None,
 ) -> dict:
     """Raw keyword retrieval over a hand-written summary file."""
+    if max_sections <= 0 or max_chars_per_section <= 0:
+        return {
+            "source_id": source_id,
+            "query": query,
+            "matched_sections": [],
+            "total_matched": 0,
+            "insufficient_evidence": True,
+            "retrieval_scope": "invalid_request",
+            "disclaimer": DISCLAIMER,
+        }
     path_fn = repo_path_fn or get_repo_path
     scorer = score_section_fn or _score_section
 
@@ -479,9 +489,10 @@ def _finish_summary_result(
             result["total_matched"] = 0
             result["insufficient_evidence"] = True
             result.setdefault("quotes", [])
-            result["placeholder_warning"] = (
-                "أفضل الأقسام المطابقة كانت دون عتبة الثقة (0.7) — لا دليل كافٍ."
-            )
+            if dropped > 0:
+                result["placeholder_warning"] = (
+                    "أفضل الأقسام المطابقة كانت دون عتبة الثقة (0.7) — لا دليل كافٍ."
+                )
             if notices:
                 amend_md = _render_amendment_notices_markdown(notices)
                 result["answer_markdown"] = (

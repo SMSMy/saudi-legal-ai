@@ -245,8 +245,17 @@ def corpus_dir() -> Path:
 @lru_cache(maxsize=128)
 def load_corpus_file(stem: str) -> Optional[dict]:
     """Load one corpus JSON file, or None when absent/invalid."""
-    path = corpus_dir() / f"{stem}.json"
-    if not path.exists():
+    if (
+        not isinstance(stem, str)
+        or not stem.strip()
+        or ".." in stem
+        or "/" in stem
+        or "\\" in stem
+    ):
+        return None
+    base_dir = corpus_dir().resolve()
+    path = (base_dir / f"{stem}.json").resolve()
+    if path.parent != base_dir or not path.exists():
         return None
     try:
         data = json.loads(path.read_text(encoding="utf-8"))

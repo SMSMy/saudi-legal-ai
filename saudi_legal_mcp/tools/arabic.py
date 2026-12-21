@@ -314,6 +314,20 @@ UNSUPPORTED_PRACTICE_AREAS: tuple[frozenset[str], ...] = (
     frozenset({
         "جنسيه", "تجنس", "متجنس", "متجنسين", "تجنيس",
     }),
+    # v0.9.4 — medical malpractice/hospitals, municipal/sanitation, tourism/hotels/flights
+    # («ولاده» stays strictly in UNSUPPORTED_PRACTICE_COLLOCATIONS so labor-law maternity leave passes.)
+    frozenset({
+        "مستشفي", "مستشفيات", "طبيب", "اطباء", "طبيبه", "مريض", "مريضه",
+        "جراحه", "جراحي", "جراحيه", "تخدير", "صيدليه", "صيدلي",
+        "عياده", "عيادات",
+    }),
+    frozenset({
+        "بلديه", "بلديات", "مطعم", "مطاعم", "مقهي", "مقاهي", "نظافه",
+    }),
+    frozenset({
+        "فندق", "فنادق", "فندقي", "فندقيه", "طيران", "تذكره", "تذاكر",
+        "رحله", "رحلات", "سياحي", "سياحيه", "سياحه", "مطار", "مطارات",
+    }),
 )
 # Kept for backwards-compatible imports; the guard no longer relies on
 # enumerating neutral Arabic words (polarity reversed in v0.8.6).
@@ -376,6 +390,8 @@ SUPPORTED_DOMAIN_ANCHOR_PHRASES: tuple[frozenset[str], ...] = (
     frozenset({"وكاله", "تجاريه"}),
     frozenset({"وكالات", "تجاريه"}),
     frozenset({"وكيل", "تجاري"}),
+    frozenset({"اصابه", "عمل"}),
+    frozenset({"اصابات", "عمل"}),
 )
 
 _ARABIC_SAFE_PRACTICE_PREFIXES = ("لل", "وال", "بال", "كال", "فال", "ال")
@@ -481,6 +497,7 @@ def find_unsupported_practice_area_terms(terms: list[str]) -> list[str]:
 # practice area only inside `UNSUPPORTED_PRACTICE_COLLOCATIONS`.
 _GENERIC_AMBIGUOUS_AREA_TERMS: frozenset[str] = frozenset({
     "احوال", "مرور", "اشاره", "اشارات", "قياده", "فحص", "معلوماتيه", "معلوماتي",
+    "خطا", "اخطاء", "عمليه", "مضاعفات", "مخالفه", "مخالفات", "اشتراطات", "حجز", "هيئه",
 })
 _PERSONAL_STATUS_HEAD = "احوال"
 _PERSONAL_STATUS_MODIFIER_PREFIX = "شخصي"
@@ -510,6 +527,30 @@ UNSUPPORTED_PRACTICE_COLLOCATIONS: tuple[tuple[str, str], ...] = (
     ("معلوماتي", "جرائم"),
     ("معلوماتي", "مكافح"),
     ("معلوماتي", "نظام"),
+    # Medical malpractice / hospitals
+    ("خطا", "طبي"),
+    ("اخطاء", "طبي"),
+    ("خطا", "جراح"),
+    ("عمليه", "جراح"),
+    ("عمليه", "ولاد"),
+    ("مضاعفات", "ولاد"),
+    ("مضاعفات", "جراح"),
+    ("هيئه", "صحي"),
+    # Municipal / sanitation violations
+    ("مخالفه", "بلدي"),
+    ("مخالفات", "بلدي"),
+    ("مخالفه", "صحي"),
+    ("مخالفات", "صحي"),
+    ("اشتراطات", "صحي"),
+    ("اشتراطات", "بلدي"),
+    ("اشتراطات", "نظاف"),
+    # Travel / hotel bookings
+    ("حجز", "فندق"),
+    ("حجز", "طيران"),
+    ("حجز", "تذكر"),
+    ("حجز", "تذاكر"),
+    ("حجز", "رحل"),
+    ("حجز", "سياح"),
 )
 
 

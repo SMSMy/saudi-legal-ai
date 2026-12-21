@@ -610,6 +610,9 @@ def get_legal_context(contract_type: str) -> dict:
 
 # ── Conditional Tool 8: report_source_issue (opt-in via ENABLE_LOCAL_REPORTS) ─
 
+_MAX_REPORT_NOTES_CHARS = 4000
+
+
 def report_source_issue(
     source_id: str,
     issue_type: str,
@@ -637,6 +640,8 @@ def report_source_issue(
         )
     if not notes or not notes.strip():
         raise ValueError("notes must not be empty.")
+    if len(notes.strip()) > _MAX_REPORT_NOTES_CHARS:
+        raise ValueError(f"notes must be at most {_MAX_REPORT_NOTES_CHARS} characters.")
 
     if not ENABLE_LOCAL_REPORTS:
         return _attach_server_version(ReportIssueResponse(
@@ -660,7 +665,7 @@ def report_source_issue(
     return _attach_server_version(ReportIssueResponse(
         report_id=report_id,
         written=True,
-        path=str(report_path),
+        path=report_path.name,
     ).to_dict())
 
 

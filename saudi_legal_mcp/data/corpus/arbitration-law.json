@@ -33,7 +33,7 @@
   "fetched_at": "2026-12-15T06:52:42.802869+00:00",
   "fetched_by": "local",
   "source_sha256": "4a0090a7792dd428dc42ddffc42b53d360aad34b7f2060cceca33dd687b8b3de",
-  "content_sha256": "6e5b252fe0fd7cab71095eb81cdf911a6998e5107c929be16e417dbbb5bea58c",
+  "content_sha256": "4d9477f76df1cd2db00bcb393c45196abb039692b0b7f40472b77d22c0241ee2",
   "provenance_level": "fetched_official",
   "article_count": 58,
   "articles": [
@@ -918,10 +918,10 @@
       "consolidation_note": null
     },
     {
-      "id": "arbitration-law/art-21-v2",
+      "id": "arbitration-law/art-31",
       "article_key": "arbitration-law:moj-2TfVzwD4hGidx6f47jzvYA",
-      "article": "21",
-      "article_label": "المادة الحادية والعشرون",
+      "article": "31",
+      "article_label": "المادة الحادية والثلاثون",
       "text": "ترسل صورة مما يقدمه أحد الطرفين إلى هيئة التحكيم من مذكرات أو مستندات أو أوراق أخرى إلى الطرف الآخر، وكذلك ترسل إلى كل من الطرفين صورة من كل ما يقدم إلى الهيئة المذكورة من تقارير الخبراء والمستندات وغيرها من الأدلة التي يمكن أن تعتمد عليها هيئة التحكيم في إصدار حكمها.",
       "text_origin": "official_verbatim",
       "text_status": "operative",
@@ -944,7 +944,8 @@
       "consolidation_method": null,
       "consolidation_sha256": null,
       "consolidation_status": "not_required",
-      "consolidation_note": null
+      "consolidation_note": null,
+      "source_label_correction": "MOJ gateway mislabeled Art 31 as المادة الحادية والعشرون; corrected to 31 per sequential numbering and BOE official text"
     },
     {
       "id": "arbitration-law/art-32",

@@ -37,6 +37,7 @@ from saudi_legal_mcp.tools.corpus import has_corpus, source_effective_status
 from saudi_legal_mcp.tools.provenance import DISCLAIMER, TEXT_ORIGIN_OFFICIAL, truncate_clean_markdown
 from saudi_legal_mcp.tools.search import MATCH_CONFIDENCE_THRESHOLD, find_risks
 from saudi_legal_mcp.tools.skills import VALID_DOMAINS, read_skill
+from saudi_legal_mcp.tools.sources import VALID_REGULATIONS, suggest_regulation
 
 __all__ = [
     "_BRIEF_MAX_CHARS", "_CLARIFYING_TEMPLATES", "_DECLARATIVE_INTENT_AXES",
@@ -305,6 +306,8 @@ def assemble_legal_brief(
     """Orchestrate a corpus-first brief from skill + provisions + risks."""
     if domain not in VALID_DOMAINS:
         return {"error": f"Unknown domain '{domain}'.", "valid_options": sorted(VALID_DOMAINS), "insufficient_evidence": True, "brief": None, "quotes": [], "disclaimer": DISCLAIMER}
+    if source_id is not None and source_id not in VALID_REGULATIONS:
+        return {"error": f"Unknown source_id '{source_id}'.", "did_you_mean": suggest_regulation(source_id), "valid_options": sorted(VALID_REGULATIONS), "insufficient_evidence": True, "brief": None, "quotes": [], "disclaimer": DISCLAIMER}
     parsed = parse_scenario(scenario)
     if source_id is None and parsed.is_oos_practice:
         return _build_oos_abstain_response(scenario=scenario, domain=domain, contract_type=contract_type, source_id=source_id)

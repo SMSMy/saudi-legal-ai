@@ -308,6 +308,10 @@ def search_legal_provision(
     When `source_id` is omitted (`None`), runs cross-law operative search via
     `GlobalFTSIndex` (optionally filtered to `domain`).
     """
+    for _pname, _pval in (("max_sections", max_sections), ("max_chars_per_section", max_chars_per_section)):
+        if isinstance(_pval, bool) or not isinstance(_pval, int) or _pval <= 0:
+            return {"error": f"{_pname} must be a positive integer.", "source_id": source_id, "query": query, "quotes": [], "matched_sections": [], "total_matched": 0, "insufficient_evidence": True, "retrieval_scope": "invalid_request", "disclaimer": DISCLAIMER}
+
     if source_id is None:
         return search_global_provision(
             query,

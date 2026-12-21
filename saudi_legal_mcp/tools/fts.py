@@ -405,21 +405,60 @@ def _active_contextual_term_aliases(query_terms: list[str]) -> dict[str, frozens
     return active
 
 
+_DUAL_OBLIQUE_TI_GUARDS: frozenset[str] = frozenset({"مائتي", "مئتي"})
+_NISBA_ADJECTIVE_GUARDS: frozenset[str] = frozenset({
+    "دولي", "مالي", "مكاني", "يومي", "شهري", "عملي", "مهني", "مدني",
+    "وطني", "زمني", "وظيفي", "بيتي", "وقتي", "ذاتي", "جزائي", "جنائي",
+    "تجاري", "اداري", "قضائي", "نظامي", "شرعي", "قانوني", "طبيعي", "اعتباري",
+    "معنوي", "اساسي", "اصلي", "فرعي", "فعلي", "شكلي", "موضوعي", "حكومي",
+    "اهلي", "عيني", "شخصي", "اجنبي", "سعودي", "صناعي", "زراعي", "صحي",
+    "تعليمي", "بيئي", "تقني", "رقمي", "الكتروني", "منزلي", "سكني", "عقاري",
+    "بحري", "جوي", "بري", "مصرفي", "تعاقدي", "اتفاقي", "تعسفي", "ودي",
+    "تحكيمي", "تنفيذي", "ابتدائي", "نهائي", "قطعي", "استئنافي", "نوعي",
+    "مستعجل", "تحفظي", "احترازي",
+})
+_POSSESSIVE_PROCLITIC_ROOT_GUARDS: frozenset[str] = frozenset({
+    "فريق", "فريقي", "وظيف", "وظيفي", "بلاد", "بلادي", "وكيل", "وكيلي",
+    "وزير", "وزيري", "كفيل", "كفيلي", "بديل", "بديلي", "بريد", "بريدي",
+    "بند", "بندي", "بنك", "بنكي", "بلد", "بلدي", "كلام", "كلامي",
+    "فصل", "فصلي", "فرع", "فرعي",
+})
+_DEFINITE_POSSESSIVE_PREFIXES = (
+    "ال", "وال", "بال", "كال", "فال", "لل",
+    "وبال", "وكال", "ولل", "فبال", "فكال", "فلل",
+)
+
+
 def _possessive_ya_base(term: str) -> Optional[str]:
     """Return the bare noun stem for an indefinite 1st-person possessive `-ي`
-    query term (e.g. «عقدي» -> «عقد», «تعويضي» -> «تعويض»).
+    query term (e.g. «عقدي» -> «عقد», «تعويضي» -> «تعويض», «إجازتي» -> «اجازه»).
 
     Checked on raw diacritic-stripped text BEFORE `ى -> ي` folding so words
-    ending in alif maqsura («انهى», «مضى», «دعوى») are never stripped, and
-    definite nouns/nisba adjectives («المكاني», «الدولي», «المنزلي») plus
-    dual-oblique «مائتي»/«مئتي» and «-يي» endings are always skipped."""
+    ending in alif maqsura («انهى», «مضى», «دعوى») are never stripped. Definite
+    forms (including after `و`/`ف`), dual-oblique «مائتي»/«مئتي», common
+    indefinite nisba adjectives, and proclitic-initial roots are guarded."""
     raw = strip_diacritics((term or "").strip().lower())
-    if len(raw) < 4 or not raw.endswith("ي") or raw.endswith(("يي", "تي")):
+    if len(raw) < 4 or not raw.endswith("ي") or raw.endswith("يي"):
         return None
     norm = normalize_arabic(raw)
-    if norm.startswith(("ال", "وال", "بال", "كال", "فال", "لل")):
+    if norm.startswith(_DEFINITE_POSSESSIVE_PREFIXES):
         return None
-    base = norm[1:] if len(norm) >= 5 and norm[0] in _PROCLITIC_CHARS else norm
+    guarded = _DUAL_OBLIQUE_TI_GUARDS | _NISBA_ADJECTIVE_GUARDS
+    if norm in guarded:
+        return None
+    if (
+        len(norm) >= 5
+        and norm[0] in _PROCLITIC_CHARS
+        and norm not in _POSSESSIVE_PROCLITIC_ROOT_GUARDS
+        and norm[:-1] not in _POSSESSIVE_PROCLITIC_ROOT_GUARDS
+    ):
+        base = norm[1:]
+    else:
+        base = norm
+    if base in guarded:
+        return None
+    if base.endswith("تي"):
+        return (base[:-2] + "ه") if len(base) >= 4 else None
     stem = base[:-1]
     return stem if len(stem) >= 3 else None
 
@@ -1632,6 +1671,7 @@ class _BaseFTSIndex:
             if doc_st_bg_set is None:
                 doc_st_bg_set = _doc_bigram_set(stem_body)
                 stem_bigram_cache[idx] = doc_st_bg_set
+            exact_bigram_hits = sum(1 for bg in query_bigrams if bg in doc_bg_set)
             bigram_hits = sum(
                 1
                 for bg, sbg in zip(query_bigrams, query_stem_bigrams)
@@ -1676,7 +1716,7 @@ class _BaseFTSIndex:
                 long_phrase_strong = (
                     n_sub_terms >= 8
                     and substantive_hits >= 4
-                    and bigram_hits >= 1
+                    and exact_bigram_hits >= 1
                     and in_vocab_frac >= 0.70
                     and raw_sub_cov >= 0.35
                     and idf_matched >= 16.0

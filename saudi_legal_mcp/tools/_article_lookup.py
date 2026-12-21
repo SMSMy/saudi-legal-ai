@@ -138,10 +138,31 @@ def get_legal_article(
         )
 
     raw_items: list[Union[str, int]]
+    if articles is None or isinstance(articles, bool) or isinstance(articles, (bytes, bytearray)):
+        return _empty_error_response(
+            error="articles must be a string, integer, or sequence of article identifiers (not null/bool).",
+            source_id=source_id,
+            retrieval_scope="invalid_request",
+        )
     if isinstance(articles, (str, int)):
         raw_items = [articles] if str(articles).strip() else []
+    elif isinstance(articles, Sequence):
+        raw_items = []
+        for item in articles:
+            if item is None or isinstance(item, bool) or not isinstance(item, (str, int)):
+                return _empty_error_response(
+                    error="Each article identifier must be a non-bool string or integer.",
+                    source_id=source_id,
+                    retrieval_scope="invalid_request",
+                )
+            if str(item).strip():
+                raw_items.append(item)
     else:
-        raw_items = [item for item in articles if str(item).strip()]
+        return _empty_error_response(
+            error="articles must be a string, integer, or sequence of article identifiers.",
+            source_id=source_id,
+            retrieval_scope="invalid_request",
+        )
 
     if not raw_items:
         return _empty_error_response(
