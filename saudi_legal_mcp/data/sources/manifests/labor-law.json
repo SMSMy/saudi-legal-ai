@@ -1,8 +1,8 @@
 {
   "id": "labor-law",
   "path": "sources/labor-law.md",
-  "sha256": "80b8a5c7618e56c59a8c6a381576eb855c4f0098f68ed5712409062e1f86883c",
-  "generated_at": "2026-12-18T23:06:53.456705+00:00",
+  "sha256": "e8093b82d2fd19b127518a4928870477e464e93a650b14cb3b430f8003152b55",
+  "generated_at": "2026-12-21T03:01:45.909372+00:00",
   "metadata_status": "field_tested",
   "verification_status": "field_tested",
   "verified_by": "field_tested_v04",

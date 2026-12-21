@@ -1,8 +1,8 @@
 {
   "id": "pleadings-law",
   "path": "sources/pleadings-law.md",
-  "sha256": "20b85f3fb1e89c9d847bc7aab9a506ec2c693fd43b51347a9666882b547b122d",
-  "generated_at": "2026-12-13T18:15:33.635627+00:00",
+  "sha256": "660c6fe350fc409869338f5654b08af3d7dd78ec88f8926600cf891698a25f95",
+  "generated_at": "2026-12-21T03:01:45.970856+00:00",
   "metadata_status": "needs_review",
   "verification_status": "unverified",
   "verified_by": null,

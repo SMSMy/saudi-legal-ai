@@ -904,7 +904,7 @@ def corpus_envelope(
     all_citations = [c for q in quotes for c in q.get("citations", [])]
     fetched_at = first.get("fetched_at")
     return {
-        "as_of": (fetched_at or "")[:10] or None,
+        "as_of": inst_status["as_of"],
         "instrument_status": inst_status["instrument_status"],
         "not_yet_effective": inst_status["not_yet_effective"],
         "effective_on_iso": inst_status["effective_on_iso"],

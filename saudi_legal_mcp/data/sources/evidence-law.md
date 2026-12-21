@@ -354,11 +354,11 @@ This section is a **verification scaffold**, not an article-level reference yet.
 - Source-backed metadata is based on the BOE law record linked in this file. Article-level mappings remain `TO VERIFY` until direct article-by-article verification against the official Arabic text.
 - تستند البيانات الأساسية إلى سجل النظام في موقع هيئة الخبراء المرفق في هذا الملف. وتبقى إحالات المواد `TO VERIFY` حتى تُراجع المواد مباشرة من النص العربي الرسمي مادةً مادة.
 
-This file should not be promoted from draft status until all unverified article mappings are resolved or intentionally retained in a separate verification checklist.
+This file should not be promoted from draft status until all pending article mappings are resolved or intentionally retained in a separate verification checklist.
 
 لا ينبغي ترقية هذا الملف من حالة المسودة حتى تُحل جميع إحالات المواد غير المتحققة أو تُترك عمدًا ضمن قائمة تحقق مستقلة.
 
-This draft is suitable for early maintainer review because it separates source-backed metadata from unverified article mappings, avoids guessed article numbers, and identifies the evidence workflow areas that require further verification.
+This draft is suitable for early maintainer review because it separates source-backed metadata from pending article mappings, avoids guessed article numbers, and identifies the evidence workflow areas that require further verification.
 
 تصلح هذه المسودة للمراجعة الأولية من المشرفين لأنها تفصل بين البيانات الأساسية المدعومة بالمصدر وإحالات المواد غير المتحققة، وتتجنب تخمين أرقام المواد، وتحدد مسارات الإثبات التي تحتاج إلى تحقق لاحق.
 

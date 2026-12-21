@@ -34,7 +34,7 @@ from saudi_legal_mcp.tools._query_parser import (
 from saudi_legal_mcp.tools._summary_search import _extract_relevant_skill_excerpt
 from saudi_legal_mcp.tools.catalog import allows_verbatim_quotes, domain_coverage, paired_instruments, temporal_routing_rules
 from saudi_legal_mcp.tools.corpus import has_corpus, source_effective_status
-from saudi_legal_mcp.tools.provenance import TEXT_ORIGIN_OFFICIAL
+from saudi_legal_mcp.tools.provenance import DISCLAIMER, TEXT_ORIGIN_OFFICIAL
 from saudi_legal_mcp.tools.search import MATCH_CONFIDENCE_THRESHOLD, find_risks
 from saudi_legal_mcp.tools.skills import VALID_DOMAINS, read_skill
 
@@ -303,8 +303,10 @@ def assemble_legal_brief(
     quote_matched_sections_fn: _QuoteSectionsFn = None, _allow_cached_corpus_reuse: bool = False,
 ) -> dict:
     """Orchestrate a corpus-first brief from skill + provisions + risks."""
+    if domain not in VALID_DOMAINS:
+        return {"error": f"Unknown domain '{domain}'.", "valid_options": sorted(VALID_DOMAINS), "insufficient_evidence": True, "brief": None, "quotes": [], "disclaimer": DISCLAIMER}
     parsed = parse_scenario(scenario)
-    if source_id is None and domain in VALID_DOMAINS and parsed.is_oos_practice:
+    if source_id is None and parsed.is_oos_practice:
         return _build_oos_abstain_response(scenario=scenario, domain=domain, contract_type=contract_type, source_id=source_id)
 
     search_cache: _SearchCache = {}
@@ -416,11 +418,11 @@ def assemble_legal_brief(
             risks = rr.get("risks", [])[:3]
             evidence_parts.extend(f"[risk:{contract_type}]" for r in risks if r.get("related_regulation"))
 
+    if (source_id or auto_domain_searched) and (prov_insufficient or (prov_raw_count > 0 and not quotes and not provisions)) and not risks and (prov_insufficient or not provisions):
+        return _build_statutory_abstain_response(scenario=scenario, domain=domain, contract_type=contract_type, source_id=source_id, sources_consulted=sources_consulted, prov_meta=prov_meta, amendment_notices=amendment_notices, related_instruments=related, temporal_routing=temporal)
     if not evidence_parts:
         return _build_oos_abstain_response(scenario=scenario, domain=domain, contract_type=contract_type, source_id=source_id)
     if prov_raw_count > 0 and prov_placeholder_dominated and not risks:
         return _build_placeholder_abstain_response(scenario=scenario, domain=domain, contract_type=contract_type, source_id=source_id, sources_consulted=sources_consulted, placeholder_warning=prov_meta.get("placeholder_warning"))
-    if (source_id or auto_domain_searched) and (prov_insufficient or (prov_raw_count > 0 and not quotes and not provisions)) and not risks and (prov_insufficient or not provisions):
-        return _build_statutory_abstain_response(scenario=scenario, domain=domain, contract_type=contract_type, source_id=source_id, sources_consulted=sources_consulted, prov_meta=prov_meta, amendment_notices=amendment_notices, related_instruments=related, temporal_routing=temporal)
     clarifying = _select_clarifying_questions(domain, scenario, quotes, is_multi_question=parsed.is_multi_question, quote_scores=final_scores or None, parsed=parsed)
     return _render_brief_response(scenario=scenario, domain=domain, contract_type=contract_type, source_id=source_id, evidence_count=len(evidence_parts), quotes=quotes, upcoming_quotes=upcoming_quotes, provisions=provisions, risks=risks, amendment_notices=amendment_notices, sources_consulted=sources_consulted, related_instruments=related, temporal_routing=temporal, prov_meta=prov_meta, skill_text=skill_text, clarifying_questions=clarifying)

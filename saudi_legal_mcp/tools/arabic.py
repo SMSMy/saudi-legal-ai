@@ -287,6 +287,18 @@ UNSUPPORTED_PRACTICE_AREAS: tuple[frozenset[str], ...] = (
         "اغتصاب", "اعدام", "قتله", "ذبح", "جريمه", "جرائم", "جنائي",
         "جنائيه",
     }),
+    # v0.9.2 — traffic, cybercrime/defamation/extortion, nationality/naturalization
+    # (unambiguous single tokens only; ambiguous words like «مرور»/«إشارة»/«فحص»
+    # /«معلوماتية» are guarded strictly via UNSUPPORTED_PRACTICE_COLLOCATIONS).
+    frozenset({
+        "مروري", "مروريه", "مروريات", "استماره", "استمارات", "ساهر", "تفحيط",
+    }),
+    frozenset({
+        "سب", "قذف", "تشهير", "ابتزاز", "مبتز",
+    }),
+    frozenset({
+        "جنسيه", "تجنس", "متجنس", "متجنسين", "تجنيس",
+    }),
 )
 # Kept for backwards-compatible imports; the guard no longer relies on
 # enumerating neutral Arabic words (polarity reversed in v0.8.6).
@@ -346,6 +358,9 @@ SUPPORTED_DOMAIN_ANCHOR_PHRASES: tuple[frozenset[str], ...] = (
     frozenset({"براءه", "نباتيه"}),
     frozenset({"علامه", "تجاريه"}),
     frozenset({"علامات", "تجاريه"}),
+    frozenset({"وكاله", "تجاريه"}),
+    frozenset({"وكالات", "تجاريه"}),
+    frozenset({"وكيل", "تجاري"}),
 )
 
 _ARABIC_SAFE_PRACTICE_PREFIXES = ("لل", "وال", "بال", "كال", "فال", "ال")
@@ -394,35 +409,93 @@ def _practice_token_keys(term: str) -> set[str]:
     return {k for k in keys if len(k) >= 2}
 
 
+def _collocation_head_matches(keys: set[str], head: str) -> bool:
+    if head == "معلوماتي":
+        return any(k.startswith(head) for k in keys)
+    return head in keys
+
+
+def find_unsupported_practice_collocations(terms: list[str]) -> list[tuple[str, str]]:
+    """Return declarative `(head, modifier_prefix)` collocations occurring within
+    a 2-token window in `terms`."""
+    token_keys = [_practice_token_keys(t) for t in terms]
+    matched: list[tuple[str, str]] = []
+    for head, mod_prefix in UNSUPPORTED_PRACTICE_COLLOCATIONS:
+        found_pair = False
+        for i, keys in enumerate(token_keys):
+            if not _collocation_head_matches(keys, head):
+                continue
+            for j in range(max(0, i - 2), min(len(terms), i + 3)):
+                if j == i:
+                    continue
+                if any(k.startswith(mod_prefix) for k in token_keys[j]):
+                    found_pair = True
+                    break
+            if found_pair:
+                break
+        if found_pair:
+            matched.append((head, mod_prefix))
+    return matched
+
+
 def find_unsupported_practice_area_terms(terms: list[str]) -> list[str]:
     """Return query terms matching an unsupported practice area (personal
-    status or criminal law), preserving order and original spelling.
+    status, criminal law, traffic, cybercrime/defamation, or nationality),
+    preserving order and original spelling.
 
-    v0.8.6: bare «أحوال» is ordinary legal prose and never trips the guard;
-    the personal-status collocation «أحوال شخصية/شخصي» activates it only when
-    both words co-occur (within 2 tokens) in the query itself."""
+    Ambiguous nouns («أحوال», «مرور», «إشارة», «قيادة», «فحص», «معلوماتية»)
+    activate the guard only via explicit 2-token collocations in the query."""
     found: list[str] = []
     for term in terms:
         keys = _practice_token_keys(term)
         if keys and any(keys & area for area in UNSUPPORTED_PRACTICE_AREAS):
             if term not in found:
                 found.append(term)
-    if _has_personal_status_collocation_terms(terms):
+    collocations = find_unsupported_practice_collocations(terms)
+    if collocations:
+        active_heads = {head for head, _ in collocations}
         for term in terms:
-            if (
-                _PERSONAL_STATUS_HEAD in _practice_token_keys(term)
-                and term not in found
-            ):
+            keys = _practice_token_keys(term)
+            if any(_collocation_head_matches(keys, head) for head in active_heads) and term not in found:
                 found.append(term)
     return found
 
 
-# Generic ambiguous area token(s): «أحوال» is ordinary legal prose («في
-# الأحوال الآتية») and signals personal status only in collocations such as
-# «الأحوال الشخصية».
-_GENERIC_AMBIGUOUS_AREA_TERMS: frozenset[str] = frozenset({"احوال"})
+# Generic ambiguous area tokens that appear in ordinary legal prose (e.g. «في
+# الأحوال الآتية», «بمرور الزمن», «فحص دوري للعامل») and signal an unsupported
+# practice area only inside `UNSUPPORTED_PRACTICE_COLLOCATIONS`.
+_GENERIC_AMBIGUOUS_AREA_TERMS: frozenset[str] = frozenset({
+    "احوال", "مرور", "اشاره", "اشارات", "قياده", "فحص", "معلوماتيه", "معلوماتي",
+})
 _PERSONAL_STATUS_HEAD = "احوال"
 _PERSONAL_STATUS_MODIFIER_PREFIX = "شخصي"
+UNSUPPORTED_PRACTICE_COLLOCATIONS: tuple[tuple[str, str], ...] = (
+    (_PERSONAL_STATUS_HEAD, _PERSONAL_STATUS_MODIFIER_PREFIX),
+    # Traffic law
+    ("مرور", "نظام"),
+    ("مرور", "قانون"),
+    ("مرور", "مخالف"),
+    ("مرور", "اشار"),
+    ("مرور", "حادث"),
+    ("مرور", "حوادث"),
+    ("مرور", "ادار"),
+    ("مرور", "رجل"),
+    ("مرور", "لائح"),
+    ("مرور", "لوائح"),
+    ("اشاره", "حمراء"),
+    ("اشارات", "حمراء"),
+    ("اشاره", "قطع"),
+    ("اشارات", "قطع"),
+    ("قياده", "رخص"),
+    ("قياده", "بدون"),
+    ("قياده", "سحب"),
+    ("فحص", "دوري"),
+    # Cybercrime law
+    ("معلوماتي", "جريم"),
+    ("معلوماتي", "جرائم"),
+    ("معلوماتي", "مكافح"),
+    ("معلوماتي", "نظام"),
+)
 
 
 def _has_personal_status_collocation_terms(terms: list[str]) -> bool:

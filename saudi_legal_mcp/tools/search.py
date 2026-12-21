@@ -15,13 +15,19 @@ v0.9.0 (Slice 3):
 from __future__ import annotations
 
 import csv
+import math
 import re
 from dataclasses import asdict
 from pathlib import Path
 from typing import Optional
 
 from saudi_legal_mcp.tools import get_repo_path
-from saudi_legal_mcp.tools.arabic import normalize_arabic, tokenize_query
+from saudi_legal_mcp.tools.arabic import (
+    STATUTORY_FRAME_ONLY_WORDS,
+    _is_stopword_token,
+    normalize_arabic,
+    strip_diacritics,
+)
 from saudi_legal_mcp.tools.arabic_stem import light_stem_arabic
 from saudi_legal_mcp.tools.schemas import RiskResponse
 
@@ -32,11 +38,18 @@ _SEARCH_FIELDS = (
     "clause_text",
     "risk_reason",
     "saudi_legal_note",
-    "clause_category",
     "recommended_revision",
     "related_regulation",
 )
-_QUERY_TOKEN_RE = re.compile(r"[\u0621-\u064A]{2,}|[a-zA-Z0-9]{2,}")
+_RISK_TOKEN_RE = re.compile(
+    r"[\u0621-\u064A0-9a-zA-Z]+(?:_[\u0621-\u064A0-9a-zA-Z]+)+"
+    r"|[\u0621-\u064A]{2,}|[a-zA-Z0-9]{2,}"
+)
+_EN_STOPWORDS = frozenset({
+    "the", "and", "or", "of", "to", "in", "for", "with", "on", "at",
+    "by", "from", "is", "are", "be", "as", "an", "that", "this", "it", "not",
+})
+_FRAME_PREFIXES = ("لل", "وال", "بال", "كال", "فال", "ال")
 
 # Minimum confidence for fuzzy category match to be included in results.
 # Below this threshold the row is excluded even in fuzzy mode, preventing
@@ -63,37 +76,87 @@ def _category_fuzzy_score(row_cat: str, query_cat: str) -> float:
     return round(len(overlap) / len(q_words), 2)
 
 
-def _compile_risk_query(query: str) -> list[tuple[str, str]]:
-    """Return `(normalized_token, light_stem)` pairs for bilingual risk search."""
-    raw_terms = tokenize_query(query)
-    if not raw_terms:
-        raw_terms = _QUERY_TOKEN_RE.findall(normalize_arabic(query.lower()))
+def _strip_frame_prefix(norm_tok: str) -> str:
+    for pref in _FRAME_PREFIXES:
+        if norm_tok.startswith(pref) and len(norm_tok) > len(pref) + 1:
+            return norm_tok[len(pref):]
+    return norm_tok
+
+
+def _compile_risk_query(query: str) -> list[tuple[str, str, bool, bool]]:
+    """Return `(norm_token, light_stem, is_underscore_literal, is_frame_only)` tuples."""
+    cleaned = strip_diacritics((query or "").lower())
+    extracted = _RISK_TOKEN_RE.findall(cleaned)
+    filtered = [
+        tok for tok in extracted
+        if "_" in tok or (not _is_stopword_token(tok) and tok not in _EN_STOPWORDS)
+    ]
+    raw_terms = filtered or extracted
     seen: set[str] = set()
-    compiled: list[tuple[str, str]] = []
+    compiled: list[tuple[str, str, bool, bool]] = []
     for term in raw_terms:
-        norm = normalize_arabic(term.lower())
+        norm = normalize_arabic(term)
         if not norm or norm in seen:
             continue
         seen.add(norm)
-        stem = light_stem_arabic(term) if any("\u0621" <= ch <= "\u064A" for ch in term) else norm
-        compiled.append((norm, stem or norm))
+        is_underscore = "_" in norm
+        if is_underscore:
+            compiled.append((norm, norm, True, False))
+            continue
+        is_arabic = any("\u0621" <= ch <= "\u064A" for ch in term)
+        stem = (light_stem_arabic(term) if is_arabic else norm) or norm
+        is_frame = _strip_frame_prefix(norm) in STATUTORY_FRAME_ONLY_WORDS
+        compiled.append((norm, stem, False, is_frame))
     return compiled
 
 
-def _risk_query_hit_count(row: dict, compiled_terms: list[tuple[str, str]]) -> int:
-    """Count distinct normalized/stemmed query tokens matching the risk row."""
-    raw_text = " ".join(str(row.get(col) or "") for col in _SEARCH_FIELDS)
-    norm_text = normalize_arabic(raw_text.lower())
-    raw_tokens = _QUERY_TOKEN_RE.findall(raw_text.lower())
+def _risk_query_hits(
+    row: dict,
+    compiled_terms: list[tuple[str, str, bool, bool]],
+) -> tuple[int, int]:
+    """Count `(total_hits, substantive_hits)` using exact/stem word-boundary matching."""
+    raw_text = strip_diacritics(" ".join(str(row.get(col) or "") for col in _SEARCH_FIELDS).lower())
+    raw_tokens = _RISK_TOKEN_RE.findall(raw_text)
+    exact_tokens = {normalize_arabic(tok) for tok in raw_tokens}
     stem_tokens = {
         light_stem_arabic(tok) if any("\u0621" <= ch <= "\u064A" for ch in tok) else tok
         for tok in raw_tokens
+        if "_" not in tok
     }
-    hits = 0
-    for norm_q, stem_q in compiled_terms:
-        if norm_q in norm_text or (len(stem_q) >= 3 and stem_q in stem_tokens):
-            hits += 1
-    return hits
+    total_hits = 0
+    substantive_hits = 0
+    for norm_q, stem_q, is_underscore, is_frame in compiled_terms:
+        if is_underscore:
+            matched = norm_q in exact_tokens
+        else:
+            matched = (norm_q in exact_tokens) or (len(stem_q) >= 3 and stem_q in stem_tokens)
+        if matched:
+            total_hits += 1
+            if not is_frame:
+                substantive_hits += 1
+    return total_hits, substantive_hits
+
+
+def _meets_risk_query_threshold(
+    total_hits: int,
+    substantive_hits: int,
+    compiled_terms: list[tuple[str, str, bool, bool]],
+) -> bool:
+    """Enforce minimum word-level term coverage for free-text risk queries."""
+    n_total = len(compiled_terms)
+    n_sub = sum(1 for item in compiled_terms if not item[3])
+    if n_total <= 0:
+        return True
+    if n_total == 1:
+        return total_hits == 1
+    if n_total == 2:
+        return substantive_hits == n_sub if n_sub > 0 else total_hits == 2
+    min_total = max(2, math.ceil(0.60 * n_total))
+    if total_hits < min_total:
+        return False
+    if n_sub > 0 and substantive_hits < max(1, math.ceil(0.60 * n_sub)):
+        return False
+    return True
 
 
 def find_risks(
@@ -117,8 +180,8 @@ def find_risks(
                          MATCH_CONFIDENCE_THRESHOLD are excluded.
                          When False (default), match_confidence=None (exact match).
         query:           Optional bilingual (Arabic/English) free-text query
-                         matched across clause, reason, note, category,
-                         revision, and related regulation.
+                         matched across clause, reason, note, revision, and
+                         related regulation.
 
     Returns:
         dict matching RiskResponse schema.
@@ -175,8 +238,8 @@ def find_risks(
 
             hit_count = 0
             if compiled_query:
-                hit_count = _risk_query_hit_count(row, compiled_query)
-                if hit_count <= 0:
+                hit_count, sub_hits = _risk_query_hits(row, compiled_query)
+                if not _meets_risk_query_threshold(hit_count, sub_hits, compiled_query):
                     continue
 
             level = row.get("risk_level", "")

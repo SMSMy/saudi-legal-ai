@@ -192,11 +192,12 @@ def test_brief_carries_amendment_notice_not_stale_quote():
         domain="labor-law-analysis",
         source_id="gosi-law-1421",
     )
-    assert result.get("insufficient_evidence") is False
+    assert result.get("insufficient_evidence") is True
+    assert result.get("brief") is None
+    assert result.get("quotes") == []
+    assert result.get("abstention_reason") == "amended_base_not_operative"
+    assert (result.get("status_banner") or {}).get("code") == "amended_base_not_operative"
     assert "38" in [n.get("article") for n in result.get("amendment_notices", [])]
-    brief = result.get("brief") or ""
-    assert "تنبيه تعديل" in brief
-    assert "اقتباس رسمي حرفي" not in brief
 
 
 def test_skill_alone_does_not_cancel_statutory_insufficient():

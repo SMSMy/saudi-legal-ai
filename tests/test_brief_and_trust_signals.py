@@ -139,10 +139,12 @@ def test_brief_preserves_deferred_and_amended_gates():
         domain="labor-law-analysis",
         source_id="gosi-law-1421",
     )
+    assert r_am["insufficient_evidence"] is True
+    assert r_am["brief"] is None
     assert r_am["quotes"] == []
+    assert r_am["abstention_reason"] == "amended_base_not_operative"
     assert r_am["status_banner"]["code"] == "amended_base_not_operative"
-    assert "تنبيه تعديل" in (r_am["brief"] or "")
-    assert "اقتباس رسمي حرفي" not in (r_am["brief"] or "")
+    assert "38" in [n.get("article") for n in r_am.get("amendment_notices", [])]
 
 
 # ── 2. Orthogonal trust signals (statutory status vs. human legal review) ────

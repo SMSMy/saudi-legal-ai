@@ -510,7 +510,7 @@ def search_contract_risks(
     """Searches structured Saudi contract risk patterns with evidence checks.
 
     Supports optional bilingual (`query`) normalized/stemmed search across clause
-    text, risk reason, Saudi legal note, category, revision, and regulation,
+    text, risk reason, Saudi legal note, revision, and regulation,
     plus exact filters. Each returned risk carries `_policy` from `enforce_evidence`.
 
     Args:

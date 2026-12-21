@@ -6,6 +6,7 @@ Handles request-scoped cached corpus lookups, quote metadata stamping,
 """
 from __future__ import annotations
 
+import re
 from dataclasses import asdict
 from typing import Callable, Optional
 
@@ -20,7 +21,8 @@ from saudi_legal_mcp.tools.manifests import get_verification_status
 from saudi_legal_mcp.tools.provenance import (
     DISCLAIMER, PROVENANCE_LINKED_DOCUMENT, PROVENANCE_UNLINKED,
     TEXT_ORIGIN_HAND_WRITTEN, TEXT_ORIGIN_OFFICIAL,
-    build_freshness_summary, build_status_banner, build_trust_signals, review_status_label_ar,
+    build_freshness_summary, build_status_banner, build_trust_signals,
+    review_status_label_ar, sanitize_user_facing_text,
 )
 from saudi_legal_mcp.tools.schemas import LegalBriefResponse
 
@@ -176,6 +178,63 @@ def _render_compact_freshness_footer(freshness: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+_DANGLING_MD_LINE_RE = re.compile(r"^\s*(?:[-*+>|#]+|[-*+]\s+\[[\sxX]?\]?)\s*$")
+
+
+def _truncate_clean_markdown(text: str, max_chars: int) -> str:
+    """Truncate Markdown cleanly on line/word boundaries without dangling syntax."""
+    clean = (text or "").rstrip()
+    if max_chars <= 0:
+        return ""
+    if len(clean) <= max_chars:
+        return clean
+    limit = max(1, max_chars - 1)
+    cut = clean[:limit]
+    nl = cut.rfind("\n")
+    if nl >= int(limit * 0.55):
+        cut = cut[:nl]
+    else:
+        sp = cut.rfind(" ")
+        if sp >= int(limit * 0.45):
+            cut = cut[:sp]
+    lines = cut.rstrip().splitlines()
+    while lines:
+        last = lines[-1].rstrip()
+        if not last or _DANGLING_MD_LINE_RE.match(last):
+            lines.pop()
+            continue
+        if len(lines) > 1 and re.match(r"^\s*#{1,6}\s+\S", last):
+            lines.pop()
+            continue
+        if last.count("[") > last.count("]"):
+            idx = last.rfind("[")
+            trimmed = re.sub(r"\s*[-*+]\s*$", "", last[:idx]).rstrip()
+            if trimmed and not _DANGLING_MD_LINE_RE.match(trimmed):
+                lines[-1] = trimmed
+            else:
+                lines.pop()
+            continue
+        if last.count("**") % 2 == 1:
+            idx = last.rfind("**")
+            trimmed = last[:idx].rstrip()
+            lines[-1] = trimmed
+            continue
+        if last.count("`") % 2 == 1:
+            idx = last.rfind("`")
+            trimmed = last[:idx].rstrip()
+            lines[-1] = trimmed
+            continue
+        trimmed = re.sub(r"(?:\s+(?:\*\*|`|[-*+>|#]+|\[))+$", "", last).rstrip()
+        if trimmed != last:
+            lines[-1] = trimmed
+            continue
+        break
+    res = "\n".join(lines).rstrip()
+    if not res:
+        res = clean[:limit].rstrip()
+    return (res + "…") if len(res) < max_chars else res[:max_chars]
+
+
 def _assemble_bounded_brief_markdown(
     *, banner_md: str, scenario: str, sections_text: str, quotes: list[dict],
     upcoming_text: str, notice_text: str, freshness: dict, guidance_block: str,
@@ -209,7 +268,7 @@ def _assemble_bounded_brief_markdown(
         body_chunks.append("".join(q_blocks))
     elif sections_text or upcoming_text or notice_text:
         body_chunks.append(f"### النصوص النظامية ذات الصلة\n{sections_text}{upcoming_text}{notice_text}")
-    for cond, text in ((guidance_block, guidance_block.strip()), (risks_text, f"### المخاطر التعاقدية\n{risks_text.strip()}"), (skill_text, f"### السياق المجالي ({domain})\n{skill_text[:280]}")):
+    for cond, text in ((guidance_block, guidance_block.strip()), (risks_text, f"### المخاطر التعاقدية\n{risks_text.strip()}"), (skill_text, f"### السياق المجالي ({domain})\n{_truncate_clean_markdown(skill_text, 280)}")):
         if cond:
             body_chunks.append(text)
 
@@ -223,9 +282,10 @@ def _assemble_bounded_brief_markdown(
         else:
             avail = remaining - len(assembled)
             if avail >= 120:
-                assembled += piece[: avail - 2].rstrip() + "…\n"
+                assembled += _truncate_clean_markdown(piece.rstrip(), avail - 1) + "\n"
             break
-    return f"{header}{assembled.rstrip()}\n{footer}"[:max_chars]
+    rendered = sanitize_user_facing_text(f"{header}{assembled.rstrip()}\n{footer}")
+    return rendered if len(rendered) <= max_chars else _truncate_clean_markdown(rendered, max_chars)
 
 
 def _base_abstain_response(

@@ -1,8 +1,8 @@
 {
   "id": "vat-law",
   "path": "sources/vat-law.md",
-  "sha256": "06ccfd5a63e32b85b613d41f6a8b9be9ab22a7d25018342458bc091a18068e93",
-  "generated_at": "2026-12-14T04:09:20.356703+00:00",
+  "sha256": "ca72747c5f8fb5373db276e62176a11051e4fd85d836ce4655aa85b339559348",
+  "generated_at": "2026-12-21T03:01:46.044196+00:00",
   "metadata_status": "needs_review",
   "verification_status": "unverified",
   "verified_by": null,

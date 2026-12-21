@@ -1,0 +1,255 @@
+"""
+test_v092_redteam_fixes.py — regression locks for v0.9.2 Slice 1 red-team fixes.
+
+Covers:
+  1. T5-d: OOS practice-area guard (traffic, cybercrime/defamation/extortion,
+     nationality/naturalization) + local cross-source vocab floor while keeping
+     supported mixed queries («مرور الزمن», «حق المرور», agency nationality,
+     labor dismissal for defamation) searchable.
+  2. T8-b: unified `summary_after_stale_fallback` contract
+     (`insufficient_evidence=True` when `quotes == []`) and zero raw internal
+     status codes (`base_not_operative`, `needs_review`, `field_tested`,
+     `unverified`) in user-facing prose across tools.
+  3. T9-b: `corpus_envelope` preserves caller `as_of` while keeping `fetched_at`.
+  4. T9-c: `get_legal_brief` validates `domain` explicitly and prioritizes
+     statutory abstention (`not_yet_effective`) over generic OOS abstention.
+  5. T12: `search_contract_risks` / `find_risks` uses word-boundary exact/stem
+     matching, preserves underscore-joined tokens, excludes `clause_category`,
+     and enforces term-coverage thresholds.
+  6. T11: zero `TO VERIFY` / `base_not_operative` in `skills/*.md` and clean
+     Markdown boundary truncation without dangling tokens (`- [`, `**`, `#`).
+"""
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+from saudi_legal_mcp import server
+from saudi_legal_mcp.tools import _brief_renderer, arabic
+from saudi_legal_mcp.tools.reasoning import (
+    build_legal_brief,
+    get_legal_article,
+    search_legal_provision,
+)
+from saudi_legal_mcp.tools.search import find_risks
+from saudi_legal_mcp.tools.skills import VALID_DOMAINS
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+SKILLS_DIR = REPO_ROOT / "saudi_legal_mcp" / "data" / "skills"
+RAW_STATUS_CODES = (
+    "base_not_operative",
+    "amended_base_not_operative",
+    "needs_review",
+    "field_tested",
+    "unverified",
+)
+
+
+def _assert_no_raw_status_codes(text: str, label: str) -> None:
+    for code in RAW_STATUS_CODES:
+        assert not re.search(rf"\b{re.escape(code)}\b", text or ""), (label, code)
+
+
+def test_t5d_oos_traffic_cyber_nationality_abstain_and_mixed_stay_searchable():
+    oos_cases = (
+        ("ما غرامة قطع الإشارة الحمراء والقيادة بدون رخصة في نظام المرور؟", "commercial-dispute"),
+        ("ما عقوبة السب والقذف والتشهير والابتزاز في نظام الجرائم المعلوماتية؟", "commercial-dispute"),
+        ("ما شروط التجنس والحصول على الجنسية السعودية؟", "commercial-dispute"),
+        ("كم مخالفة ساهر للتفحيط وعدم تجديد الاستمارة؟", "commercial-dispute"),
+        ("ما شروط الفحص الدوري للسيارة؟", "commercial-dispute"),
+    )
+    for query, domain in oos_cases:
+        res = build_legal_brief(query, domain=domain)
+        assert res["insufficient_evidence"] is True, query
+        assert res["quotes"] == [], query
+        assert res["brief"] is None, query
+        assert res["abstention_reason"] == "out_of_scope_no_legal_relevance", query
+
+        global_res = search_legal_provision(query, None)
+        assert global_res["insufficient_evidence"] is True, query
+        assert global_res["quotes"] == [], query
+
+    # Single-law traffic collocation guard must not leak commercial-courts articles.
+    slp_traffic = search_legal_provision(
+        "ما عقوبة قطع الإشارة الحمراء في نظام المرور؟", "commercial-courts"
+    )
+    assert slp_traffic["insufficient_evidence"] is True
+    assert slp_traffic["quotes"] == []
+
+    # Legitimate supported queries and mixed anchored queries remain searchable.
+    for query, sid in (
+        ("عدم سماع الدعوى بمرور الزمن", "civil-transactions-law"),
+        ("حق المرور في الأرض المملوكة", "civil-transactions-law"),
+    ):
+        ok = search_legal_provision(query, sid)
+        assert ok["insufficient_evidence"] is False, query
+        assert ok["quotes"], query
+
+    agency = build_legal_brief(
+        "هل يشترط الجنسية السعودية في الوكالة التجارية؟",
+        domain="commercial-dispute",
+    )
+    assert agency["insufficient_evidence"] is False
+    assert agency["quotes"]
+
+    labor_def = build_legal_brief(
+        "شركة فصلت موظفاً بسبب قذف زميله",
+        domain="labor-law-analysis",
+    )
+    assert labor_def["insufficient_evidence"] is False
+    assert labor_def["quotes"]
+
+    # Ensure paired commercial-agency anchors exist in Arabic guard helpers.
+    assert arabic.has_supported_domain_anchor(
+        arabic.tokenize_query("الوكالة التجارية")
+    ) is True
+
+
+def test_t8b_stale_fallback_contract_unified_and_no_raw_codes_in_prose():
+    cases = (
+        ("نص المادة 2 من نظام ضريبة القيمة المضافة", "vat-law", "2"),
+        ("نص المادة 38 من نظام التأمينات الاجتماعية 1421", "gosi-law-1421", "38"),
+        ("نص المادة 24 من نظام التعاملات الإلكترونية", "e-transactions-law", "24"),
+    )
+    for query, sid, art_num in cases:
+        slp = search_legal_provision(query, sid)
+        art = get_legal_article(sid, art_num)
+
+        assert slp["retrieval_scope"] == "summary_after_stale_fallback"
+        assert slp["quotes"] == []
+        assert slp["insufficient_evidence"] is True
+        assert art["insufficient_evidence"] is True
+        assert art["quotes"] == []
+        assert slp["text_origin"] == "hand_written_summary"
+        assert slp["amendment_notices"]
+        assert slp["status_banner"]["code"] == "amended_base_not_operative"
+
+        _assert_no_raw_status_codes(slp.get("answer_markdown") or "", f"slp:{sid}")
+        _assert_no_raw_status_codes(art.get("answer_markdown") or "", f"art:{sid}")
+        _assert_no_raw_status_codes(
+            (slp.get("status_banner") or {}).get("markdown") or "",
+            f"banner:{sid}",
+        )
+        for notice in slp.get("amendment_notices") or []:
+            _assert_no_raw_status_codes(notice.get("warning") or "", f"warn:{sid}")
+
+    brief = build_legal_brief(
+        "أتعاب المحاماة ومصاريف التقاضي في نزاع تجاري",
+        domain="commercial-dispute",
+    )
+    _assert_no_raw_status_codes(brief.get("brief") or "", "brief")
+    _assert_no_raw_status_codes(
+        (brief.get("status_banner") or {}).get("markdown") or "",
+        "brief_banner",
+    )
+
+    reg = server.get_regulation_source("vat-law")
+    status = server.get_source_status("vat-law")
+    _assert_no_raw_status_codes(reg.get("answer_markdown") or "", "reg:vat-law")
+    _assert_no_raw_status_codes(
+        (status.get("status_banner") or {}).get("markdown") or "",
+        "status:vat-law",
+    )
+
+
+def test_t9b_corpus_envelope_preserves_caller_as_of():
+    patents = get_legal_article("patents-utility-models-law", "9", as_of="2027-06-01")
+    assert patents["as_of"] == "2027-06-01"
+    assert patents["fetched_at"] and patents["fetched_at"] != "2027-06-01"
+    assert patents["instrument_status"] == "in_force"
+    assert patents["not_yet_effective"] is False
+
+    designs_future = get_legal_article("designs-law", "1", as_of="2027-06-01")
+    assert designs_future["as_of"] == "2027-06-01"
+    assert designs_future["fetched_at"]
+
+    designs_now = get_legal_article("designs-law", "1", as_of="2026-12-15")
+    assert designs_now["as_of"] == "2026-12-15"
+    assert designs_now["not_yet_effective"] is True
+
+
+def test_t9c_brief_validates_domain_and_prioritizes_statutory_abstention():
+    invalid = build_legal_brief(
+        scenario="شروط تسجيل التصميم الصناعي",
+        domain="intellectual-property",
+        source_id="designs-law",
+        require_in_force=True,
+    )
+    assert "error" in invalid
+    assert invalid["valid_options"] == sorted(VALID_DOMAINS)
+    assert invalid["insufficient_evidence"] is True
+    assert invalid["brief"] is None
+    assert invalid["quotes"] == []
+    assert invalid["disclaimer"]
+
+    valid = build_legal_brief(
+        scenario="شروط تسجيل التصميم الصناعي",
+        domain="contract-review",
+        source_id="designs-law",
+        require_in_force=True,
+    )
+    assert valid["insufficient_evidence"] is True
+    assert valid["not_yet_effective"] is True
+    assert valid["effective_on_iso"] == "2027-05-26"
+    assert valid["abstention_reason"] == "not_yet_effective"
+    assert valid["quotes"] == []
+
+
+def test_t12_risk_search_word_boundary_underscore_and_coverage():
+    bogus = find_risks(query="كلمة_غير_موجودة_اطلاقا")
+    assert bogus["total_found"] == 0
+    assert bogus["risks"] == []
+
+    penalty = find_risks(query="شرط جزائي")
+    assert penalty["total_found"] == 2
+    assert all(
+        "جزائي" in " ".join(str(r.get(k) or "") for k in ("clause_text", "risk_reason", "saudi_legal_note", "recommended_revision", "related_regulation"))
+        for r in penalty["risks"]
+    )
+
+    indemn = find_risks(query="indemnification")
+    assert indemn["total_found"] == 1
+    assert "performance bond" not in (indemn["risks"][0].get("clause_text") or "").lower()
+
+    three_term = find_risks(query="termination notice period")
+    assert three_term["total_found"] >= 1
+    for r in three_term["risks"]:
+        blob = " ".join(
+            str(r.get(k) or "").lower()
+            for k in ("clause_text", "risk_reason", "saudi_legal_note", "recommended_revision", "related_regulation")
+        )
+        matched = sum(1 for tok in ("termination", "notice", "period") if re.search(rf"\b{tok}\b", blob))
+        assert matched >= 2, (blob[:120], matched)
+
+
+def test_t11_skills_clean_and_brief_truncation_clean_boundaries():
+    skill_files = sorted(SKILLS_DIR.glob("*.md"))
+    assert skill_files
+    for path in skill_files:
+        text = path.read_text(encoding="utf-8")
+        assert "to verify" not in text.lower(), path.name
+        assert "base_not_operative" not in text, path.name
+
+    sample = "سطر تمهيدي مكتمل عن الالتزامات التعاقدية.\n- [ ] بند غير مكتمل طويل جداً يجب ألا يترك قوساً مفتوحاً"
+    cut = _brief_renderer._truncate_clean_markdown(sample, 52)
+    assert len(cut) <= 52
+    assert not cut.rstrip("…").endswith(("- [", "[", "-", "**", "`"))
+    assert cut.endswith("…")
+
+    heading_sample = "محتوى أول واضح وكامل.\n### عنوان يتيم في نهاية المقطع بدون متن بعده"
+    cut_h = _brief_renderer._truncate_clean_markdown(heading_sample, 45)
+    assert "###" not in cut_h
+    assert len(cut_h) <= 45
+
+    bold_sample = "نص تعاقدي واضح مع **عبارة مهمة جدا طويلة لم تكتمل"
+    cut_b = _brief_renderer._truncate_clean_markdown(bold_sample, 34)
+    assert cut_b.count("**") % 2 == 0
+    assert len(cut_b) <= 34
+
+    brief = build_legal_brief(
+        "أتعاب المحاماة ومصاريف التقاضي في نزاع تجاري بين مؤسسة وشركة بمبلغ 50000 ريال",
+        domain="commercial-dispute",
+    )
+    body = brief.get("brief") or ""
+    assert not re.search(r"-\s*\[\s*…", body)
+    assert not body.rstrip().endswith(("- [", "[", "**"))

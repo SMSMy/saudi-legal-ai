@@ -267,6 +267,8 @@ def _stale_fallback_response(
         summary_result["canceled_notices"] = canceled_notices
     summary_result["quotes"] = []
     finished = _finish_summary_result(summary_result)
+    if not finished.get("quotes"):
+        finished["insufficient_evidence"] = True
     if canceled_notices and finished.get("answer_markdown"):
         extra_warn = "\n".join(
             f"- ⚠️ {n['warning']} ({n.get('article_id')})"

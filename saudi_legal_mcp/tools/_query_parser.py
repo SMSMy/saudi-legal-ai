@@ -382,13 +382,18 @@ def _cross_source_score(article: dict) -> float:
 def _passes_cross_source_floor(
     article: dict, *, min_substantive: int = 2, n_substantive_query: int = 0, n_frame_query: int = 0,
 ) -> bool:
-    """Cross-source relevance floor requiring substantive hits and BM25/coverage."""
+    """Cross-source relevance floor requiring substantive hits, vocab, and BM25/coverage."""
     subs_raw = article.get("_substantive_hits")
+    bm25, tcov = float(article.get("_bm25_score", 0.0)), float(article.get("_term_coverage", 0.0))
+    iv_raw = article.get("_in_vocab_frac")
     if subs_raw is not None:
         subs = int(subs_raw)
         if subs < min_substantive or (n_frame_query >= 2 and n_substantive_query > 0 and (subs / float(n_substantive_query)) < 0.75):
             return False
-    bm25, tcov = float(article.get("_bm25_score", 0.0)), float(article.get("_term_coverage", 0.0))
+        if iv_raw is not None and n_substantive_query >= 4 and float(iv_raw) < 0.50 and subs < 4:
+            return False
+        if n_substantive_query >= 6 and subs < 4 and ((subs / float(n_substantive_query)) < 0.40 or tcov < 0.40):
+            return False
     return bm25 >= 4.0 or (tcov >= 0.40 and bm25 >= 2.0)
 
 

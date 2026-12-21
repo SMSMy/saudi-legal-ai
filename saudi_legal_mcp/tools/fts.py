@@ -45,6 +45,7 @@ from saudi_legal_mcp.tools.arabic import (
     QUERY_TERM_EXPANSIONS,
     SYNONYM_GROUPS,
     find_unsupported_practice_area_terms,
+    find_unsupported_practice_collocations,
     has_supported_domain_anchor,
     is_generic_practice_area_term,
     normalize_arabic,
@@ -653,6 +654,30 @@ def _has_personal_status_collocation(norm_body: str) -> bool:
             b == "احوال" and a.startswith("شخصي")
         ):
             return True
+    return False
+
+
+def _has_unsupported_collocation_in_body(
+    norm_body: str,
+    collocations: list[tuple[str, str]],
+) -> bool:
+    """True when `norm_body` contains any active unsupported practice-area
+    collocation pair adjacently (in either order)."""
+    if not collocations:
+        return False
+    toks = norm_body.split()
+    for head, mod_prefix in collocations:
+        if head == "احوال" and mod_prefix == "شخصي":
+            if _has_personal_status_collocation(norm_body):
+                return True
+            continue
+        for a, b in zip(toks, toks[1:]):
+            a_head = a.startswith(head) if head == "معلوماتي" else a == head
+            b_head = b.startswith(head) if head == "معلوماتي" else b == head
+            if (a_head and b.startswith(mod_prefix)) or (
+                b_head and a.startswith(mod_prefix)
+            ):
+                return True
     return False
 
 
@@ -1303,6 +1328,11 @@ class _BaseFTSIndex:
             if area_guard_ambiguous_terms
             else []
         )
+        area_guard_collocations = (
+            find_unsupported_practice_collocations(base_query_terms)
+            if area_guard_ambiguous_terms
+            else []
+        )
         hints = hint_numbers or set()
         explicit = explicit_numbers or set()
 
@@ -1440,7 +1470,7 @@ class _BaseFTSIndex:
                     not guard_hit
                     and area_guard_ambiguous_compiled
                     and _count_compiled_hits(doc_idx, area_guard_ambiguous_compiled) > 0
-                    and _has_personal_status_collocation(norm_body)
+                    and _has_unsupported_collocation_in_body(norm_body, area_guard_collocations)
                 ):
                     guard_hit = True
                 if not guard_hit:
@@ -1788,6 +1818,7 @@ class _BaseFTSIndex:
             enriched["_raw_coverage"] = round(raw_cov, 3)
             enriched["_substantive_hits"] = int(substantive_hits)
             enriched["_base_score"] = int(base_score)
+            enriched["_in_vocab_frac"] = round(in_vocab_frac, 3)
             if sid:
                 enriched["_source_id"] = sid
             results.append(enriched)

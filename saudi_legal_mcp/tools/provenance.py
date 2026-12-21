@@ -398,7 +398,26 @@ def build_answer_markdown(
 
     if include_disclaimer:
         parts.append(f"**إخلاء المسؤولية:** {DISCLAIMER} {RESEARCH_NOTICE}")
-    return "\n\n".join(parts)
+    return sanitize_user_facing_text("\n\n".join(parts))
+
+
+_RAW_STATUS_PROSE_REPLACEMENTS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"`?\bamended_base_not_operative\b`?"), "مادة معدّلة (النص الأساسي غير نافذ)"),
+    (re.compile(r"`?\bbase_not_operative\b`?"), "النص الأساسي غير نافذ (مادة معدّلة)"),
+    (re.compile(r"`?\bneeds_review\b`?"), "بانتظار المراجعة البشرية"),
+    (re.compile(r"`?\bfield_tested\b`?"), "جُرِّب تقنياً ولم يُراجَع من محامٍ مرخّص بعد"),
+    (re.compile(r"`?\bunverified\b`?"), "غير مُراجَع من محامٍ مرخّص بعد"),
+)
+
+
+def sanitize_user_facing_text(text: str) -> str:
+    """Replace leaked raw internal status codes in user-facing prose with plain Arabic."""
+    if not text:
+        return text
+    out = text
+    for pattern, replacement in _RAW_STATUS_PROSE_REPLACEMENTS:
+        out = pattern.sub(replacement, out)
+    return out
 
 
 STATUS_BANNER_CODES = frozenset({

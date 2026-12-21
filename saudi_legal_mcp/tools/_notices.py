@@ -28,10 +28,16 @@ from saudi_legal_mcp.tools.provenance import (
     build_status_banner,
     build_trust_signals,
     review_status_label_ar,
+    sanitize_user_facing_text,
 )
 from saudi_legal_mcp.tools.schemas import human_status
 
 _AMENDMENT_NON_CONSOLIDATED_LABEL = "سجل تعديل رسمي (هيئة الخبراء) — ليس نصًا موحّدًا"
+_CONSOLIDATION_STATUS_LABELS_AR: dict[str, str] = {
+    "needs_review": "بانتظار المراجعة البشرية",
+    "failed": "تعذّر الدمج الآلي",
+    "not_required": "لا يتطلب دمجًا",
+}
 _QUOTED_CANDIDATE_NOTE = (
     "نص تعديل مستخرج آليًا بين علامتي اقتباس من سجل هيئة الخبراء — "
     "مرشّح للمراجعة البشرية وليس نصًا موحّدًا معتمدًا للاقتباس الرسمي."
@@ -253,7 +259,9 @@ def _finalize_provision_response(response: dict, source_id: str) -> dict:
         if guidance_md:
             md = _insert_before_disclaimer(md, guidance_md)
         md = _insert_before_disclaimer(md, trust["summary_markdown"])
-        response["answer_markdown"] = f"{banner['markdown']}\n\n{md}"
+        response["answer_markdown"] = sanitize_user_facing_text(
+            f"{banner['markdown']}\n\n{md}"
+        )
     return response
 
 
@@ -420,8 +428,12 @@ def _render_amendment_notices_markdown(notices: list[dict]) -> str:
             lines.append("**" + " | ".join(meta_parts) + "**")
         candidate = n.get("quoted_amendment_candidate")
         if candidate:
+            cons_status = str(n.get("consolidation_status") or "needs_review")
+            cons_label = _CONSOLIDATION_STATUS_LABELS_AR.get(
+                cons_status, "بانتظار المراجعة البشرية"
+            )
             lines.append(
-                f"**نص التعديل المقتبس (مرشّح غير موحّد — {n.get('consolidation_status', 'needs_review')}):**\n"
+                f"**نص التعديل المقتبس (مرشّح غير موحّد — {cons_label}):**\n"
                 + "\n".join(f"> {ln}" if ln else ">" for ln in candidate.splitlines())
                 + f"\n*{n.get('quoted_amendment_note') or _QUOTED_CANDIDATE_NOTE}*"
             )
